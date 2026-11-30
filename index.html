@@ -499,7 +499,7 @@
             </div>
             <label for="stockImportModeInput">Tipo de carga</label>
             <select id="stockImportModeInput">
-              <option value="CARGA_COMPLETA">Snapshot atual (padrão: ausentes ficam zerados/inativos)</option>
+              <option value="CARGA_COMPLETA">Snapshot atual (padrão: ausentes ficam zerados, com registro ativo)</option>
               <option value="CARGA_PARCIAL">Carga parcial (manual: preserva produtos ausentes do arquivo)</option>
             </select>
             <label for="captureStockFileInput">Base CAPTACAO</label>
@@ -510,6 +510,7 @@
             <input id="storeStockFileInput" type="file" accept=".xlsx,.xls">
             <button class="secondary-button wide-button" id="importStoreStockButton" type="button">Importar Estoque Loja</button>
             <div id="stockImportStatus" class="inline-status"></div>
+            <button class="secondary-button wide-button" id="stockImportReviewButton" type="button" hidden>Baixar conferencia da importacao (SKUs, ignorados e saldos)</button>
           </section>
 
           <section class="panel">
