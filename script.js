@@ -3503,16 +3503,22 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!beginTransferAction("import-stock-" + sourceType, button, "Importando...")) return;
     try {
       stockState.importing = true;
+      if (!IS_CP_ALAMO) {
+        var reviewButton = $("stockImportReviewButton");
+        if (reviewButton) { reviewButton.hidden = true; reviewButton.onclick = null; }
+      }
       var importMode = $("stockImportModeInput") ? $("stockImportModeInput").value : "CARGA_COMPLETA";
       setStatus("stockImportStatus", "Lendo planilha de " + stockSourceLabel(sourceType) + "...", "warning");
       var entry = await readWorkbookFile(file);
       var parsed = parseStockWorkbook(entry.workbook, sourceType);
+      if (parsed.audit) showStockImportReview(parsed, file.name, sourceType);
       if (parsed.errors.length) {
         var examples = parsed.errors.slice(0, 5).join(" ");
         setStatus("stockImportStatus",
           "Importacao bloqueada: a planilha possui " + parsed.errors.length +
-          " conflito(s) de saldo para o mesmo SKU/endereco. " + examples +
-          (parsed.errors.length > 5 ? " Revise tambem os demais conflitos antes de importar." : ""),
+          " problema(s) de validacao. " + examples +
+          (parsed.errors.length > 5 ? " Consulte o relatorio para os demais problemas." : "") +
+          " Nenhum saldo foi gravado.",
           "error");
         return;
       }
@@ -3522,6 +3528,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
       setStatus("stockImportStatus", "Comparando " + parsed.rows.length + " item(ns) com o Supabase...", "warning");
       var importResult = await saveStockImportBatch(sourceType, file.name, parsed, importMode);
+      if (parsed.audit) {
+        parsed.audit.status = "CONCLUIDA";
+        showStockImportReview(parsed, file.name, sourceType);
+      }
       invalidateStockCacheForWarehouseSource(activeWarehouseCode(), sourceType, importResult.changedSkus || []);
       await refreshStockOperationalData();
       await refreshStockFreshness();
@@ -3531,23 +3541,135 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("stockImportStatus", "Base " + stockSourceLabel(sourceType) + " sincronizada (" + stockImportModeLabel(importMode) + "): " + importResult.inserted + " novo(s), " + importResult.updated + " atualizado(s), " + importResult.unchanged + " igual(is), " + (importResult.zeroed || 0) + " zerado(s) por ausencia, " + importResult.deactivated + " limpeza(s) estrutural(is), " + importResult.negative + " negativo(s), " + (importResult.locationBindingsSynced || 0) + " endereco(s) sincronizado(s), " + (importResult.unlocatedBindingsRemoved || 0) + " endereco(s) antigo(s) removido(s), " + parsed.ignored + " ignorado(s).", "success");
       showToast("Base de estoque importada.", "success");
     } catch (error) {
-      setStatus("stockImportStatus", "Falha na importacao: " + missingStockSchemaMessage(error), "error");
-      recordPerformanceError("import-stock-" + sourceType, error);
+      if (typeof parsed !== "undefined" && parsed.audit) {
+        parsed.audit.status = error.stockImportCancelled ? "CANCELADA - nenhum saldo gravado" : "FALHOU - alteracoes planejadas, confira o lote";
+        showStockImportReview(parsed, file.name, sourceType);
+      }
+      setStatus("stockImportStatus", error.stockImportCancelled ? error.message : "Falha na importacao: " + missingStockSchemaMessage(error), error.stockImportCancelled ? "warning" : "error");
+      if (!error.stockImportCancelled) recordPerformanceError("import-stock-" + sourceType, error);
     } finally {
       stockState.importing = false;
       endTransferAction(button);
     }
   }
 
+  function stockImportQuantityAliases() {
+    return [
+      ["Total fisico", "Total físico", "Total - Fisico", "Total - Físico"],
+      ["Total alocado", "Total - Alocado"],
+      ["Total disponivel", "Total disponível", "Total - Disponivel", "Total - Disponível"]
+    ];
+  }
+
+  function stockImportHeaderExists(row, aliases) {
+    var headers = Object.keys(row || {}).map(normalizeHeader);
+    return aliases.some(function (alias) { return headers.indexOf(normalizeHeader(alias)) >= 0; });
+  }
+
+  // A blank or malformed cell is unknown, never an explicit zero.
+  function parseStockQuantityStrict(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    var text = normalizeText(value);
+    if (!text) return null;
+    if (/^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/.test(text)) {
+      var parsed = Number(text.replace(/\./g, "").replace(",", "."));
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+    if (/^[+-]?\d+\.\d+$/.test(text)) {
+      var decimal = Number(text);
+      return Number.isFinite(decimal) ? decimal : null;
+    }
+    return null;
+  }
+
+  function showStockImportReview(parsed, fileName, sourceType) {
+    var button = $("stockImportReviewButton");
+    if (!button || !parsed.audit) return;
+    var warehouse = activeWarehouseCode();
+    var actor = authState.currentUser && authState.currentUser.id;
+    button.hidden = false;
+    button.onclick = function () {
+      if (activeWarehouseCode() !== warehouse || !authState.currentUser || authState.currentUser.id !== actor || !canAccessScreen("baseEstoque")) { button.hidden = true; return; }
+      var audit = parsed.audit;
+      writeWorkbookFromSheets("Conferencia_Importacao_" + warehouse + "_" + dateForFileName(new Date()) + ".xlsx", [
+        { name: "Resumo", rows: [["Arquivo", fileName], ["Estoque", warehouse], ["Origem", sourceType], ["Situacao", audit.status], ["Linhas validas", parsed.rows.length], ["Ignoradas", parsed.ignored], ["Erros", parsed.errors.length]] },
+        { name: "Ignoradas", rows: [["Aba", "Linha", "SKU", "Motivo"]].concat(audit.ignored.map(function (item) { return [item.sheet, item.line, item.sku, item.reason]; })) },
+        { name: "Validacao", rows: [["Problema"]].concat(parsed.errors.map(function (error) { return [error]; })) },
+        { name: "Alteracoes", rows: [["SKU", "Endereco", "Motivo", "Fisico anterior", "Fisico novo", "Alocado anterior", "Alocado novo", "Disponivel anterior", "Disponivel novo"]].concat(audit.changes) }
+      ]);
+    };
+  }
+
+  function stockImportAuditChange(audit, current, incoming, reason) {
+    if (!audit) return;
+    var oldValues = current ? [current.totalFisico, current.totalAlocado, current.totalDisponivel].map(function (v) { return Number(v || 0); }) : ["", "", ""];
+    var nextValues = [incoming.totalFisico, incoming.totalAlocado, incoming.totalDisponivel].map(function (v) { return Number(v || 0); });
+    if (current && oldValues.every(function (value, index) { return value === nextValues[index]; })) return;
+    audit.changes.push([incoming.codigoMaterial, incoming.codigoEndereco || "", reason, oldValues[0], nextValues[0], oldValues[1], nextValues[1], oldValues[2], nextValues[2]]);
+  }
+
+  function confirmStockImportImpact(audit, snapshotZeroPositions, fileName, warehouseCode) {
+    var explicitZeros = audit.changes.filter(function (row) { return row[2] === "SALDO DO ARQUIVO" && ((row[3] > 0 && row[4] === 0) || (row[7] > 0 && row[8] === 0)); });
+    if (!snapshotZeroPositions.length && !explicitZeros.length) return;
+    var accepted = window.confirm("Conferir importacao de " + warehouseCode + ": " + fileName + "\n\n" +
+      snapshotZeroPositions.length + " posicao(oes) ausente(s) serao zeradas mantendo o cadastro ativo.\n" +
+      explicitZeros.length + " posicao(oes) com saldo positivo receberao zero informado no arquivo.\n\n" +
+      "Confirme somente se esta for a base correta. Para preservar ausentes, cancele e escolha Carga parcial. O relatorio individual esta disponivel na tela.");
+    if (!accepted) {
+      var error = new Error("Importacao cancelada. Nenhum saldo foi alterado.");
+      error.stockImportCancelled = true;
+      throw error;
+    }
+  }
+
   function parseStockWorkbook(workbook, sourceType) {
     var result = { rows: [], ignored: 0, errors: [] };
+    var strict = typeof IS_CP_ALAMO === "undefined" || !IS_CP_ALAMO;
+    if (strict) result.audit = { ignored: [], changes: [], status: "VALIDACAO - nenhum saldo gravado" };
+    var skuAliases = sourceType === "CAPTACAO" ? ["Cod Material", "Codigo Material", "Código Material"] : ["Codigo Material", "Código Material", "Cod Material"];
+    var quantityAliases = stockImportQuantityAliases();
     workbook.SheetNames.forEach(function (sheetName) {
       var rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: false });
-      rows.forEach(function (row) {
-        var sku = firstSkuValue(getByAliases(row, sourceType === "CAPTACAO" ? ["Cod Material", "Codigo Material", "Código Material"] : ["Codigo Material", "Código Material", "Cod Material"]));
+      if (!rows.length) return;
+      if (strict) {
+        var missing = [skuAliases].concat(quantityAliases).filter(function (aliases) { return !stockImportHeaderExists(rows[0], aliases); });
+        if (sourceType === "CAPTACAO" && !stockImportRowHasLocationColumns(rows[0]) && stockImportHeaderExists(rows[0], skuAliases)) {
+          result.errors.push("Aba " + sheetName + ": CAPTACAO sem colunas de localizacao. Use MaterialLinhaSeparacao com saldo e endereco.");
+        }
+        if (missing.length) {
+          // The official addressing export has a legend sheet, not a stock data sheet.
+          if (/^(legenda|instrucoes)$/.test(normalizeHeader(sheetName)) && !stockImportHeaderExists(rows[0], skuAliases)) return;
+          result.errors.push("Aba " + sheetName + ": faltam colunas obrigatorias: " + missing.map(function (aliases) { return aliases[0]; }).join(", ") + ". Use a base de saldo, nao LinhaSeparacao de enderecos.");
+          return;
+        }
+      }
+      var rawRows = strict ? window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: true }) : [];
+      var rawByLine = new Map(rawRows.map(function (row, index) { return [row.__rowNum__ === undefined ? index : row.__rowNum__, row]; }));
+      rows.forEach(function (row, index) {
+        var rowIndex = row.__rowNum__ === undefined ? index : row.__rowNum__;
+        var lineNumber = row.__rowNum__ === undefined ? index + 2 : row.__rowNum__ + 1;
+        var rawRow = rawByLine.get(rowIndex) || row;
+        var sku = firstSkuValue(getByAliases(row, skuAliases));
         var name = normalizeText(getByAliases(row, sourceType === "CAPTACAO" ? ["Desc Material", "Descricao Material", "Descrição Material", "Nome Material"] : ["Nome Material", "Desc Material", "Descricao Material", "Descrição Material"]));
         if (!sku) {
           result.ignored += 1;
+          if (strict) {
+            var hasBalance = quantityAliases.some(function (aliases) {
+              var value = getByAliases(rawRow, aliases);
+              return normalizeText(value) !== "" && parseStockQuantityStrict(value) !== 0;
+            });
+            if (hasBalance) result.errors.push("Aba " + sheetName + ", linha " + lineNumber + ": quantidade preenchida sem codigo de material.");
+            result.audit.ignored.push({ sheet: sheetName, line: lineNumber, sku: "", reason: "Sem codigo de material" });
+          }
+          return;
+        }
+        var quantities = quantityAliases.map(function (aliases) { return strict ? parseStockQuantityStrict(getByAliases(rawRow, aliases)) : parseQuantity(getByAliases(row, aliases)); });
+        if (strict && quantities.some(function (value) { return value === null; })) {
+          result.errors.push("Aba " + sheetName + ", linha " + lineNumber + ", SKU " + sku + ": saldo ausente ou invalido em " + quantityAliases.filter(function (_aliases, i) { return quantities[i] === null; }).map(function (aliases) { return aliases[0]; }).join(", ") + ".");
+          return;
+        }
+        if (strict && splitSkuValues(getByAliases(row, skuAliases)).length > 1) {
+          result.errors.push("Aba " + sheetName + ", linha " + lineNumber + ": varios SKUs na mesma celula; informe uma linha de saldo por SKU.");
           return;
         }
         var station = sourceType === "CAPTACAO" ? normalizeText(getByAliases(row, ["Estacao", "Estação", "Nome estacao", "Nome estação"])) : "";
@@ -3558,12 +3680,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var locationStatus = sourceType === "CAPTACAO" ? normalizeText(getByAliases(row, ["Status localizacao", "Status localização", "Situacao localizacao", "Situação localização"])) : "";
         var location = sourceType === "CAPTACAO" ? buildStockImportLocation(station, rack, line, column, addressText) : { valid: false };
         var rowHasLocationColumns = sourceType === "CAPTACAO" && stockImportRowHasLocationColumns(row);
+        if (strict && rowHasLocationColumns && !location.valid && !stockImportRowMeansNoLocation(station, rack, line, column, addressText, locationStatus)) {
+          result.errors.push("Aba " + sheetName + ", linha " + lineNumber + ", SKU " + sku + ": endereco invalido. Corrija a localizacao antes de importar.");
+          return;
+        }
         result.rows.push({
           codigoMaterial: normalizeSku(sku) || normalizeText(sku),
           nomeMaterial: name,
-          totalFisico: parseQuantity(getByAliases(row, ["Total fisico", "Total físico", "Total - Fisico", "Total - Físico"])),
-          totalAlocado: parseQuantity(getByAliases(row, ["Total alocado", "Total - Alocado"])),
-          totalDisponivel: parseQuantity(getByAliases(row, ["Total disponivel", "Total disponível", "Total - Disponivel", "Total - Disponível"])),
+          totalFisico: quantities[0],
+          totalAlocado: quantities[1],
+          totalDisponivel: quantities[2],
+          importSheet: sheetName,
+          importLine: lineNumber,
           estacao: station,
           rack: rack,
           linha: line,
@@ -3575,8 +3703,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
     });
     var inputRowCount = result.rows.length;
-    result.rows = dedupeStockRows(sourceType, result.rows, result.errors);
+    result.rows = dedupeStockRows(sourceType, result.rows, result.errors, result.audit && result.audit.ignored);
     result.ignored += inputRowCount - result.rows.length;
+    if (strict && !result.rows.length && !result.errors.length) result.errors.push("A planilha nao possui linhas validas de saldo.");
     return result;
   }
 
@@ -3632,7 +3761,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     ].indexOf(text) >= 0;
   }
 
-  function dedupeStockRows(sourceType, rows, errors) {
+  function dedupeStockRows(sourceType, rows, errors, ignoredDetails) {
     var grouped = {};
     var quantitySignature = function (row) {
       return [
@@ -3658,8 +3787,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         return;
       }
       var previous = grouped[key];
-      if (rawLocationSignature(previous) === rawLocationSignature(row) &&
+      if ((ignoredDetails || rawLocationSignature(previous) === rawLocationSignature(row)) &&
           quantitySignature(previous) !== quantitySignature(row)) {
+        if (ignoredDetails) ignoredDetails.push({ sheet: row.importSheet, line: row.importLine, sku: row.codigoMaterial, reason: "Duplicata com conflito de saldo; importacao bloqueada" });
         if (errors) {
           errors.push(
             "SKU " + normalizeSku(row.codigoMaterial || "") +
@@ -3674,8 +3804,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         }
         return;
       }
-      // Mesma chave de banco com descricao de local diferente: preserve a regra historica e use a ultima linha.
-      // Duplicatas identicas tambem permanecem como uma unica posicao.
+      // A duplicata com mesmo saldo permanece uma unica posicao; preserve a primeira linha no WMS.
+      if (ignoredDetails) {
+        ignoredDetails.push({ sheet: row.importSheet, line: row.importLine, sku: row.codigoMaterial, reason: "Duplicata com mesmo saldo para " + (row.codigoEndereco || "SEM ENDERECO") });
+        return;
+      }
       grouped[key] = Object.assign({}, previous, row);
     });
     return Object.keys(grouped).map(function (key) { return grouped[key]; });
@@ -3757,6 +3890,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         }
         if (current) metrics.updated += 1;
         else metrics.inserted += 1;
+        if (parsed.audit) stockImportAuditChange(parsed.audit, current, row, current ? "SALDO DO ARQUIVO" : "NOVO SKU/POSICAO");
         metrics.changedSkus.push(normalizeSku(row.codigoMaterial));
         upsertRows.push(toDbStockPosition(Object.assign({}, row, {
           id: current ? current.id : "stock-" + batchId + "-" + index,
@@ -3769,6 +3903,25 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           updatedAt: now
         })));
       });
+      var snapshotZeroPositions = currentRows.filter(function (position) {
+        if (importMode !== "CARGA_COMPLETA") return false;
+        var operationalKey = stockPositionOperationalKey(sourceType, position, warehouseCode);
+        if (!operationalKey || incomingKeys[operationalKey]) return false;
+        if (duplicateActiveIds[position.id]) return false;
+        var skuKey = normalizeSkuKey(position.codigoMaterial);
+        var becameUnlocated = unlocatedSkuKeySet[skuKey] && stockPositionLocation(position);
+        if (becameUnlocated) return false;
+        return Number(position.totalFisico || 0) !== 0 ||
+          Number(position.totalAlocado || 0) !== 0 ||
+          Number(position.totalDisponivel || 0) !== 0 ||
+          position.active !== true;
+      });
+      if (parsed.audit) {
+        snapshotZeroPositions.forEach(function (position) {
+          stockImportAuditChange(parsed.audit, position, Object.assign({}, position, { totalFisico: 0, totalAlocado: 0, totalDisponivel: 0 }), "AUSENTE NO SNAPSHOT");
+        });
+        confirmStockImportImpact(parsed.audit, snapshotZeroPositions, fileName, warehouseCode);
+      }
       // Em modo snapshot completo, ausência no arquivo significa saldo operacional zero.
       // O registro continua ativo; não usamos active=false para representar falta de saldo.
       // Carga parcial continua disponível apenas quando o operador deseja preservar ausentes.
@@ -3794,19 +3947,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           });
         });
       }
-      var snapshotZeroPositions = currentRows.filter(function (position) {
-        if (importMode !== "CARGA_COMPLETA") return false;
-        var operationalKey = stockPositionOperationalKey(sourceType, position, warehouseCode);
-        if (!operationalKey || incomingKeys[operationalKey]) return false;
-        if (duplicateActiveIds[position.id]) return false;
-        var skuKey = normalizeSkuKey(position.codigoMaterial);
-        var becameUnlocated = unlocatedSkuKeySet[skuKey] && stockPositionLocation(position);
-        if (becameUnlocated) return false;
-        return Number(position.totalFisico || 0) !== 0 ||
-          Number(position.totalAlocado || 0) !== 0 ||
-          Number(position.totalDisponivel || 0) !== 0 ||
-          position.active !== true;
-      });
       metrics.zeroed = snapshotZeroPositions.length;
       if (snapshotZeroPositions.length) {
         snapshotZeroPositions.forEach(function (position) {
