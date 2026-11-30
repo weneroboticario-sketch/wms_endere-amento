@@ -10133,8 +10133,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var warehouse = activeWarehouseCode(), actor = authState.currentUser;
     if (replenishmentState.routeLookup && replenishmentState.routeLookup.warehouse === warehouse && replenishmentState.routeLookup.actor === actor) return;
     var skus = unique(items.filter(function (item) {
-      return !replenishmentRouteAddress(item, normalizeLocation, vdMaisColumnLabelToNumber)
-        && !stockState.positionCache[stockCacheKey(warehouse, "CAPTACAO", item.codigoMaterial)];
+      var cacheKey = stockCacheKey(warehouse, "CAPTACAO", item.codigoMaterial);
+      return !Object.prototype.hasOwnProperty.call(stockState.positionCache, cacheKey);
     }).map(function (item) { return item.codigoMaterial; }).filter(Boolean));
     if (!skus.length) return;
     var lookup = { warehouse: warehouse, actor: actor };
@@ -10294,12 +10294,23 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return type || "-";
   }
 
+  function replenishmentCurrentStockAvailable(item) {
+    if (!item) return null;
+    var warehouse = normalizeWarehouseCode(item.warehouseCode || activeWarehouseCode());
+    var cacheKey = stockCacheKey(warehouse, "CAPTACAO", item.codigoMaterial);
+    if (!Object.prototype.hasOwnProperty.call(stockState.positionCache, cacheKey)) return null;
+    return (stockState.positionCache[cacheKey] || []).reduce(function (sum, position) {
+      return sum + Number(position.totalDisponivel || 0);
+    }, 0);
+  }
+
   function replenishmentCardHtml(item, routeAddress) {
     var canManage = isAdminOrSupervisor();
     var canWork = authState.currentUser && (item.responsavelId === authState.currentUser.id || canManage);
     var queueLabel = item.status === "PENDENTE" && !item.responsavelId ? "Na fila" : displayReplenishmentStatus(item.status);
     var location = routeAddress === undefined ? replenishmentCaptureLocationLabel(item) : routeAddress ? routeAddress.code : "Sem localização";
     var elapsed = humanizeDuration(Math.max(0, Math.round((Date.now() - new Date(item.createdAt).getTime()) / 1000)));
+    var stockAvailable = replenishmentCurrentStockAvailable(item);
     return [
       "<article class=\"replenishment-card status-" + escapeHtml(item.status.toLowerCase()) + (item.prioridade === "CLIENTE" ? " priority-cliente" : "") + "\" data-replenishment-id=\"" + escapeHtml(item.id) + "\">",
       communicationShareButton("REPLENISHMENT", item.id),
@@ -10309,6 +10320,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "</div>",
       "<div class=\"replenishment-card-metrics\">",
       replenishmentMetricHtml("Saldo Loja", formatQty(item.storeQty)),
+      replenishmentMetricHtml("Disponível Estoque", stockAvailable === null ? "Consultando..." : formatQty(stockAvailable)),
       replenishmentMetricHtml("Solicitada", formatQty(item.requestedQty)),
       replenishmentMetricHtml("Atendida", formatQty(item.attendedQty)),
       replenishmentMetricHtml("Pendente", formatQty(item.pendingQty)),
