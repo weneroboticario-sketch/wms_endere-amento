@@ -5115,10 +5115,15 @@ body.role-atendente .replenishment-layout {
 }
 
 .replenishment-summary-grid,
-.replenishment-card-metrics,
 .replenishment-product-meta {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.replenishment-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
