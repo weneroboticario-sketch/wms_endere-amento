@@ -10,7 +10,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
  let active=null,selected=null,loaded=false,loadedTransfer='',queue=Promise.resolve(),lastCode='',lastScanRaw='';
  const el=id=>document.getElementById(id);
  const method=raw=>String(raw??el('transferScanInput')?.value??'').trim().replace(/\D/g,'').length>5?'MODO_SCANNER':'MANUAL';
- const pendingSafe=()=>{try{return gateway.pending();}catch{return null;}};
+ const pendingSafe=(itemId)=>{try{return itemId===undefined?gateway.pending():gateway.pendingForItem(itemId);}catch{return null;}};
  async function history(t){
   const captured=scope();loaded=false;loadedTransfer='';
   try{const rows=await loadPackingHistory(client(),t.id,warehouse());if(scope()!==captured)return;const ids=new Set(rows.map(e=>e.id));setEvents(rows.concat(events().filter(e=>e.transfer_id===t.id&&!ids.has(e.id))));loaded=true;loadedTransfer=t.id;}
@@ -30,7 +30,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
  async function perform(t,item,action){
   const captured=scope();
   try{
-   if(action.operation==='QUANTIDADE_MANUAL'&&item&&!pendingSafe()){
+   if(action.operation==='QUANTIDADE_MANUAL'&&item&&!pendingSafe(item.id)){
     const current=Number(item.packedQty||0),separated=Number(item.separatedQty||0),additional=Number(action.quantity);
     if(Number.isFinite(current)&&Number.isFinite(separated)&&Number.isFinite(additional)&&current+additional>separated){
      const accepted=window.confirm('ATENÇÃO: valor adicional, não total. Já existem '+current+
@@ -50,12 +50,12 @@ export function createPackingController({client,scope,warehouse,items,events,set
    const conflict=error.code==='40001'||error.cause?.code==='40001';
    const synchronized=conflict?await syncItemAfterConflict(t,item):false;
    const hint=synchronized?' Os valores foram atualizados do servidor; confira a quantidade restante antes de repetir.':'';
-   const pendingRequest=pendingSafe();
+   const pendingRequest=pendingSafe(item?.id);
    const transientStatus=/504|gateway timeout|timed out|timeout|failed to fetch|networkerror/i.test(String(error.message||'')) || Number(error.status)===504;
    const detail=pendingRequest
      ? (transientStatus
        ? ' O servidor não confirmou a operação. NÃO digite a quantidade novamente. Clique em "Tentar novamente a operação" para recuperar o mesmo lançamento, sem duplicar unidades.'
-       : ' Operação sem confirmação: utilize "Tentar novamente a operação" antes de qualquer novo lançamento.')
+       : ' Operação sem confirmação para este SKU: recupere o mesmo lançamento antes de registrar mais unidades nele.')
      : '';
    status(`${transientStatus?'Falha temporária de comunicação com o Supabase. ':''}${error.message}${hint}${detail}`,'error');
    if(!synchronized)render(t,item);
@@ -156,7 +156,8 @@ export function createPackingController({client,scope,warehouse,items,events,set
     const pendingCode=String(action.raw_code||action.sku||'').trim();
     const pendingQty=action.quantity===undefined?'':String(action.quantity);
     const pendingDetails=[pendingCode?'Código da operação pendente: '+pendingCode:'',pendingQty?'Quantidade pendente: '+pendingQty:''].filter(Boolean).join(' · ');
-    pendingWarning.textContent='Existe '+description+' sem confirmação do servidor.'+(pendingDetails?' '+pendingDetails+'.':'')+' O código digitado agora não substitui a operação anterior. Antes de registrar mais unidades ou finalizar, clique em "Tentar novamente a operação". A repetição usa o mesmo identificador e não deve somar a quantidade duas vezes. Confira o saldo atualizado antes do próximo lançamento.';
+    const sameItem=String(pendingOperation.p_item_id||'')===String(item?.id||'');
+    pendingWarning.textContent='Sincronização pendente: '+description+(pendingDetails?' · '+pendingDetails:'')+'. '+(sameItem?'Aguarde a confirmação deste SKU antes de lançar mais unidades nele. ':'Outros SKUs podem continuar sendo separados. ')+'A operação mantém o identificador original e não será somada duas vezes. Finalize somente após reconciliar as pendências.';
    }
   }
   updateQuantityGuidance();
@@ -210,7 +211,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
    selected=item;
    status('SKU '+item.sku+' localizado. Informe a quantidade para confirmar em uma única operação no servidor.','success');
    if(codeMethod==='MODO_SCANNER')playScanSound();
-   if(pendingSafe())status('Produto localizado. Existe uma operação anterior pendente: verifique e libere antes de confirmar a nova quantidade.','warning');
+   if(pendingSafe(item?.id))status('Este SKU possui uma operação pendente. Confirme-a antes de registrar mais unidades do mesmo produto.','warning');
    return Promise.resolve(true);
   }
  };
