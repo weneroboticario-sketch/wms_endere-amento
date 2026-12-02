@@ -3,7 +3,35 @@
 // be retried with the same action UUID, never reconstructed from form values.
 export function createPackingGateway({client,storage,scope,uuid=()=>crypto.randomUUID()}){
  const key=()=>`wms:packing:${scope()}`;let busy=false;
- const pending=()=>{const raw=storage.getItem(key());return raw?JSON.parse(raw):null;};
+ // A quantity with uncertain confirmation locks only its own item, not
+ // every other SKU in the transfer. Legacy single-pending requests remain readable.
+ const indexKey=()=>key()+':pending-items';
+ const itemKey=id=>key()+':item:'+encodeURIComponent(String(id||''));
+ const itemIds=()=>{try{return JSON.parse(storage.getItem(indexKey())||'[]');}catch{return [];}};
+ const read=k=>{try{const raw=storage.getItem(k);return raw?JSON.parse(raw):null;}catch{return null;}};
+ const pendingForItem=id=>{
+  const legacy=read(key());
+  if(legacy&&String(legacy.p_item_id||'')===String(id||''))return legacy;
+  return read(itemKey(id));
+ };
+ const pending=()=>read(key())||itemIds().map(id=>read(itemKey(id))).find(Boolean)||null;
+ const remember=request=>{
+  const id=String(request.p_item_id||'');
+  if(!id){storage.setItem(key(),JSON.stringify(request));return;}
+  storage.setItem(itemKey(id),JSON.stringify(request));
+  const ids=itemIds();
+  if(!ids.includes(id))storage.setItem(indexKey(),JSON.stringify([...ids,id]));
+ };
+ const forget=request=>{
+  if(!request)return;
+  const legacy=read(key());
+  if(legacy?.p_action_id===request.p_action_id)storage.removeItem(key());
+  const id=String(request.p_item_id||'');
+  if(read(itemKey(id))?.p_action_id===request.p_action_id){
+   storage.removeItem(itemKey(id));
+   storage.setItem(indexKey(),JSON.stringify(itemIds().filter(value=>value!==id)));
+  }
+ };
  const transient=(error)=>{
   const message=String(error?.message||error?.details||error||'').toLowerCase();
   const status=Number(error?.status||0);
@@ -34,7 +62,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
       String(payload.requested_item_id||'')!==String(request.p_item_id||''))
     throw Object.assign(new Error('A operação auditada não corresponde à solicitação pendente. Solicite suporte antes de prosseguir.'),{code:'PENDING_MISMATCH'});
    if(event.event_type==='OPERACAO_DESCARTADA'){
-    if(pending()?.p_action_id===request.p_action_id)storage.removeItem(key());
+    forget(request);
     return {cancelled:true,data:{event},recoveredFromHistory:true,stale:false};
    }
    const [transferResult,itemResult]=await Promise.all([
@@ -42,9 +70,9 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
     request.p_item_id?client.from('wms_transfer_items').select('*').eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle():Promise.resolve({data:null})
    ]);
    if(transferResult.error||!transferResult.data||itemResult.error||(request.p_item_id&&!itemResult.data))return null;
-   const outstanding=pending();
+   const outstanding=pendingForItem(request.p_item_id);
    if(!outstanding||outstanding.p_action_id!==request.p_action_id)return null;
-   storage.removeItem(key());
+   forget(request);
    return {data:{event,transfer:transferResult.data,item:itemResult.data,replayed:true},recovered:true,recoveredFromHistory:true,stale:false};
   }catch(error){
    if(error?.code==='PENDING_MISMATCH')throw error;
@@ -53,7 +81,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
  }
  async function send(request){
   if(busy)throw new Error('Aguarde a confirmação da operação anterior.');
-  const scopeAtSend=scope(),keyAtSend=key();busy=true;
+  const scopeAtSend=scope();busy=true;
   try{
    // A 504 may occur after COMMIT. Never issue a fresh action id on retry.
    // Retry the exact original payload once; the server returns the existing
@@ -80,10 +108,10 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      }
      if(!result?.data)throw new Error('Sem confirmação do servidor. Tente novamente a mesma operação.');
      if(result.data.event?.event_type==='OPERACAO_DESCARTADA'){
-      storage.removeItem(keyAtSend);
+      forget(request);
       return {cancelled:true,data:result.data,stale:scope()!==scopeAtSend};
      }
-     storage.removeItem(keyAtSend);
+     forget(request);
      return {data:result.data,stale:scope()!==scopeAtSend,recovered:attempt>0};
     }catch(error){
      lastError=error;
@@ -100,9 +128,9 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    throw lastError;
   }finally{busy=false;}
  }
- return {pending,
+ return {pending,pendingForItem,
   async perform({transferId,itemId,warehouse,revision,action}){
-   const previous=pending();
+   const previous=pendingForItem(itemId);
    if(previous){
     // Never send the newly typed quantity while the preceding action is unresolved.
     // Retry the original UUID and refresh the current item before accepting another action.
@@ -111,14 +139,14 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      return {...recovered,recoveredPending:true};
     }catch(error){
      if(['40001','42501','22023','P0001','23514'].includes(error.code)){
-      storage.removeItem(key());
+      forget(previous);
       throw new Error('A operação anterior foi recusada pelo servidor e não foi repetida. Atualize o item e confirme novamente a quantidade atual.',{cause:error});
      }
      throw new Error('A operação anterior ainda está sem confirmação. Utilize Tentar novamente a operação antes de lançar outra quantidade.',{cause:error});
     }
    }
    const request={p_transfer_id:transferId,p_item_id:itemId||'',p_warehouse:warehouse,p_action_id:uuid(),p_expected_revision:revision??0,p_action:action};
-   storage.setItem(key(),JSON.stringify(request));return send(request);
+   remember(request);return send(request);
   },
   async retry(){const request=pending();if(!request)throw new Error('Nenhuma operação pendente.');
    const confirmed=await recoverConfirmed(request);
@@ -138,7 +166,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    const result=response?.data;
    if(!result||!['confirmed','cancelled'].includes(result.status))
     throw new Error('O servidor não confirmou o resultado. Operação preservada; não registre a quantidade novamente.');
-   if(pending()?.p_action_id!==request.p_action_id)throw new Error('A operação pendente mudou. Atualize a tela.');
+   if(pendingForItem(request.p_item_id)?.p_action_id!==request.p_action_id)throw new Error('A operação pendente mudou. Atualize a tela.');
    if(result.status==='confirmed'&&typeof client.from==='function'&&request.p_item_id){
     const itemResponse=await client.from('wms_transfer_items').select('*')
       .eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id)
@@ -147,13 +175,13 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      throw new Error('Lançamento confirmado, mas não foi possível atualizar o item. Atualize a página.');
     result.item=itemResponse.data;
    }
-   storage.removeItem(key());
+   forget(request);
    return result;
   },
   discardRejected(code){
    // Only a server rejection known to roll back permits dropping the action.
    if(!['40001','42501','22023','P0001','23514'].includes(code))throw new Error('Resultado incerto. Repita a operação com o mesmo identificador.');
-   storage.removeItem(key());
+   forget(pending());
   }
  };
 }
