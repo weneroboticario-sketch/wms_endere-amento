@@ -793,8 +793,9 @@
                   <textarea id="transferMessageInput" rows="8" placeholder="VDCG > VDAR&#10;53415 LIZ DES COL INTENSO 100ml - 7UN&#10;53355 SIAGE MASC CAP PRO CRONOLOGY 250g - 10UN"></textarea>
                 </div>
                 <div class="transfer-excel-import" id="transferExcelImportBox" hidden>
-                  <label for="transferExcelInput">Planilha Excel da transferência</label>
-                  <input id="transferExcelInput" type="file" accept=".xlsx,.xls">
+                  <label for="transferExcelInput">Planilhas Excel da transferência (múltiplos arquivos)</label>
+                  <input id="transferExcelInput" type="file" accept=".xlsx,.xls" multiple>
+                  <small id="transferExcelSelectionHint">Selecione vários arquivos Excel. Cada pedido PED será uma transferência independente (até 25 por lote).</small>
                 </div>
                 <label for="transferResponsibleInput">Responsável para todas</label>
                 <select id="transferResponsibleInput"></select>

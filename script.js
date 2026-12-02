@@ -1,4 +1,5 @@
 import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadsheet.js';
+import { combineTransferExcelPreviews } from './src/transfer-excel-batch.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
 import { openShelfBarcodeScanner } from "./src/shelf-barcode-scanner.js";
 import { openTransferBarcodeScanner } from "./src/transfer-barcode-camera.js";
@@ -370,6 +371,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     previewSource: "",
     previewRawText: "",
     previewFileName: "",
+    previewFileCount: 0,
     activeTransferId: "",
     activeWorkMode: "SEPARACAO",
     mergeSelection: {},
@@ -9057,6 +9059,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if ($("openConferenceSelectedButton")) $("openConferenceSelectedButton").addEventListener("click", openSelectedTransferConference);
     if ($("deleteConferenceSelectedButton")) $("deleteConferenceSelectedButton").addEventListener("click", deleteSelectedTransferConference);
     $("transferImportModeInput").addEventListener("change", handleTransferImportModeChange);
+    $("transferExcelInput").addEventListener("change", function () {
+      clearTransferPreview();
+      var selectedCount = ($("transferExcelInput").files || []).length;
+      var hint = $("transferExcelSelectionHint");
+      if (hint) hint.textContent = selectedCount
+        ? selectedCount + " arquivo(s) selecionado(s). Gere a prévia para conferir cada pedido."
+        : "Selecione vários arquivos Excel. Cada pedido PED será uma transferência independente.";
+      var createButton = $("createTransferButton");
+      if (createButton) delete createButton.dataset.idempotencyKey;
+      setStatus("transferImportStatus", "", "");
+    });
     $("transferResponsibleInput").addEventListener("change", function () {
       applyDefaultResponsibleToTransferGroups(true);
       renderTransferPreview();
@@ -14680,6 +14693,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }, 0);
     if ($("transferPreviewSummary")) {
       $("transferPreviewSummary").innerHTML = groups.length ? [
+        transferState.previewFileCount ? summaryChip("Arquivos", transferState.previewFileCount) : "",
         summaryChip("Transferencias", activeGroups.length),
         summaryChip("Itens", activeGroups.reduce(function (sum, group) { return sum + group.items.length; }, 0)),
         summaryChip("Quantidade total", formatQty(totalQty)),
@@ -14701,6 +14715,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<strong>" + escapeHtml(groupRouteLabel(group)) + "</strong>",
       "<span>" + group.items.length + " item(ns) | " + formatQty(qty) + " un.</span>",
       group.orderCode ? "<span>Pedido de separação: " + escapeHtml(group.orderCode) + "</span>" : "",
+      group.fileName ? "<span>Arquivo: " + escapeHtml(group.fileName) + "</span>" : "",
       "<span>Origem: " + escapeHtml(establishmentPreviewLabel(group.origin, group.sourceCode)) + "</span>",
       "<span>Destino: " + escapeHtml(establishmentPreviewLabel(group.destination, group.destinationCode)) + "</span>",
       group.warnings && group.warnings.length ? "<span class=\"muted\">" + escapeHtml(group.warnings.join("; ")) + "</span>" : "",
@@ -17863,6 +17878,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function previewTransferExcel() {
     var mode = $("transferImportModeInput").value || "MESSAGE";
+    var button = $("previewTransferExcelButton");
+    if (button && button.disabled) return;
+    if (button) button.disabled = true;
     try {
       var parsed;
       if (mode === "EXCEL") {
@@ -17870,20 +17888,41 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           setStatus("transferImportStatus", "Biblioteca xlsx nao carregada.", "error");
           return;
         }
-        var file = ($("transferExcelInput").files || [])[0];
-        if (!file) {
-          setStatus("transferImportStatus", "Selecione uma planilha Excel.", "error");
+        var files = Array.from($("transferExcelInput").files || []);
+        if (!files.length) {
+          setStatus("transferImportStatus", "Selecione uma ou mais planilhas Excel.", "error");
           return;
         }
-        var entry = await readWorkbookFile(file);
-        parsed = parseTransferWorkbook(entry.workbook, file.name);
+        if (files.length > 25) {
+          setStatus("transferImportStatus", "Selecione no máximo 25 arquivos por lote para evitar sobrecarga. Divida a importação em lotes menores.", "error");
+          return;
+        }
+        var results = [];
+        for (var fileIndex = 0; fileIndex < files.length; fileIndex += 1) {
+          var file = files[fileIndex];
+          setStatus("transferImportStatus", "Lendo arquivo " + (fileIndex + 1) + " de " + files.length + ": " + file.name, "warning");
+          try {
+            if (!/\.xlsx?$/i.test(file.name)) throw new Error("Formato inválido: use .xlsx ou .xls.");
+            var entry = await readWorkbookFile(file);
+            var single = filterTransferPreviewByActiveWarehouse(parseTransferWorkbook(entry.workbook, file.name));
+            results.push({ fileName: file.name, parsed: single });
+          } catch (fileError) {
+            results.push({ fileName: file.name,
+              parsed: { groups: [], items: [], errors: ["Falha na leitura: " + (fileError.message || String(fileError))] }
+            });
+          }
+        }
+        // Ignore stale asynchronous results if the selection changed mid-preview.
+        var currentFiles = Array.from($("transferExcelInput").files || []);
+        if (currentFiles.length !== files.length || files.some(function (file, index) { return currentFiles[index] !== file; })) return;
+        parsed = combineTransferExcelPreviews(results);
       } else {
         parsed = parseTransferMessage($("transferMessageInput").value);
       }
       transferState.previewSource = mode;
       transferState.previewRawText = mode === "MESSAGE" ? $("transferMessageInput").value : "";
       transferState.previewFileName = parsed.fileName || "";
-      parsed = filterTransferPreviewByActiveWarehouse(parsed);
+      transferState.previewFileCount = mode === "EXCEL" ? parsed.fileCount : 0;
       await enrichTransferItemsWithStock(parsed.items || []);
       transferState.previewGroups = parsed.groups;
       transferState.previewItems = parsed.items;
@@ -17892,10 +17931,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       renderTransferPreview();
       var activeGroups = transferState.previewGroups.filter(function (group) { return !group.skipped; });
       var filterMessage = parsed.filteredOutGroups ? " " + parsed.filteredOutGroups + " transferencia(s) de outro estoque foram ocultadas." : "";
-      setStatus("transferImportStatus", parsed.errors.length ? "Previa carregada com " + parsed.errors.length + " erro(s). Corrija antes de criar." : "Previa carregada: " + activeGroups.length + " transferencia(s), " + parsed.items.length + " item(ns)." + filterMessage, parsed.errors.length ? "error" : "success");
+      var filesMessage = mode === "EXCEL" ? parsed.fileCount + " arquivo(s) analisado(s). " : "";
+      var errorsDetail = parsed.errors.length ? " " + parsed.errors.slice(0, 3).join(" | ") : "";
+      setStatus("transferImportStatus",
+        parsed.errors.length
+          ? filesMessage + "Prévia com " + parsed.errors.length + " erro(s). Corrija os arquivos antes de criar." + errorsDetail
+          : filesMessage + "Prévia carregada: " + activeGroups.length + " transferência(s), " + parsed.items.length + " item(ns)." + filterMessage,
+        parsed.errors.length ? "error" : "success");
     } catch (error) {
-      var message = isMissingStockTableError(error) || isMissingColumnError(error) ? missingStockSchemaMessage(error) : "Falha ao ler importacao: " + formatSupabaseError(error);
+      var message = isMissingStockTableError(error) || isMissingColumnError(error)
+        ? missingStockSchemaMessage(error) : "Falha ao ler importacao: " + formatSupabaseError(error);
       setStatus("transferImportStatus", message, "error");
+    } finally {
+      if (button) button.disabled = false;
     }
   }
 
@@ -17914,6 +17962,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     transferState.previewSource = "";
     transferState.previewRawText = "";
     transferState.previewFileName = "";
+    transferState.previewFileCount = 0;
     renderTransferPreview();
   }
 
@@ -18316,7 +18365,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       transfer.requestId = creationRequestId;
       transfer.idempotencyKey = creationRequestId + ":GRUPO-" + (groupIndex + 1);
       transfer.importBatchId = creationRequestId;
-      transfer.importFileName = transferState.previewFileName || group.fileName || "";
+      transfer.importFileName = group.fileName || transferState.previewFileName || "";
       transfer.importedById = authState.currentUser.id;
       transfer.importedByName = authState.currentUser.name;
       transfers.push(transfer);
