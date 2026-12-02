@@ -1,3 +1,4 @@
+import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadsheet.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
 import { openShelfBarcodeScanner } from "./src/shelf-barcode-scanner.js";
 import { openTransferBarcodeScanner } from "./src/transfer-barcode-camera.js";
@@ -14699,6 +14700,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<div>",
       "<strong>" + escapeHtml(groupRouteLabel(group)) + "</strong>",
       "<span>" + group.items.length + " item(ns) | " + formatQty(qty) + " un.</span>",
+      group.orderCode ? "<span>Pedido de separação: " + escapeHtml(group.orderCode) + "</span>" : "",
       "<span>Origem: " + escapeHtml(establishmentPreviewLabel(group.origin, group.sourceCode)) + "</span>",
       "<span>Destino: " + escapeHtml(establishmentPreviewLabel(group.destination, group.destinationCode)) + "</span>",
       group.warnings && group.warnings.length ? "<span class=\"muted\">" + escapeHtml(group.warnings.join("; ")) + "</span>" : "",
@@ -18195,6 +18197,40 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var sheet = workbook.Sheets[sheetName];
     if (!sheet) return { groups: [], items: [], errors: ["Planilha sem abas reconhecidas."], fileName: fileName || "" };
     var matrix = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+    // PED separation sheets keep the route in their title, not in each item row.
+    // Reuse the established preview and authorization workflow after parsing.
+    var separation = parseSeparationSpreadsheet(matrix);
+    if (separation) {
+      if (!separation.sourceCode || !separation.destinationCode || !separation.items.length) {
+        return { groups: [], items: [], errors: separation.errors, fileName: fileName || "" };
+      }
+      var separatedItems = separation.items.map(function (entry) {
+        return applyTransferQuantityType({
+          sku: normalizeSku(entry.sku),
+          description: entry.description,
+          requestedQty: entry.quantity,
+          unit: "UN",
+          quantityType: "UNIDADE",
+          boxQty: 0,
+          unitsPerBox: 0,
+          totalUnits: entry.quantity,
+          sourceCode: separation.sourceCode,
+          destinationCode: separation.destinationCode,
+          sourceRaw: separation.sourceCode,
+          destinationRaw: separation.destinationCode,
+          sourceAddressHint: entry.sourceAddress,
+          importSource: "EXCEL",
+          sourceLine: entry.line,
+          errors: entry.errors.slice()
+        });
+      });
+      var separationResult = buildTransferPreviewGroups(separatedItems, separation.errors.slice(), "EXCEL", separation.rawSourceText, fileName || "");
+      separationResult.groups.forEach(function (group) {
+        group.orderCode = separation.orderCode;
+        group.errors = unique((group.errors || []).concat(separation.errors.filter(function (error) { return !/^Linha \d+:/.test(error); })));
+      });
+      return separationResult;
+    }
     var header = detectTransferHeader(matrix);
     if (!header) return { groups: [], items: [], errors: ["Nao foi possivel identificar as colunas da planilha."], fileName: fileName || "" };
     var items = [];
@@ -18374,7 +18410,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function buildTransferName(group) {
-    return groupRouteLabel(group) + " - " + new Date().toLocaleDateString("pt-BR");
+    return groupRouteLabel(group) + (group.orderCode ? " | Pedido " + group.orderCode : "") + " - " + new Date().toLocaleDateString("pt-BR");
   }
 
   function buildTransferCode(group, index) {
