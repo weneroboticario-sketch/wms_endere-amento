@@ -3,6 +3,7 @@
 // be retried with the same action UUID, never reconstructed from form values.
 export function createPackingGateway({client,storage,scope,uuid=()=>crypto.randomUUID()}){
  const key=()=>`wms:packing:${scope()}`;let busy=false;
+ const rejected=code=>['40001','42501','22023','P0001','23514'].includes(code);
  // A quantity with uncertain confirmation locks only its own item, not
  // every other SKU in the transfer. Legacy single-pending requests remain readable.
  const indexKey=()=>key()+':pending-items';
@@ -115,6 +116,11 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      return {data:result.data,stale:scope()!==scopeAtSend,recovered:attempt>0};
     }catch(error){
      lastError=error;
+     // A known rollback must clear ONLY the exact request that was rejected.
+     if(rejected(error.code)){
+      if(scope()===scopeAtSend)forget(request);
+      break;
+     }
      // A 504 can arrive after ~125 seconds. Do not immediately start another
      // long-running write; check the audited event and keep the UUID pending.
      if(attempt===1||!transient(error)||Number(error?.status)===504||/abort/i.test(String(error?.name||'')+' '+String(error?.message||'')))break;
@@ -130,6 +136,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
  }
  return {pending,pendingForItem,
   async perform({transferId,itemId,warehouse,revision,action}){
+   if(busy)throw new Error('Aguarde a confirmação da operação anterior.');
    const previous=pendingForItem(itemId);
    if(previous){
     // Never send the newly typed quantity while the preceding action is unresolved.
@@ -138,8 +145,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      const recovered=await send(previous);
      return {...recovered,recoveredPending:true};
     }catch(error){
-     if(['40001','42501','22023','P0001','23514'].includes(error.code)){
-      forget(previous);
+     if(rejected(error.code)){
       throw new Error('A operação anterior foi recusada pelo servidor e não foi repetida. Atualize o item e confirme novamente a quantidade atual.',{cause:error});
      }
      throw new Error('A operação anterior ainda está sem confirmação. Utilize Tentar novamente a operação antes de lançar outra quantidade.',{cause:error});
@@ -178,10 +184,10 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    forget(request);
    return result;
   },
-  discardRejected(code){
-   // Only a server rejection known to roll back permits dropping the action.
-   if(!['40001','42501','22023','P0001','23514'].includes(code))throw new Error('Resultado incerto. Repita a operação com o mesmo identificador.');
-   forget(pending());
+  discardRejected(code,itemId){
+   // Never discard the first pending SKU just because another SKU was rejected.
+   if(!rejected(code))throw new Error('Resultado incerto. Repita a operação com o mesmo identificador.');
+   if(itemId!==undefined)forget(pendingForItem(itemId));
   }
  };
 }

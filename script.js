@@ -19256,7 +19256,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     transferState.selectedItemId = item.id;
     if (!IS_CP_ALAMO && !isXmlConferenceTransfer(transfer) && (transferState.activeWorkMode || getTransferWorkMode(transfer)) === "MONTAGEM") {
       var capturedCode = $("transferScanInput").value.trim();
+      // A new SKU must never inherit the previous SKU's quantity or box conversion.
       $("transferScanInput").value = "";
+      $("transferQuantityInput").value = "";
+      if ($("transferUnitsPerBoxInput")) $("transferUnitsPerBoxInput").value = "";
+      if ($("transferTotalUnitsInput")) $("transferTotalUnitsInput").value = "";
+      if ($("transferMixedBoxInput")) $("transferMixedBoxInput").checked = false;
+      renderTransferWork();
       var capturedOk = await packingController().locate(transfer, item, capturedCode);
       if (capturedOk && $("packingQuantityMode").value !== "UNITARIA") {
         $("transferScanInput").value = item.sku;
@@ -19453,6 +19459,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         return;
       }
       item = getTransferItems(transfer.id).find(function (entry) { return isSameSku(entry.sku, typedSku); });
+      if (item && !IS_CP_ALAMO && !isXmlConferenceTransfer(transfer) && item.id !== transferState.selectedItemId) {
+        await locateTransferItem();
+        return;
+      }
       if (item) transferState.selectedItemId = item.id;
       else {
         await handleUnknownTransferSku(transfer, typedSku);

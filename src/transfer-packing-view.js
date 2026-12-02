@@ -2,6 +2,7 @@ import {createPackingGateway,loadPackingHistory} from './transfer-packing-api.js
 import {reconcilePacking,packingAuditReport,packingAuditExport} from './transfer-packing-audit.js';
 import {escapeHtml as h} from './utils.js';
 import './transfer-packing.css';
+const quantityLabel=item=>item?.quantityType==='CAIXA'||/^(CX|CAIXA|CAIXAS)$/i.test(item?.unit||'')?'caixas':'unidades';
 const value=v=>v===null?'Conversão indefinida':String(v);
 const historyQuantity=e=>e.audit_version===1?e.quantity:`${e.quantity??'—'} (legado; unidade não validada)`;
 const historyReads=e=>e.audit_version===1?e.payload?.code_reads||0:'Não registrado';
@@ -33,9 +34,10 @@ export function createPackingController({client,scope,warehouse,items,events,set
    if(action.operation==='QUANTIDADE_MANUAL'&&item&&!pendingSafe(item.id)){
     const current=Number(item.packedQty||0),separated=Number(item.separatedQty||0),additional=Number(action.quantity);
     if(Number.isFinite(current)&&Number.isFinite(separated)&&Number.isFinite(additional)&&current+additional>separated){
+     const label=quantityLabel(item);
      const accepted=window.confirm('ATENÇÃO: valor adicional, não total. Já existem '+current+
-       ' unidades na caixa. Lançar '+additional+' elevará o total para '+(current+additional)+
-       ', acima das '+separated+' unidades separadas. Confirma excedente físico?');
+       ' '+label+' na caixa. Lançar '+additional+' elevará o total para '+(current+additional)+
+       ', acima de '+separated+' '+label+' separadas. Confirma excedente físico?');
      if(!accepted){status('Quantidade não registrada. Informe apenas o restante ou confirme o excedente físico.','warning');return false;}
     }
    }
@@ -46,7 +48,6 @@ export function createPackingController({client,scope,warehouse,items,events,set
    accept(result.data);if(action.operation!=='LEITURA_SKU'){lastCode='';lastScanRaw='';}status('Operação confirmada no servidor.','success');refresh();return true;
   }catch(error){
    if(scope()!==captured)return false;
-   if(['40001','42501','22023','P0001','23514'].includes(error.code))gateway.discardRejected(error.code);
    const conflict=error.code==='40001'||error.cause?.code==='40001';
    const synchronized=conflict?await syncItemAfterConflict(t,item):false;
    const hint=synchronized?' Os valores foram atualizados do servidor; confira a quantidade restante antes de repetir.':'';
@@ -118,7 +119,6 @@ export function createPackingController({client,scope,warehouse,items,events,set
     lastCode=request.p_action.operation==='LEITURA_SKU'?`${scope()}:${result.data.event.item_id}:${result.data.event.sku}`:'';
     el('transferScanInput').focus();
    }catch(error){
-    if(['40001','42501','22023','P0001','23514'].includes(error.code))gateway.discardRejected(error.code);
     status(error.message,'error');render(active,selected);
    }
   };
@@ -135,7 +135,8 @@ export function createPackingController({client,scope,warehouse,items,events,set
   const requested=raw===''?null:Number(raw);
   const projected=requested!==null&&Number.isInteger(requested)&&requested>=0?current+requested:null;
   guide.hidden=false;
-  guide.textContent='Quantidade ADICIONAL (não total): já na caixa '+current+
+  const label=quantityLabel(item);
+  guide.textContent='Quantidade ADICIONAL (não total): já na caixa '+current+' '+label+
     ', separado '+target+', restante '+remaining+
     '. Para completar, informe '+remaining+'.'+
     (projected===null?'':' Se confirmar '+requested+', o total ficará '+projected+'.');

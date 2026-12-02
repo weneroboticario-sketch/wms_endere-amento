@@ -50,7 +50,5 @@ test('authorization and SKU mismatch errors are not automatically retried',async
  });
  await assert.rejects(gateway.perform(args),/não corresponde/);
  assert.equal(count,1);
- assert.equal(gateway.pending().p_action_id,'fixed-uuid');
- gateway.discardRejected('22023');
  assert.equal(gateway.pending(),null);
 });
