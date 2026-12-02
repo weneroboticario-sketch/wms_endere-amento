@@ -44,3 +44,45 @@ test('mismatched audit request cannot clear pending quantity',async()=>{
  await assert.rejects(gateway.retry(),/não corresponde/);
  assert.ok(gateway.pending());
 });
+
+test('mobile resume reconciles an acknowledged write without submitting another one',async()=>{
+ const saved=memory();let writes=0;let row=null;
+ const client={rpc:async()=>{writes++;return {status:504,error:{message:'Gateway timeout'}};},from:table=>chain(table,row)};
+ const gw=createPackingGateway({client,storage:saved,scope:()=> 'operator:VDCG:t',uuid:()=> 'resume'});
+ await assert.rejects(gw.perform(req),/Gateway timeout/);
+ assert.equal(await gw.reconcile(),null);
+ assert.equal(writes,1);
+ const p=gw.pending();
+ row={event:{payload:{request:p.p_action,requested_item_id:p.p_item_id}},transfer:{id:req.transferId},item:{id:req.itemId,quantidade_lacrada:5}};
+ assert.equal((await gw.reconcile()).data.item.quantidade_lacrada,5);
+ assert.equal(writes,1);assert.equal(gw.pending(),null);
+});
+
+test('retry reconciliation serializes taps and cancellation until the history check finishes',async()=>{
+ const saved=memory();let writes=0,finish;
+ const client={rpc:async()=>{writes++;return {status:504,error:{message:'Gateway timeout'}};},from:()=>({select(){return this},eq(){return this},maybeSingle(){return finish===undefined?Promise.resolve({data:null}):new Promise(resolve=>{finish=resolve;});}})};
+ const gw=createPackingGateway({client,storage:saved,scope:()=> 'operator:VDCG:t',uuid:()=> 'double-tap'});
+ await assert.rejects(gw.perform(req),/Gateway timeout/);
+ finish=null;
+ const reconciliation=gw.reconcile();
+ assert.equal(gw.isBusy(),true);
+ await assert.rejects(gw.perform(req),/Aguarde/);
+ await assert.rejects(gw.retry(),/Aguarde/);
+ await assert.rejects(gw.cancelPending(),/Aguarde/);
+ finish({data:null});
+ await reconciliation;
+ assert.equal(gw.isBusy(),false);
+ assert.equal(writes,1);assert.equal(gw.pending().p_action_id,'double-tap');
+});
+
+test('confirming the same SKU recovers committed history before issuing a retry',async()=>{
+ const saved=memory();let writes=0,row=null;
+ const client={rpc:async()=>{writes++;return {status:504,error:{message:'Gateway timeout'}};},from:table=>chain(table,row)};
+ const gw=createPackingGateway({client,storage:saved,scope:()=> 'operator:VDCG:t',uuid:()=> 'same-sku'});
+ await assert.rejects(gw.perform(req),/Gateway timeout/);
+ const p=gw.pending();
+ row={event:{payload:{request:p.p_action,requested_item_id:p.p_item_id}},transfer:{id:req.transferId},item:{id:req.itemId,quantidade_lacrada:5}};
+ const result=await gw.perform({...req,action:{...req.action,quantity:10}});
+ assert.equal(result.recoveredPending,true);assert.equal(result.data.item.quantidade_lacrada,5);
+ assert.equal(writes,1);assert.equal(gw.pending(),null);
+});

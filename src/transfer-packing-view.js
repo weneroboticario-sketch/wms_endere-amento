@@ -8,6 +8,7 @@ const historyQuantity=e=>e.audit_version===1?e.quantity:`${e.quantity??'—'} (l
 const historyReads=e=>e.audit_version===1?e.payload?.code_reads||0:'Não registrado';
 export function createPackingController({client,scope,warehouse,items,events,setEvents,accept,refresh,status,playScanSound=()=>{}}){
  const gateway=createPackingGateway({client:{rpc:(...args)=>client().rpc(...args),from:(table)=>client().from(table)},storage:window.sessionStorage,scope});
+ let operationInFlight=false;const disabledByOperation=new Map(),readOnlyByOperation=new Map();
  let active=null,selected=null,loaded=false,loadedTransfer='',queue=Promise.resolve(),lastCode='',lastScanRaw='';
  const el=id=>document.getElementById(id);
  const method=raw=>String(raw??el('transferScanInput')?.value??'').trim().replace(/\D/g,'').length>5?'MODO_SCANNER':'MANUAL';
@@ -28,7 +29,51 @@ export function createPackingController({client,scope,warehouse,items,events,set
    return true;
   }catch{return false;}
  }
+ function updateActionButtons(){
+  for(const id of ['confirmTransferItemButton','finishPackingButton','packingRetry','packingCancelPending','transferBarcodeCameraButton']){
+   const button=el(id);if(!button)continue;
+   if(operationInFlight){
+    if(!disabledByOperation.has(button))disabledByOperation.set(button,button.disabled);
+    button.disabled=true;button.setAttribute('aria-busy','true');
+   }else if(disabledByOperation.has(button)){
+    button.disabled=disabledByOperation.get(button);button.removeAttribute('aria-busy');disabledByOperation.delete(button);
+   }
+  }
+  for(const id of ['transferScanInput','transferQuantityInput','transferUnitsPerBoxInput','transferTotalUnitsInput']){
+   const input=el(id);if(!input)continue;
+   if(operationInFlight){
+    if(!readOnlyByOperation.has(input))readOnlyByOperation.set(input,input.readOnly);
+    input.readOnly=true;
+   }else if(readOnlyByOperation.has(input)){
+    input.readOnly=readOnlyByOperation.get(input);readOnlyByOperation.delete(input);
+   }
+  }
+ }
+ function beginOperation(){
+  if(operationInFlight||gateway.isBusy())return false;
+  operationInFlight=true;updateActionButtons();return true;
+ }
+ function endOperation(){operationInFlight=false;updateActionButtons();}
+ async function reconcileOnResume(){
+  const request=pendingSafe();
+  if(!active||!request||request.p_transfer_id!==active.id||document.visibilityState==='hidden'||el('transferWorkSection')?.hidden||
+     !['SEPARACAO_CONCLUIDA','EM_LACRE','EM_MONTAGEM_CAIXA','CORRECAO_SOLICITADA','EM_CORRECAO'].includes(active.status)||!beginOperation())return;
+  const captured=scope();
+  try{
+   const result=await gateway.reconcile();
+   if(!result||result.stale||scope()!==captured)return;
+   if(!result.cancelled)accept(result.data);
+   if(String(request.p_item_id)===String(selected?.id)){
+    el('transferQuantityInput').value='';
+    if(el('transferTotalUnitsInput'))el('transferTotalUnitsInput').value='';
+   }
+   status(result.cancelled?'Operação anterior cancelada no servidor. Confira o físico antes de lançar novamente.':'Confirmação anterior recuperada do servidor, sem somar novamente. Confira o saldo atualizado.','success');
+   refresh();
+  }catch(error){if(scope()===captured)status(error.message,'warning');}
+  finally{endOperation();}
+ }
  async function perform(t,item,action){
+  if(!beginOperation())return false;
   const captured=scope();
   try{
    if(action.operation==='QUANTIDADE_MANUAL'&&item&&!pendingSafe(item.id)){
@@ -44,7 +89,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
    const result=await gateway.perform({transferId:t.id,itemId:item?.id,warehouse:warehouse(),revision:item?.packingRevision||0,action:{...action,box_number:el('boxIdInput')?.value||''}});
    if(result.stale||scope()!==captured)return false;
    if(result.cancelled){status('A operação anterior foi cancelada de forma auditada, sem registrar quantidade. Confira o estoque físico e informe novamente apenas o que realmente está na caixa.','warning');refresh();return false;}
-   if(result.recoveredPending){accept(result.data);status('Operação anterior recuperada sem duplicar unidades. Confira a quantidade atualizada e confirme novamente apenas o restante físico.','warning');refresh();return false;}
+   if(result.recoveredPending){accept(result.data);if(String(item?.id)===String(selected?.id)){el('transferQuantityInput').value='';if(el('transferTotalUnitsInput'))el('transferTotalUnitsInput').value='';}status('Operação anterior recuperada sem duplicar unidades. Confira a quantidade atualizada e confirme novamente apenas o restante físico.','warning');refresh();return false;}
    accept(result.data);if(action.operation!=='LEITURA_SKU'){lastCode='';lastScanRaw='';}status('Operação confirmada no servidor.','success');refresh();return true;
   }catch(error){
    if(scope()!==captured)return false;
@@ -61,7 +106,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
    status(`${transientStatus?'Falha temporária de comunicação com o Supabase. ':''}${error.message}${hint}${detail}`,'error');
    if(!synchronized)render(t,item);
    return false;
-  }
+  }finally{endOperation();}
  }
  function controls(){
   if(el('packingAuditControls'))return;
@@ -80,16 +125,19 @@ export function createPackingController({client,scope,warehouse,items,events,set
   el('transferQuantityInput').insertAdjacentElement('afterend',guidance);
   el('transferQuantityInput').addEventListener('input',()=>updateQuantityGuidance());
   el('transferScanInput').addEventListener('input',()=>{const raw=el('transferScanInput').value;el('packingDetectedMethod').textContent=raw?`Entrada identificada: ${method(raw)==='MODO_SCANNER'?'bipagem — código completo':'digitação — SKU de 5 dígitos'}.`:'Digite o SKU de 5 dígitos ou bipe o código completo.';});
+  window.addEventListener('online',reconcileOnResume);
+  document.addEventListener('visibilitychange',reconcileOnResume);
   el('packingCancelPending').onclick=async()=>{
    const request=pendingSafe();
    if(!request)return;
    const qty=request.p_action?.quantity;
    const label=qty!==undefined?' de '+qty+' unidade(s)':'';
    if(!window.confirm('Verificar e liberar a operação pendente'+label+'? O servidor confirmará se ela já foi registrada. Caso não tenha sido, o identificador será cancelado com auditoria e nenhuma quantidade será adicionada. Confira os produtos físicos antes de lançar novamente.'))return;
-   const button=el('packingCancelPending');
-   button.disabled=true;
+   if(!beginOperation())return;
+   const captured=scope();
    try{
     const response=await gateway.cancelPending();
+    if(scope()!==captured)return;
     if(response.event)accept({event:response.event,transfer:response.transfer,item:response.item});
     if(response.status==='confirmed'){
      status('A operação anterior JÁ ESTAVA CONFIRMADA no servidor. Nenhuma quantidade foi somada novamente. Confira o item atualizado antes de continuar.','success');
@@ -100,9 +148,10 @@ export function createPackingController({client,scope,warehouse,items,events,set
    }catch(error){
     status('Não foi possível validar ou liberar a operação pendente: '+error.message+'. Nenhuma quantidade foi alterada.','error');
     render(active,selected);
-   }finally{button.disabled=false;}
+   }finally{endOperation();}
   };
   el('packingRetry').onclick=async()=>{
+   if(!beginOperation())return;
    try{
     const request=gateway.pending();
     const result=await gateway.retry();
@@ -120,7 +169,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
     el('transferScanInput').focus();
    }catch(error){
     status(error.message,'error');render(active,selected);
-   }
+   }finally{endOperation();}
   };
  }
  function updateQuantityGuidance(){
@@ -161,7 +210,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
     pendingWarning.textContent='Sincronização pendente: '+description+(pendingDetails?' · '+pendingDetails:'')+'. '+(sameItem?'Aguarde a confirmação deste SKU antes de lançar mais unidades nele. ':'Outros SKUs podem continuar sendo separados. ')+'A operação mantém o identificador original e não será somada duas vezes. Finalize somente após reconciliar as pendências.';
    }
   }
-  updateQuantityGuidance();
+  updateQuantityGuidance();updateActionButtons();
   let panel=el('packingItemAudit');if(!panel){panel=document.createElement('div');panel.id='packingItemAudit';panel.className='current-item-card packing-item-audit';el('transferCurrentItem').after(panel);}
   panel.hidden=!outbound||!item;if(panel.hidden)return;
   const r=reconcilePacking(item,events());
@@ -199,6 +248,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
    return {rawCode:captured,codeMethod,codeRead:matched&&codeMethod==='MODO_SCANNER'};
   },codeReadRequired:(item,raw)=>lastCode!==`${scope()}:${item.id}:${raw}`,
   locate(t,item,raw){
+   if(operationInFlight)return Promise.resolve(false);
    if(el('packingQuantityMode')?.value==='UNITARIA'){
     if(method(raw)!=='MODO_SCANNER'){status('Para registrar uma unidade por leitura, bipe o código completo do produto.','error');return Promise.resolve(false);}
     const captured=scope();const action={operation:'LEITURA_UNITARIA',quantity:1,raw_code:raw,code_method:method(raw)};

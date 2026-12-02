@@ -3,6 +3,7 @@
 // be retried with the same action UUID, never reconstructed from form values.
 export function createPackingGateway({client,storage,scope,uuid=()=>crypto.randomUUID()}){
  const key=()=>`wms:packing:${scope()}`;let busy=false;
+ const exclusive=async work=>{if(busy)throw new Error('Aguarde a confirmação da operação anterior.');busy=true;try{return await work();}finally{busy=false;}};
  const rejected=code=>['40001','42501','22023','P0001','23514'].includes(code);
  // A quantity with uncertain confirmation locks only its own item, not
  // every other SKU in the transfer. Legacy single-pending requests remain readable.
@@ -48,7 +49,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
   };
   return JSON.stringify(canonical(left))===JSON.stringify(canonical(right));
  };
- async function recoverConfirmed(request){
+ async function recoverConfirmed(request,scopeAtSend=scope()){
   // An HTTP 504 can lose the reply even after the database COMMIT.
   // Check the immutable audited event before attempting a new RPC.
   if(typeof client.from!=='function')return null;
@@ -56,7 +57,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    const response=await client.from('wms_transfer_events').select('*')
     .eq('warehouse_code',request.p_warehouse).eq('transfer_id',request.p_transfer_id)
     .eq('action_id',request.p_action_id).maybeSingle();
-   if(response.error||!response.data)return null;
+   if(scope()!==scopeAtSend||response.error||!response.data)return null;
    const event=response.data;
    const payload=typeof event.payload==='string'?JSON.parse(event.payload):event.payload||{};
    if(!sameJson(payload.request,request.p_action)||
@@ -70,7 +71,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
     client.from('wms_transfers').select('*').eq('id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle(),
     request.p_item_id?client.from('wms_transfer_items').select('*').eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle():Promise.resolve({data:null})
    ]);
-   if(transferResult.error||!transferResult.data||itemResult.error||(request.p_item_id&&!itemResult.data))return null;
+   if(scope()!==scopeAtSend||transferResult.error||!transferResult.data||itemResult.error||(request.p_item_id&&!itemResult.data))return null;
    const outstanding=pendingForItem(request.p_item_id);
    if(!outstanding||outstanding.p_action_id!==request.p_action_id)return null;
    forget(request);
@@ -80,10 +81,8 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    return null; // Network/read failure: preserve pending UUID, never guess success.
   }
  }
- async function send(request){
-  if(busy)throw new Error('Aguarde a confirmação da operação anterior.');
-  const scopeAtSend=scope();busy=true;
-  try{
+ async function send(request,scopeAtSend){
+  if(scope()!==scopeAtSend)return {stale:true};
    // A 504 may occur after COMMIT. Never issue a fresh action id on retry.
    // Retry the exact original payload once; the server returns the existing
    // action by UUID if the first attempt committed.
@@ -109,10 +108,10 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      }
      if(!result?.data)throw new Error('Sem confirmação do servidor. Tente novamente a mesma operação.');
      if(result.data.event?.event_type==='OPERACAO_DESCARTADA'){
-      forget(request);
+      if(scope()===scopeAtSend)forget(request);
       return {cancelled:true,data:result.data,stale:scope()!==scopeAtSend};
      }
-     forget(request);
+     if(scope()===scopeAtSend)forget(request);
      return {data:result.data,stale:scope()!==scopeAtSend,recovered:attempt>0};
     }catch(error){
      lastError=error;
@@ -124,25 +123,28 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      // A 504 can arrive after ~125 seconds. Do not immediately start another
      // long-running write; check the audited event and keep the UUID pending.
      if(attempt===1||!transient(error)||Number(error?.status)===504||/abort/i.test(String(error?.name||'')+' '+String(error?.message||'')))break;
+     const confirmed=await recoverConfirmed(request,scopeAtSend);
+     if(confirmed)return confirmed;
      await pause(900);
+     if(scope()!==scopeAtSend)return {stale:true};
     }
    }
    if(transient(lastError)){
-    const confirmed=await recoverConfirmed(request);
+    const confirmed=await recoverConfirmed(request,scopeAtSend);
     if(confirmed)return {...confirmed,stale:scope()!==scopeAtSend};
    }
    throw lastError;
-  }finally{busy=false;}
  }
- return {pending,pendingForItem,
+ return {pending,pendingForItem,isBusy:()=>busy,
   async perform({transferId,itemId,warehouse,revision,action}){
-   if(busy)throw new Error('Aguarde a confirmação da operação anterior.');
+   return exclusive(async()=>{
+   const captured=scope();
    const previous=pendingForItem(itemId);
    if(previous){
     // Never send the newly typed quantity while the preceding action is unresolved.
     // Retry the original UUID and refresh the current item before accepting another action.
     try{
-     const recovered=await send(previous);
+     const recovered=await recoverConfirmed(previous,captured)||await send(previous,captured);
      return {...recovered,recoveredPending:true};
     }catch(error){
      if(rejected(error.code)){
@@ -152,16 +154,18 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
     }
    }
    const request={p_transfer_id:transferId,p_item_id:itemId||'',p_warehouse:warehouse,p_action_id:uuid(),p_expected_revision:revision??0,p_action:action};
-   remember(request);return send(request);
+   remember(request);return send(request,captured);
+   });
   },
-  async retry(){const request=pending();if(!request)throw new Error('Nenhuma operação pendente.');
-   const confirmed=await recoverConfirmed(request);
-   return confirmed||send(request);
-  },
-  async cancelPending(){
+  async reconcile(){return exclusive(async()=>{const captured=scope(),request=pending();return request?recoverConfirmed(request,captured):null;});},
+  async retry(){return exclusive(async()=>{const captured=scope(),request=pending();if(!request)throw new Error('Nenhuma operação pendente.');
+   const confirmed=await recoverConfirmed(request,captured);
+   return confirmed||send(request,captured);
+  });},
+  async cancelPending(){return exclusive(async()=>{
+   const captured=scope();
    const request=pending();
    if(!request)throw new Error('Nenhuma operação pendente para verificar.');
-   if(busy)throw new Error('Aguarde a operação em andamento antes de verificar o registro.');
    if(typeof client.rpc!=='function')throw new Error('Servidor indisponível para validar a operação.');
    const response=await client.rpc('cancel_wms_pending_packing_action',{
     p_transfer_id:request.p_transfer_id,p_warehouse:request.p_warehouse,
@@ -172,7 +176,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    const result=response?.data;
    if(!result||!['confirmed','cancelled'].includes(result.status))
     throw new Error('O servidor não confirmou o resultado. Operação preservada; não registre a quantidade novamente.');
-   if(pendingForItem(request.p_item_id)?.p_action_id!==request.p_action_id)throw new Error('A operação pendente mudou. Atualize a tela.');
+   if(scope()!==captured||pendingForItem(request.p_item_id)?.p_action_id!==request.p_action_id)throw new Error('A operação pendente mudou. Atualize a tela.');
    if(result.status==='confirmed'&&typeof client.from==='function'&&request.p_item_id){
     const itemResponse=await client.from('wms_transfer_items').select('*')
       .eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id)
@@ -181,9 +185,10 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
      throw new Error('Lançamento confirmado, mas não foi possível atualizar o item. Atualize a página.');
     result.item=itemResponse.data;
    }
+   if(scope()!==captured)throw new Error('A transferência mudou. Abra novamente para verificar a operação.');
    forget(request);
    return result;
-  },
+  });},
   discardRejected(code,itemId){
    // Never discard the first pending SKU just because another SKU was rejected.
    if(!rejected(code))throw new Error('Resultado incerto. Repita a operação com o mesmo identificador.');

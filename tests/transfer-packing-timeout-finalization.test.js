@@ -16,6 +16,6 @@ test('packing API retains request id and shows 504 recovery guidance',async()=>{
  const api=await readFile(new URL('../src/transfer-packing-api.js',import.meta.url),'utf8');
  assert.match(view,/pending:pendingSafe/);
  assert.match(view,/NÃO digite a quantidade novamente/);
- assert.match(api,/return send\(request\)/);
+ assert.match(api,/return send\(request,captured\)/);
  assert.match(api,/storage\.setItem\(key\(\),JSON\.stringify\(request\)\)/);
 });

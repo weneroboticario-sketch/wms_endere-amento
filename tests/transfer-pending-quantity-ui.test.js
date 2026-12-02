@@ -12,7 +12,7 @@ test('montagem destaca uma operação incerta e exige retry idempotente antes de
  assert.match(view,/Outros SKUs podem continuar sendo separados/);
  assert.match(view,/pendingWarning\.hidden=!montage\|\|!pendingOperation/);
  assert.match(gateway,/const previous=pendingForItem\(itemId\)/);
- assert.match(gateway,/const recovered=await send\(previous\)/);
- assert.match(gateway,/retry\(\)\{const request=pending\(\)/);
+ assert.match(gateway,/const recovered=await recoverConfirmed\(previous,captured\)\|\|await send\(previous,captured\)/);
+ assert.match(gateway,/retry\(\)\{return exclusive\(async\(\)=>\{const captured=scope\(\),request=pending\(\)/);
  assert.match(gateway,/p_action_id:uuid\(\)/);
 });
