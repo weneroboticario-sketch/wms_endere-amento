@@ -17876,7 +17876,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     renderTransfers();
   }
 
+  var transferPreviewGeneration = 0;
   async function previewTransferExcel() {
+    var previewGeneration = ++transferPreviewGeneration;
     var mode = $("transferImportModeInput").value || "MESSAGE";
     var button = $("previewTransferExcelButton");
     if (button && button.disabled) return;
@@ -17899,6 +17901,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         }
         var results = [];
         for (var fileIndex = 0; fileIndex < files.length; fileIndex += 1) {
+          if (previewGeneration !== transferPreviewGeneration) return;
           var file = files[fileIndex];
           setStatus("transferImportStatus", "Lendo arquivo " + (fileIndex + 1) + " de " + files.length + ": " + file.name, "warning");
           try {
@@ -17914,16 +17917,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         }
         // Ignore stale asynchronous results if the selection changed mid-preview.
         var currentFiles = Array.from($("transferExcelInput").files || []);
-        if (currentFiles.length !== files.length || files.some(function (file, index) { return currentFiles[index] !== file; })) return;
+        if (previewGeneration !== transferPreviewGeneration || currentFiles.length !== files.length || files.some(function (file, index) { return currentFiles[index] !== file; })) return;
         parsed = combineTransferExcelPreviews(results);
       } else {
         parsed = parseTransferMessage($("transferMessageInput").value);
       }
+      await enrichTransferItemsWithStock(parsed.items || []);
+      if (previewGeneration !== transferPreviewGeneration) return;
       transferState.previewSource = mode;
       transferState.previewRawText = mode === "MESSAGE" ? $("transferMessageInput").value : "";
       transferState.previewFileName = parsed.fileName || "";
       transferState.previewFileCount = mode === "EXCEL" ? parsed.fileCount : 0;
-      await enrichTransferItemsWithStock(parsed.items || []);
       transferState.previewGroups = parsed.groups;
       transferState.previewItems = parsed.items;
       transferState.previewErrors = parsed.errors;
@@ -17956,6 +17960,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function clearTransferPreview() {
+    transferPreviewGeneration += 1;
     transferState.previewItems = [];
     transferState.previewErrors = [];
     transferState.previewGroups = [];
