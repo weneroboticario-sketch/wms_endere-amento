@@ -41,3 +41,13 @@ test("histórico e tarefas permanecem funcionais e sem atalhos removidos",()=>{
   assert.match(app,/replenishmentHistoryController\.show\(\)/);
   assert.match(app,/renderOperatorTasksAlert\(\)/);
 });
+
+test("tarefas de reposicao e importadas usam fila propria sem perder referencias",()=>{
+  assert.match(app,/function isTaskVisibleInManagement\(task\)/);
+  assert.match(app,/task\.referenceType === "REPOSICAO"/);
+  assert.match(app,/task\.referenceType === "WHATSAPP_ITEM"/);
+  assert.match(app,/filterTaskCenterList\(getTaskCenterBaseListForView\(\), filters\)\.filter\(isTaskVisibleInManagement\)/);
+  assert.match(app,/renderOperatorTasksAlert\(\)/);
+  assert.match(app,/\.from\("operacao_tarefas"\)/);
+  assert.match(app,/function renderAssistedReplenishment\(\)/);
+});
