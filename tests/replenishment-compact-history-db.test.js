@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
-const sql = readFileSync(new URL("../supabase/proposals/wms_replenishment_compact_history_prepare.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase/migrations/20261203140052_wms_replenishment_compact_history_prepare_20261203.sql", import.meta.url), "utf8");
 
 test("prepara resumo de reposicao antiga sem excluir tarefa, pedido ou eventos", async () => {
   const db = new PGlite();
