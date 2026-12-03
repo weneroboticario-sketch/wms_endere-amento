@@ -65,8 +65,11 @@ A alteracao de interface anterior (PR #129) remove integralmente a listagem cent
   precisa continuar resolvido mesmo apos qualquer exclusao.
 - Os fatos para pontuacao da Logistica de Excelencia utilizam campos como
   `last_attended_by_id`, `claimed_by_id`, `claimed_at`,
-  `duration_seconds` e `quantidade_pendente`. Nem todos estao na tabela
-  compacta. Assim, **nao e seguro excluir os pedidos originais**.
+  `duration_seconds` e `quantidade_pendente`.
+  Em 03/12/2026 esses campos foram acrescentados ao resumo e preenchidos
+  para 804 pedidos: **zero divergencias de dados**. A tabela agora ocupa
+  aproximadamente 848 KB. Mesmo assim, **nao e seguro excluir os pedidos
+  originais** sem migrar consultas de pontuacao, exportacao e auditoria.
 - Ainda nao foi comprovada a existencia de um backup externo restauravel
   nem executado teste de restauracao. O historico compacto nao substitui backup.
 - O banco PostgreSQL continua com cerca de **864 MB**; nenhuma
