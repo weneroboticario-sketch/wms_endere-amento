@@ -10,7 +10,7 @@ WITH candidates AS MATERIALIZED (
   SELECT s.id, s.warehouse_code, s.source_type,
          s.codigo_material, COALESCE(s.codigo_endereco,'') AS address_key,
          s.batch_id
-  FROM public.wms_stock_positions TABLESAMPLE SYSTEM (0.5) AS s
+  FROM public.wms_stock_positions AS s TABLESAMPLE SYSTEM (0.5)
   WHERE s.warehouse_code='VDCG'
     AND s.source_type='CAPTACAO'
     AND s.active IS FALSE
