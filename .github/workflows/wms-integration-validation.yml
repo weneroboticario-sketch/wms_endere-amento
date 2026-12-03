@@ -39,4 +39,7 @@ jobs:
       - name: Unit and regression tests
         run: npm test
       - name: Production build check
+        # Verifica a compilacao mesmo quando testes independentes falharem.
+        # O job continua falhando se testes ou build falharem.
+        if: ${{ !cancelled() }}
         run: npm run build

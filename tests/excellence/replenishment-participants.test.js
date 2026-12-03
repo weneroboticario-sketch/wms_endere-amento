@@ -100,6 +100,13 @@ test('two executors on the same replenishment keep separate verified contributio
   `)).rows;
   assert.deepEqual(events.filter(row=>row.event_type==='ATTENDED').map(row=>[row.actor_id,Number(row.quantity_delta)]),[['op',2],['sup',3]]);
 
+  // O teste insere fatos de novembro; o trigger registra eventos com NOW().
+  // Ajustar o horario dos eventos sinteticos para o ciclo historico.
+  await f.db.exec(`update wms_replenishment_participation_events
+    set event_at=case when actor_id='op' then '2026-11-18T12:02:00Z'::timestamptz
+                      when actor_id='sup' then '2026-11-18T12:04:00Z'::timestamptz
+                      else event_at end
+    where request_id='shared-executors' and event_type='ATTENDED';`);
   await f.asActor('admin');
   const cycle=await f.rpc('CREATE_CYCLE',{name:'Execução compartilhada',from:'2026-11-01',to:'2026-11-30',execution_model:'REPLENISHMENT'});
   await f.rpc('SET_MEMBERS',{cycle_id:cycle.id,member_ids:['cash','op','sup']});

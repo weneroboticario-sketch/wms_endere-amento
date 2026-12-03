@@ -103,17 +103,29 @@ test('monthly cycle is full-month and uses hybrid execution', async () => {
 test('validated standard task earns operational points and organization evidence in task-only cycle', async () => {
  const f=await excellenceFixture();
  try {
+  // A validacao usa NOW(): o teste nao pode ficar preso a novembro de 2026.
+  const part=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
+    timeZone:'America/Cuiaba',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(new Date()).map(({type,value})=>[type,value]));
+  const year=Number(part.year),month=Number(part.month);
+  const fmt=(d)=>[year,String(month).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
+  const firstWeekday=new Date(Date.UTC(year,month-1,1)).getUTCDay();
+  const taskDate=fmt(1+(8-firstWeekday)%7); // Primeira segunda-feira do mes.
   await f.asActor('admin');
-  await f.db.query("select wms_excellence_ensure_standard_tasks('VDCG','2026-11-18')");
+  const cycle=await f.rpc('CREATE_CYCLE',{name:'Tarefa validada no ciclo atual',
+    from:fmt(1),to:fmt(new Date(Date.UTC(year,month,0)).getUTCDate()),execution_model:'TASKS'});
+  await f.rpc('SET_MEMBERS',{cycle_id:cycle.id,member_ids:['op','sup']});
+  await f.rpc('ENABLE',{cycle_id:cycle.id});
+  await f.db.query("select wms_excellence_ensure_standard_tasks($1,$2::date)",['VDCG',taskDate]);
   await f.db.exec('reset role');
-  const task=(await f.db.query("select id from operacao_tarefas where referencia_tipo='EXCELLENCE_STANDARD' and resultado_execucao->>'excellence_template_code'='ORGANIZAR_PAPELAO' and resultado_execucao->>'excellence_task_day'='2026-11-18'")).rows[0];
+  const task=(await f.db.query("select id from operacao_tarefas where referencia_tipo='EXCELLENCE_STANDARD' and resultado_execucao->>'excellence_template_code'='ORGANIZAR_PAPELAO' and resultado_execucao->>'excellence_task_day'=$1",[taskDate])).rows[0];
   await f.asActor('op');
   await f.db.query('select wms_excellence_claim_standard_task($1)',[task.id]);
   await f.db.query("select concluir_tarefa($1,'{}'::jsonb,'Organização concluída')",[task.id]);
   await f.asActor('sup');
   await f.db.query("select validar_tarefa($1,'Conferido pela liderança')",[task.id]);
   await f.asActor('op');
-  const result=await readEvaluation(f.rpc,{cycle_id:f.cycle.id});
+  const result=await readEvaluation(f.rpc,{cycle_id:cycle.id});
   const execution=result.calculation.criteria.find(row=>row.id==='EXECUCAO');
   const organization=result.calculation.criteria.find(row=>row.id==='ORGANIZACAO');
   assert.equal(result.calculation.operationalPoints.points,1);
