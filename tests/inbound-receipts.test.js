@@ -27,9 +27,10 @@ test("XML preview rejects unsafe input before parsing and report preserves origi
   const rows=inboundReportRows({invoice_number:"123",series:"1",invoice_key:"key",source_name:"VDAR",destination_name:"VDCG",warehouse_code:"VDCG"},[{...item,counted_qty:2,counted_name:"Operador",counted_at:"2026-11-05",observation:"Falta"}]);
   assert.equal(rows[1][7],"FORN-01314");assert.equal(rows[1][8],"01314");assert.equal(rows[1][14],"FALTANTE");assert.equal(rows[1][13],-2);
 });
-test("inbound integration has separate sections and no writes to outbound, inventory or addressing",async()=>{
+test("retired inbound UI remains disconnected from outbound, inventory and addressing",async()=>{
   const source=await readFile(new URL("../src/inbound-receipts.js",import.meta.url),"utf8");
   assert.doesNotMatch(source,/\.from\("wms_(?:transfers|transfer_items|stock|bindings)"\)/);
   const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
-  for(const id of ["inboundReceiptsSection","inboundHistorySection","finalizedTransfersSection","transferWorkSection"]) assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ["inboundReceiptsSection","inboundHistorySection"]) assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
+  for(const id of ["finalizedTransfersSection","transferWorkSection"]) assert.match(html,new RegExp('id="'+id+'"'));
 });
