@@ -5755,6 +5755,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         .from("operacao_tarefas")
         .select(taskColumns)
         .eq("arquivada", false)
+        // Encerradas saem da fila operacional; continuam consultaveis no historico.
+        .not("status", "in", "(CONCLUIDA,CANCELADA)")
         .order("data_criacao", { ascending: false })
         .limit(300);
       if (authState.currentUser.role === "OPERADOR") {
@@ -5769,7 +5771,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var archivedTasksResponse = await supabaseDb
           .from("operacao_tarefas")
           .select(taskColumns)
-          .eq("arquivada", true)
+          // Inclui concluidas/canceladas ainda nao arquivadas, sem duplicar na fila.
+          .or("arquivada.eq.true,status.in.(CONCLUIDA,CANCELADA)")
           .order("data_criacao", { ascending: false })
           .limit(300);
         if (archivedTasksResponse.error) throw archivedTasksResponse.error;
@@ -12845,7 +12848,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       summaryChip("Bloqueadas", bloqueadas, bloqueadas ? "result-missing" : "result-ok"),
       summaryChip("Aguardando validação", aguardando, aguardando ? "result-changed" : "result-ok"),
       summaryChip("Atrasadas", atrasadas, atrasadas ? "result-missing" : "result-ok"),
-      summaryChip("Arquivadas", archivedTasks.length)
+      summaryChip("Histórico (até 300)", archivedTasks.length)
     ].join("");
   }
 
