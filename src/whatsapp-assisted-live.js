@@ -39,7 +39,7 @@ export function renderWhatsAppAssistedLive(host, context) {
   let draft = null;
   let submitted = false;
   const active = () => panel.isConnected && context.isCurrent();
-  element("h3", "WhatsApp | Solicitações", panel);
+  element("h3", "Solicitações importadas de abastecimento", panel);
   element("p", "Importação assistida do VDCG. Não acessa o WhatsApp nem movimenta saldos. O horário de entrada é o da aprovação, não o horário comprovado da mensagem.", panel);
   const status = element("p", "", panel);
   status.setAttribute("role", "status");
