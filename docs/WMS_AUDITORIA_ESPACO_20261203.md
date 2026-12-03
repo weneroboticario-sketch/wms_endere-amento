@@ -73,3 +73,11 @@ Consultas seguras de acompanhamento: `supabase/diagnostics/wms_storage_read_only
 - Consulta completa para contar todas as linhas com 9 s de timeout foi cancelada em seguranca; **nao extrapolar** a amostra para prometer recuperacao de MB.
 - Projeto Supabase nao tem branches de desenvolvimento listadas no momento; criar uma pode gerar custos, portanto **nenhum ambiente pago foi criado**.
 - Backups automaticos diarios estao documentados para o plano Pro, mas nao foi possivel consultar a lista concreta do projeto nem realizar uma restauracao por estas ferramentas. Painel: https://supabase.com/dashboard/project/bzqulgdtfpcmkyaldssy/database/backups
+
+## Validação adicional — testes e agendamento dos logs (03/12/2026)
+
+- O job `wms-cron-retention` esta ativo com agenda `12 3 * * *`; `cron.timezone=GMT`. Foi cadastrado na migracao de 03/12/2026, as 12:18 UTC (apos a janela diaria de 03:12 GMT), portanto a primeira execucao programada e **04/12/2026, 03:12 GMT**. Em 03/12 16:29 UTC existiam **zero execucoes**; isto, isoladamente, nao demonstra falha.
+- A tarefa `wms-communication-push` possuia 11.090 execucoes, com 769 falhas historicas `job startup timeout`; ultima falha 02/12/2026 18:42 UTC. Duas dessas falhas estavam nas ultimas 24h consultadas. Nao suspender notificacoes operacionais sem medir funcionamento atual.
+- Na PR #130, testes de Logistica de Excelencia usavam datas simuladas em novembro enquanto certos gatilhos gravam `NOW()` em dezembro. Ajustamos **somente fixtures de testes**, sem mudar calculos reais, API ou pontuacao. A execucao da revisao `16a1742627abf68bcde8ff77b9f5ff4a4925329a` passou `lint`, **554 testes** e build.
+- Foi acrescentado `tests/wms-inactive-cleanup-isolated-pilot.test.js`, uma simulacao **exclusiva no PGlite descartavel**, que tenta remover apenas uma duplicata inativa de saldo zero, checa saldos ativos e reverte o teste por `ROLLBACK`. O teste isolado **nao e restauracao de backup** e **nao acessa o Supabase de producao**.
+- As duas limitacoes essenciais permanecem: nenhum backup externo de producao foi acessado/validado, e nenhuma restauracao de amostra real foi comprovada. Portanto nao executar exclusao fisica no Supabase nem `VACUUM FULL` ate resolucao.
