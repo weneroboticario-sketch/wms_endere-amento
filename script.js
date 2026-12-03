@@ -9,12 +9,9 @@ import { createPackingController } from "./src/transfer-packing-view.js";
 import { packingAuditReport } from "./src/transfer-packing-audit.js";
 import { createTaskSound } from "./src/task-sound.js";
 import { createCommunicationRuntime } from "./src/communication-runtime.js";
-import { mountInboundReceipts } from "./src/inbound-receipts.js";
 import { createWmsSupabaseClient } from "./src/supabase-client.js";
 import { mountCaixaRequests } from "./src/caixa-loader.js";
 import { createCaixaAlerts } from "./src/caixa-alerts.js";
-import { renderWhatsAppAssistedReview } from "./src/whatsapp-assisted-review.js";
-import { whatsappAssistedEnabled, whatsappAssistedIntakeEnabled } from "./src/whatsapp-assisted-api.js";
 import { createTransferInvoiceController } from "./src/transfer-invoice.js";
 import JsBarcode from "jsbarcode";
 import {
@@ -82,7 +79,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   var globalDashboardController = null;
-  var inboundReceiptsController = null;
   var communicationRuntime = null, communicationScope = "", communicationStarting = null, communicationLinkConsumed = false;
   async function ensureCommunication() {
     if (IS_CP_ALAMO || !authState.currentUser || !canAccessScreen("comunicacao")) return null;
@@ -130,22 +126,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     await showScreen("transferencias");
     if (process.type === "TRANSFER" || process.type === "DIVERGENCE") { await openTransferWork(process.transfer_id || process.id, { viewOnly: true, forceItems: true }); return; }
-    if (process.type === "TASK") { await loadTaskCenterData({ force: true }); activateTransferTab("taskCenterSection"); showTaskHistory(process.id); return; }
-    if (process.type === "RECEIPT") { renderInboundReceipts(false); await inboundReceiptsController.render(false); await inboundReceiptsController.open(process.id); }
-  }
-  function renderInboundReceipts(historyMode) {
-    if (IS_CP_ALAMO || !authState.currentUser || ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].indexOf(authState.currentUser.role) < 0) return;
-    var root = $("inboundReceiptRoot");
-    $(historyMode ? "inboundHistorySection" : "inboundReceiptsSection").appendChild(root);
-    if (!inboundReceiptsController) inboundReceiptsController = mountInboundReceipts({
-      client: function () { return supabaseDb; },
-      user: function () { return authState.currentUser; },
-      warehouse: activeWarehouseCode,
-      users: function () { return authState.users; },
-      userWarehouse: function (user) { return userCanAccessWarehouse(user, activeWarehouseCode()); },
-      share: function (process) { return openCommunication({ share: process }); }
-    });
-    inboundReceiptsController.render(historyMode).catch(function (error) { showToast("Recebimento: " + formatSupabaseError(error), "error"); });
+    if (process.type === "TASK") { await loadTaskCenterData({ force: true }); activateTransferTab("myTransfersSection"); renderTransfers(); return; }
+    if (process.type === "RECEIPT") { showToast("Consulta de recebimentos removida desta interface.", "warning"); return; }
   }
   var stockOverviewController = null;
   var operationalCatalogPromise = null;
@@ -11615,7 +11597,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (activeSection === "establishmentsSection") renderEstablishments();
     if (activeSection === "newTransferSection") renderTransferPreview();
     if (activeSection === "transferWorkSection") renderTransferWork();
-    if (activeSection === "inboundReceiptsSection" || activeSection === "inboundHistorySection") renderInboundReceipts(activeSection === "inboundHistorySection");
   }
 
   function getActiveTransferSectionId() {
@@ -11630,12 +11611,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var visible = target === "myTransfersSection" || isAdminOrSupervisor();
       if (target === "taskCenterSection") visible = isAdminOrSupervisor();
       if (target === "transferConferenceSection") visible = false;
-      if (target === "inboundReceiptsSection" || target === "inboundHistorySection") visible = !IS_CP_ALAMO && authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].indexOf(authState.currentUser.role) >= 0;
       if (target === "establishmentsSection") visible = isAdmin();
       button.hidden = !visible;
       if (button.classList.contains("active") && !visible) activateTransferTab("myTransfersSection");
     });
-    if (!workVisible && authState.currentUser && authState.currentUser.role === "OPERADOR" && ["inboundReceiptsSection", "inboundHistorySection"].indexOf(getActiveTransferSectionId()) < 0) activateTransferTab("myTransfersSection");
+    if (!workVisible && authState.currentUser && authState.currentUser.role === "OPERADOR") activateTransferTab("myTransfersSection");
   }
 
   function activateTransferTab(sectionId) {
@@ -12738,9 +12718,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function renderMyTransfers() {
-    if ($("myTransfersSection") && whatsappAssistedEnabled) {
-      renderWhatsAppAssistedReview($("myTransfersSection"), whatsappAssistedContext());
-    }
     if (!$("myTransfersList")) return;
     var visible = getVisibleTransfers().filter(function (transfer) {
       return transfer.status !== "CANCELADA";
@@ -12849,48 +12826,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     ].join("");
   }
 
-  function whatsappAssistedContext() {
-    var actor = authState.currentUser && authState.currentUser.id;
-    var actorRole = authState.currentUser && authState.currentUser.role;
-    var warehouse = activeWarehouseCode();
-    var supervisor = !!isAdminOrSupervisor();
-    var live = whatsappAssistedEnabled;
-    return {
-      live: live,
-      intake: whatsappAssistedIntakeEnabled,
-      client: supabaseDb,
-      supervisor: supervisor,
-      allowed: !IS_CP_ALAMO && !!actor && (supervisor || (live && authState.currentUser.role === "OPERADOR")),
-      actor: actor,
-      warehouse: warehouse,
-      users: getTaskAssignableUsers(),
-      isCurrent: function () { return !!authState.currentUser && authState.currentUser.id === actor && authState.currentUser.role === actorRole && activeWarehouseCode() === warehouse && !!isAdminOrSupervisor() === supervisor; },
-      onChanged: function () { loadTaskCenterData({ force: true }).then(function () { renderTransfers(); renderOperatorTasksAlert(); }).catch(function (error) { recordPerformanceError("whatsapp-task-refresh", error); }); }
-    };
-  }
-
   function renderTaskCenter() {
-    if ($("taskCenterSection")) renderWhatsAppAssistedReview($("taskCenterSection"), whatsappAssistedContext());
-    if (!$("taskCenterRows")) return;
-    if (!isAdminOrSupervisor()) {
-      $("taskCenterRows").innerHTML = '<div class="empty-state">Acesso restrito.</div>';
-      return;
-    }
+    // A listagem antiga foi retirada da interface; manter apenas o cadastro avulso.
+    if (!isAdminOrSupervisor()) return;
     renderTaskCenterResponsibleOptions();
-    renderTaskCenterSummary();
-    applyTaskCenterViewModeButtons();
-    var filters = getTaskCenterFilters();
-    var rows = filterTaskCenterList(getTaskCenterBaseListForView(), filters);
-    if (!rows.length) {
-      $("taskCenterRows").innerHTML = taskCenterState.viewMode === "arquivadas"
-        ? '<div class="empty-state">Nenhuma tarefa arquivada para os filtros selecionados.</div>'
-        : '<div class="empty-state">Nenhuma tarefa para os filtros selecionados.</div>';
-      return;
-    }
-    var archivedView = taskCenterState.viewMode === "arquivadas";
-    $("taskCenterRows").innerHTML = rows.map(function (task) {
-      return taskCenterCardHtml(task, archivedView);
-    }).join("");
   }
 
   function taskCenterCardHtml(task, archivedView) {
