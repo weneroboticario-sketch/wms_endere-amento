@@ -12841,7 +12841,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function renderTaskCenterSummary() {
     if (!$("taskCenterSummary")) return;
-    var activeTasks = taskCenterState.tasks || [];
+    var activeTasks = (taskCenterState.tasks || []).filter(isTaskVisibleInManagement);
     var archivedTasks = taskCenterState.archivedTasks || [];
     var emAndamento = activeTasks.filter(function (task) { return task.status === "EM_ANDAMENTO"; }).length;
     var bloqueadas = activeTasks.filter(function (task) { return task.status === "BLOQUEADA"; }).length;
@@ -12877,6 +12877,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     };
   }
 
+  function isTaskVisibleInManagement(task) {
+    // Nao repetir espelhos de reposicao nem solicitacoes importadas com fluxo proprio.
+    if (task.referenceType === "REPOSICAO") return false;
+    if (whatsappAssistedEnabled && activeWarehouseCode() === "VDCG" && task.referenceType === "WHATSAPP_ITEM") return false;
+    return true;
+  }
+
   function renderTaskCenter() {
     var compactHistoryRoot = $("taskCenterReplenishmentHistory");
     if (compactHistoryRoot && isAdminOrSupervisor()) {
@@ -12900,7 +12907,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     renderTaskCenterSummary();
     applyTaskCenterViewModeButtons();
     var filters = getTaskCenterFilters();
-    var rows = filterTaskCenterList(getTaskCenterBaseListForView(), filters);
+    var rows = filterTaskCenterList(getTaskCenterBaseListForView(), filters).filter(isTaskVisibleInManagement);
     if (!rows.length) {
       $("taskCenterRows").innerHTML = taskCenterState.viewMode === "arquivadas"
         ? '<div class="empty-state">Nenhuma tarefa arquivada para os filtros selecionados.</div>'
