@@ -9,7 +9,8 @@ const preparation = readFileSync(new URL("../supabase/migrations/20261203140052_
 test("fila operacional nao inclui tarefas finalizadas", () => {
   const load = script.slice(script.indexOf("async function loadTaskCenterData"), script.indexOf("function renderTaskCenterSummary"));
   assert.match(load, /\.eq\("arquivada", false\)[\s\S]*?\.not\("status", "in", "\(CONCLUIDA,CANCELADA\)"\)/);
-  assert.match(load, /\.or\("arquivada\.eq\.true,status\.in\.\(CONCLUIDA,CANCELADA\)"\)/);
+  assert.match(load, /\.or\("referencia_tipo\.neq\.REPOSICAO,referencia_tipo\.is\.null"\)/);
+  assert.match(load, /\.in\("status", \["CONCLUIDA", "CANCELADA"\]\)/);
 });
 
 test("historico continua na interface de supervisao", () => {
