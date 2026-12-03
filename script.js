@@ -10,6 +10,7 @@ import { packingAuditReport } from "./src/transfer-packing-audit.js";
 import { createTaskSound } from "./src/task-sound.js";
 import { createCommunicationRuntime } from "./src/communication-runtime.js";
 import { mountInboundReceipts } from "./src/inbound-receipts.js";
+import { createReplenishmentHistoryController } from "./src/replenishment-history.js";
 import { createWmsSupabaseClient } from "./src/supabase-client.js";
 import { mountCaixaRequests } from "./src/caixa-loader.js";
 import { createCaixaAlerts } from "./src/caixa-alerts.js";
@@ -429,6 +430,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     loadingWarehouseCode: ""
   };
 
+  var replenishmentHistoryController = null;
   var taskCenterState = {
     tasks: [],
     archivedTasks: [],
@@ -5771,8 +5773,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var archivedTasksResponse = await supabaseDb
           .from("operacao_tarefas")
           .select(taskColumns)
-          // Inclui concluidas/canceladas ainda nao arquivadas, sem duplicar na fila.
-          .or("arquivada.eq.true,status.in.(CONCLUIDA,CANCELADA)")
+          // Reposicoes encerradas estao no historico unico, nao duplicadas aqui.
+          .or("referencia_tipo.neq.REPOSICAO,referencia_tipo.is.null")
+          .in("status", ["CONCLUIDA", "CANCELADA"])
           .order("data_criacao", { ascending: false })
           .limit(300);
         if (archivedTasksResponse.error) throw archivedTasksResponse.error;
@@ -12848,7 +12851,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       summaryChip("Bloqueadas", bloqueadas, bloqueadas ? "result-missing" : "result-ok"),
       summaryChip("Aguardando validação", aguardando, aguardando ? "result-changed" : "result-ok"),
       summaryChip("Atrasadas", atrasadas, atrasadas ? "result-missing" : "result-ok"),
-      summaryChip("Histórico (até 300)", archivedTasks.length)
+      summaryChip("Outras tarefas encerradas", archivedTasks.length)
     ].join("");
   }
 
@@ -12874,6 +12877,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function renderTaskCenter() {
     if ($("taskCenterSection")) renderWhatsAppAssistedReview($("taskCenterSection"), whatsappAssistedContext());
+    var compactHistoryRoot = $("taskCenterReplenishmentHistory");
+    if (compactHistoryRoot && isAdminOrSupervisor()) {
+      if (!replenishmentHistoryController) {
+        replenishmentHistoryController = createReplenishmentHistoryController({
+          root: compactHistoryRoot,
+          client: function () { return supabaseDb; },
+          warehouse: activeWarehouseCode,
+          allowed: isAdminOrSupervisor
+        });
+      }
+      if (taskCenterState.viewMode === "arquivadas") replenishmentHistoryController.show();
+      else replenishmentHistoryController.hide();
+    }
     if (!$("taskCenterRows")) return;
     if (!isAdminOrSupervisor()) {
       $("taskCenterRows").innerHTML = '<div class="empty-state">Acesso restrito.</div>';
@@ -12928,7 +12944,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       (canValidate ? ('<button class="edit-small" data-task-validate="' + task.id + '" type="button">Validar execução</button>') : ''),
       (canEdit ? ('<button class="remove-small" data-task-cancel="' + task.id + '" type="button">Cancelar</button>') : ''),
       (!archivedView && isFinalStatus ? ('<button class="secondary-button" data-task-archive="' + task.id + '" type="button">Arquivar</button>') : ''),
-      (archivedView && isAdminOrSupervisor() ? ('<button class="secondary-button" data-task-unarchive="' + task.id + '" type="button">Desarquivar</button>') : ''),
+      (archivedView && task.archived && isAdminOrSupervisor() ? ('<button class="secondary-button" data-task-unarchive="' + task.id + '" type="button">Desarquivar</button>') : ''),
       '<button class="secondary-button" data-task-history="' + task.id + '" type="button">Histórico</button>',
       communicationShareButton("TASK", task.id),
       '</div>',
