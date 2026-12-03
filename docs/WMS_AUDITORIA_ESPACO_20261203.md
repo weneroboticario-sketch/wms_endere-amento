@@ -61,3 +61,15 @@ O estoque e o log do agendador respondem por cerca de **94%** do tamanho medido 
 - Espaço físico medido após a manutenção, não apenas linhas lógicas removidas.
 
 Consultas seguras de acompanhamento: `supabase/diagnostics/wms_storage_read_only.sql`.
+
+## Rodada adicional: criterio de exclusao piloto (03/12/2026)
+
+- Inspecionados os **campos reais** de `wms_stock_positions`, indice ativo por SKU/endereco e fluxo `saveStockImportBatch`. Em snapshot completo o codigo atual deixa posicoes ausentes ativas com **saldo zero**; nao usar `active=false` para representar ruptura.
+- O escopo sob investigacao ficou deliberadamente **somente VDCG / CAPTACAO**. Nao misturar VDCO, VDAR, outras VDs nem saldo LOJA nesta prova.
+- Amostragem `TABLESAMPLE SYSTEM(1)` retornou 7.259 posicoes de VDCG/CAPTACAO, das quais 6.924 inativas; **300 inativas tinham quantidade diferente de zero**. **1.365** linhas dessa amostra passaram pelos filtros basicos `saldo 0 / sem endereco / sem hash / atualizado ha 90 dias`. Esses sao numeros da AMOSTRA, nao contagens totais nem estimativas precisas da populacao (TABLESAMPLE sorteia paginas, sujeito a vies por lote).
+- Uma previa separada, SOMENTE LEITURA, com SYSTEM(0,5%) e LIMIT 300, selecionou **300** linhas sob esses filtros. **295** tinham uma linha ativa de mesmo estoque, origem, codigo textual exato (preserva zeros a esquerda) e endereco; **5 ficaram bloqueadas** por nao terem contraparte ativa exata. Os **300 lotes de importacao foram localizados** com mesma origem e estoque.
+- **Nao houve DELETE nem UPDATE** na base operacional. A existencia de contraparte ativa + lote integra nao basta para liberar exclusao: ainda falta backup externo com restauracao, revisar historico de importacao e dependencias de relatorios e validar exclusao em ambiente isolado.
+- SQL versionado: `supabase/diagnostics/wms_inactive_cleanup_sample_guard_20261203.sql` (BEGIN READ ONLY, timeout 6 s). Testes automatizados: `tests/wms-inactive-cleanup-preview.test.js`.
+- Consulta completa para contar todas as linhas com 9 s de timeout foi cancelada em seguranca; **nao extrapolar** a amostra para prometer recuperacao de MB.
+- Projeto Supabase nao tem branches de desenvolvimento listadas no momento; criar uma pode gerar custos, portanto **nenhum ambiente pago foi criado**.
+- Backups automaticos diarios estao documentados para o plano Pro, mas nao foi possivel consultar a lista concreta do projeto nem realizar uma restauracao por estas ferramentas. Painel: https://supabase.com/dashboard/project/bzqulgdtfpcmkyaldssy/database/backups
