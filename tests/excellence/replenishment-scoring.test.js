@@ -13,7 +13,7 @@ test('relative replenishment execution uses opportunities, not volume, and never
   ('relative-no-stock','VDCG','88082','SEM_ESTOQUE','op','op','2026-11-18T14:00:00Z','2026-11-18T14:00:00Z','2026-11-18T14:01:00Z',5,0);`);
   await f.asActor('admin');await f.rpc('SYNC',{cycle_id:cycle.id});
   await f.asActor('op');const result=await readEvaluation(f.rpc,{cycle_id:cycle.id});const execution=result.calculation.criteria.find(row=>row.id==='EXECUCAO');
-  assert.equal(execution.explanation.automatic.numerator,1);assert.equal(execution.explanation.automatic.denominator,2);assert.equal(execution.automatic,12.5);assert.equal(result.calculation.score,null);
+  assert.equal(execution.explanation.automatic.numerator,1);assert.equal(execution.explanation.automatic.denominator,2,JSON.stringify({evidence:result.evidence.map(e=>({kind:e.event_type,at:e.evidence_date,metadata:e.metadata})),score:execution.explanation.automatic}));assert.equal(execution.automatic,12.5);assert.equal(result.calculation.score,null);
   assert.ok(execution.explanation.automatic.excluded.some(row=>row.id.endsWith('relative-no-stock')));
  }finally{await f.db.close();}
 });
