@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const script = readFileSync(new URL("../script.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const preparation = readFileSync(new URL("../supabase/proposals/wms_replenishment_compact_history_prepare.sql", import.meta.url), "utf8");
+const preparation = readFileSync(new URL("../supabase/migrations/20261203140052_wms_replenishment_compact_history_prepare_20261203.sql", import.meta.url), "utf8");
 
 test("fila operacional nao inclui tarefas finalizadas", () => {
   const load = script.slice(script.indexOf("async function loadTaskCenterData"), script.indexOf("function renderTaskCenterSummary"));
