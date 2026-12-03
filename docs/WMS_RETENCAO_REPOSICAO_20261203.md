@@ -46,3 +46,45 @@ from public.operacao_tarefas;
 
 ## Observacao
 A alteracao de interface anterior (PR #129) remove integralmente a listagem central de tarefas. **Nao integrar #129 como esta** antes de definir onde ficara a consulta historica unificada.
+
+## Verificacoes adicionais de 03/12/2026
+
+- A view `public.wms_replenishment_history_unified` foi criada e aplicada com
+  `security_invoker=true`. Ela usa o pedido operacional quando ele existe
+  e somente usa o resumo se o original estiver ausente, sem duplicar linhas.
+- Consulta de integridade: **2.665 reposicoes concluidas, 2.665 IDs distintos,
+  zero duplicacoes**; as 804 compactadas ainda tem seus originais presentes.
+- A view e somente leitura para `authenticated`, sem leitura por `anon`.
+- A policy do resumo exige sessao autenticada, perfil
+  ADMINISTRADOR/SUPERVISOR/OPERADOR/ATENDENTE e estoque permitido.
+  O perfil CAIXA fica sem acesso, acompanhando a regra do pedido original.
+- A interface de Historico recebe consulta paginada por SKU/ID (40 por pagina)
+  na mesma tela. Tarefas de reposicao encerradas deixam de aparecer duplicadas
+  na listagem de outras tarefas.
+- **788 dos 804 resumos** tem `source_export_batch_id`: o vinculo com exportacoes
+  precisa continuar resolvido mesmo apos qualquer exclusao.
+- Os fatos para pontuacao da Logistica de Excelencia utilizam campos como
+  `last_attended_by_id`, `claimed_by_id`, `claimed_at`,
+  `duration_seconds` e `quantidade_pendente`. Nem todos estao na tabela
+  compacta. Assim, **nao e seguro excluir os pedidos originais**.
+- Ainda nao foi comprovada a existencia de um backup externo restauravel
+  nem executado teste de restauracao. O historico compacto nao substitui backup.
+- O banco PostgreSQL continua com cerca de **864 MB**; nenhuma
+  exclusao definitiva ou compactacao fisica foi efetuada nesta etapa.
+
+## Sequencia exigida antes de permitir DELETE
+
+1. Comprovar backup completo em destino externo e restaurar amostra.
+2. Preservar em resumo/estrutura especifica os fatos usados por pontuacao,
+   exportacao, rastreabilidade e relatorios.
+3. Testar consulta unificada em ambiente isolado simulando ausencia do original.
+4. Tratar o gatilho `sync_tarefa_reposicao` e quaisquer referencias
+   antes de remover espelhos de tarefa; manter tarefas abertas.
+5. Habilitar exclusao apenas por lote transacional idempotente, com verificacoes
+   de contagem, saldos e latencia antes/depois e rollback.
+6. Fazer manutencao fisica do PostgreSQL separadamente, somente em janela segura.
+
+## Integracao
+
+PR #130 permanece rascunho ate validar todos os testes. PR #129 continua
+separado, pois removeria partes do historico que agora sao reutilizadas.
