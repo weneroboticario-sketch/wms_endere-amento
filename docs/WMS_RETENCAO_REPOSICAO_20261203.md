@@ -5,9 +5,9 @@ Eliminar registros operacionais antigos e duplicados **sem perder o historico mi
 
 ## Implementado nesta proposta
 1. A fila de tarefas ignora CONCLUIDA/CANCELADA independentemente da flag `arquivada`. A lista de **Historico** continua exibindo encerradas e arquivadas, com limite de 300.
-2. O SQL `supabase/proposals/wms_replenishment_compact_history_prepare.sql` cria uma tabela resumida por reposicao concluida. Preserva ID da solicitacao, ID da tarefa, estoque, SKU, descricao, quantidades, solicitante/responsavel, datas, lote exportado e contagem/data/status do ultimo evento.
+2. A migracao versionada `supabase/migrations/20261203140052_wms_replenishment_compact_history_prepare_20261203.sql`, ja aplicada ao Supabase, cria uma tabela resumida por reposicao concluida. Preserva ID da solicitacao, ID da tarefa, estoque, SKU, descricao, quantidades, solicitante/responsavel, datas, lote exportado e contagem/data/status do ultimo evento.
 3. A tabela tem RLS de leitura restrita ao estoque permitido e nao concede escrita ao cliente.
-4. **Nenhuma exclusao, truncamento ou compactacao faz parte desta proposta.**
+4. **Nenhuma exclusao, truncamento ou compactacao foi aplicada. A tabela foi preenchida com 804 resumos referentes a 2.418 eventos (03/12/2026).**
 
 ## Riscos verificados
 - `operacao_tarefas_historico` tem FK `ON DELETE CASCADE` para `operacao_tarefas`: excluir uma tarefa apaga seu historico detalhado.
