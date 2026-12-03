@@ -9,7 +9,6 @@ import { createPackingController } from "./src/transfer-packing-view.js";
 import { packingAuditReport } from "./src/transfer-packing-audit.js";
 import { createTaskSound } from "./src/task-sound.js";
 import { createCommunicationRuntime } from "./src/communication-runtime.js";
-import { mountInboundReceipts } from "./src/inbound-receipts.js";
 import { createReplenishmentHistoryController } from "./src/replenishment-history.js";
 import { createWmsSupabaseClient } from "./src/supabase-client.js";
 import { mountCaixaRequests } from "./src/caixa-loader.js";
@@ -83,7 +82,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   var globalDashboardController = null;
-  var inboundReceiptsController = null;
   var communicationRuntime = null, communicationScope = "", communicationStarting = null, communicationLinkConsumed = false;
   async function ensureCommunication() {
     if (IS_CP_ALAMO || !authState.currentUser || !canAccessScreen("comunicacao")) return null;
@@ -132,21 +130,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     await showScreen("transferencias");
     if (process.type === "TRANSFER" || process.type === "DIVERGENCE") { await openTransferWork(process.transfer_id || process.id, { viewOnly: true, forceItems: true }); return; }
     if (process.type === "TASK") { await loadTaskCenterData({ force: true }); activateTransferTab("taskCenterSection"); showTaskHistory(process.id); return; }
-    if (process.type === "RECEIPT") { renderInboundReceipts(false); await inboundReceiptsController.render(false); await inboundReceiptsController.open(process.id); }
-  }
-  function renderInboundReceipts(historyMode) {
-    if (IS_CP_ALAMO || !authState.currentUser || ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].indexOf(authState.currentUser.role) < 0) return;
-    var root = $("inboundReceiptRoot");
-    $(historyMode ? "inboundHistorySection" : "inboundReceiptsSection").appendChild(root);
-    if (!inboundReceiptsController) inboundReceiptsController = mountInboundReceipts({
-      client: function () { return supabaseDb; },
-      user: function () { return authState.currentUser; },
-      warehouse: activeWarehouseCode,
-      users: function () { return authState.users; },
-      userWarehouse: function (user) { return userCanAccessWarehouse(user, activeWarehouseCode()); },
-      share: function (process) { return openCommunication({ share: process }); }
-    });
-    inboundReceiptsController.render(historyMode).catch(function (error) { showToast("Recebimento: " + formatSupabaseError(error), "error"); });
+    if (process.type === "RECEIPT") { showToast("A consulta de recebimentos foi retirada desta tela; o registro original foi preservado.", "warning"); return; }
   }
   var stockOverviewController = null;
   var operationalCatalogPromise = null;
@@ -10088,8 +10072,31 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return "<div class=\"replenishment-summary-tile tone-" + escapeHtml(tone || "neutral") + "\"><span>" + escapeHtml(label) + "</span><strong>" + escapeHtml(String(value)) + "</strong></div>";
   }
 
+  function renderAssistedReplenishment() {
+    var details = $("assistedReplenishmentDetails");
+    var root = $("assistedReplenishmentPanel");
+    if (!details || !root) return;
+    var user = authState.currentUser;
+    var allowed = !!user && !IS_CP_ALAMO && activeWarehouseCode() === "VDCG"
+      && (isAdminOrSupervisor() || user.role === "OPERADOR");
+    details.hidden = !whatsappAssistedEnabled || !allowed;
+    if (details.hidden) {
+      details.open = false;
+      root.replaceChildren();
+      return;
+    }
+    if (!details.dataset.wmsBound) {
+      details.dataset.wmsBound = "true";
+      details.addEventListener("toggle", function () {
+        if (details.open && !details.hidden) renderAssistedReplenishment();
+      });
+    }
+    if (details.open) renderWhatsAppAssistedReview(root, whatsappAssistedContext());
+  }
+
   function renderReplenishment() {
     if (!$("replenishmentList")) return;
+    renderAssistedReplenishment();
     var attendantView = isAttendant();
     applyReplenishmentRoleView(attendantView);
     if (!attendantView) renderReplenishmentSuggestions();
@@ -11621,7 +11628,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (activeSection === "establishmentsSection") renderEstablishments();
     if (activeSection === "newTransferSection") renderTransferPreview();
     if (activeSection === "transferWorkSection") renderTransferWork();
-    if (activeSection === "inboundReceiptsSection" || activeSection === "inboundHistorySection") renderInboundReceipts(activeSection === "inboundHistorySection");
   }
 
   function getActiveTransferSectionId() {
@@ -11636,12 +11642,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var visible = target === "myTransfersSection" || isAdminOrSupervisor();
       if (target === "taskCenterSection") visible = isAdminOrSupervisor();
       if (target === "transferConferenceSection") visible = false;
-      if (target === "inboundReceiptsSection" || target === "inboundHistorySection") visible = !IS_CP_ALAMO && authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].indexOf(authState.currentUser.role) >= 0;
       if (target === "establishmentsSection") visible = isAdmin();
       button.hidden = !visible;
       if (button.classList.contains("active") && !visible) activateTransferTab("myTransfersSection");
     });
-    if (!workVisible && authState.currentUser && authState.currentUser.role === "OPERADOR" && ["inboundReceiptsSection", "inboundHistorySection"].indexOf(getActiveTransferSectionId()) < 0) activateTransferTab("myTransfersSection");
+    if (!workVisible && authState.currentUser && authState.currentUser.role === "OPERADOR") activateTransferTab("myTransfersSection");
   }
 
   function activateTransferTab(sectionId) {
@@ -12744,9 +12749,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function renderMyTransfers() {
-    if ($("myTransfersSection") && whatsappAssistedEnabled) {
-      renderWhatsAppAssistedReview($("myTransfersSection"), whatsappAssistedContext());
-    }
     if (!$("myTransfersList")) return;
     var visible = getVisibleTransfers().filter(function (transfer) {
       return transfer.status !== "CANCELADA";
@@ -12876,7 +12878,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function renderTaskCenter() {
-    if ($("taskCenterSection")) renderWhatsAppAssistedReview($("taskCenterSection"), whatsappAssistedContext());
     var compactHistoryRoot = $("taskCenterReplenishmentHistory");
     if (compactHistoryRoot && isAdminOrSupervisor()) {
       if (!replenishmentHistoryController) {
