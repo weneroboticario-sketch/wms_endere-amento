@@ -65,7 +65,7 @@ test('piloto de limpeza local remove apenas duplicata inativa vazia e faz rollba
   assert.equal(after.total_physical,before.total_physical);
   const live=(await db.query("select codigo_material,total_fisico,active from public.wms_stock_positions where id='live'")).rows[0];
   assert.equal(live.codigo_material,'01234');
-  assert.equal(live.total_fisico,'5');
+  assert.equal(Number(live.total_fisico),5);
   assert.equal(live.active,true);
   await db.exec('rollback;');
   const restored=(await db.query('select count(*)::integer rows from public.wms_stock_positions')).rows[0];
