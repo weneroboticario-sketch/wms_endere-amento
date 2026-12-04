@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 test("ambientação has one multi-PDF/ZIP upload per cycle and no direct inventory writes",async()=>{
  const view=await readFile(new URL("../src/ambientacao-view.js",import.meta.url),"utf8");
- assert.equal((view.match(/type="file" multiple/g)||[]).length,2);
- assert.equal((view.match(/accept="\.pdf,\.zip,\.csv,\.json/g)||[]).length,2);
+ assert.equal((view.match(/type="file" multiple/g)||[]).length,1);
+ assert.equal((view.match(/accept="\.pdf,\.zip,\.csv,\.json/g)||[]).length,1);
  assert.match(view,/expandAmbientacaoInputs/);
  assert.match(view,/createAmbientacaoPlanRecord/);
  assert.match(view,/saveAmbientacaoPlanRecord/);
@@ -22,4 +22,20 @@ test("server-side persisted plans are RLS protected and preserve published appro
  assert.match(sql,/Não altere SKU, guia, capacidade ou posição/);
  assert.doesNotMatch(sql,/DROP TABLE/i);
  assert.doesNotMatch(sql,/UPDATE public\.wms_stock_positions/i);
+});
+
+test("ambientação uses one current-cycle upload and automatically restores saved plan",async()=>{
+ const view=await readFile(new URL("../src/ambientacao-view.js",import.meta.url),"utf8");
+ const service=await readFile(new URL("../src/ambientacao-service.js",import.meta.url),"utf8");
+ const unique=await readFile(new URL("../supabase/migrations/20261204190000_wms_ambientacao_one_active_cycle.sql",import.meta.url),"utf8");
+ assert.doesNotMatch(view,/data-ambientacao="previous"/);
+ assert.doesNotMatch(view,/Guia[s]? anteriores|comparar ciclos/);
+ assert.match(view,/resumeActiveCycle\(\)/);
+ assert.match(view,/getActiveAmbientacaoPlan\(client,vd\)/);
+ assert.match(view,/Ciclo ativado e salvo no WMS/);
+ assert.match(view,/Os PDFs não precisam ser anexados novamente/);
+ assert.match(view,/if\(!saved\)throw new Error\("Ative e guarde o ciclo/);
+ assert.match(service,/\.in\("status",\["RASCUNHO","EM_ANDAMENTO"\]\)/);
+ assert.match(unique,/CREATE UNIQUE INDEX IF NOT EXISTS/i);
+ assert.match(unique,/WHERE status IN \('RASCUNHO','EM_ANDAMENTO'\)/);
 });
