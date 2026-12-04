@@ -91,7 +91,7 @@ try{
  assert.equal(await second.locator('input[type="file"]').count(),1);
  assert.equal(await second.locator('input[type="file"]').isDisabled(),true);
  assert.equal(await second.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),1);
- assert.match(await second.locator('[data-ambientacao="savedStatus"]').innerText(),/revisão 3/);
+ assert.match(await second.locator('[data-ambientacao="cycleSummary"]').innerText(),/Ciclo C17\/26/);
  assert.match(await second.locator('[data-ambientacao="files"]').innerText(),/ERGB_40M_CUIDADOS-BOT_C17-26_G.pdf/);
  assert.equal(await second.locator('[data-ambientacao="setup"]').evaluate(el=>el.open),false,"configuração deve iniciar recolhida no ciclo ativo");
  assert.equal(await second.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),1);
