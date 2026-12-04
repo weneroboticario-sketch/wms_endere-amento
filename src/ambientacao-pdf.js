@@ -42,6 +42,11 @@ export function parsePdfLayout(pages,filename="guia.pdf"){
       currentShelf="";lastPage=page.number||lastPage+1;
       // Prateleira em um mesmo guia pode repetir em páginas consecutivas.
       const headings=list.filter(x=>/PRATELEIRA\s+\d+\s*\/\s*\d+|PRATELEIRA\s+(?:PONTA|MEIO)\s+[A-Z]/i.test(x.text));
+      const manualCodes=list.filter(x=>x.x>=width*.30&&x.x<=width*.40&&/^[A-Z][A-Z0-9]{5,20}$/.test(x.text)&&!CODE.test(x.text));
+      for(const candidate of manualCodes){
+        const dimensional=list.filter(x=>x.x>=width*.72&&near(x.y,candidate.y,8)&&number(x.text)!==null);
+        if(dimensional.length>=3)warnings.push("Página "+lastPage+": código especial "+candidate.text+" requer conferência manual.");
+      }
       const ordered=list.filter(x=>x.x>=width*.27&&x.x<=width*.50&&CODE.test(x.text));
       for(const skuToken of ordered){
         const sku=skuToken.text.toUpperCase();
