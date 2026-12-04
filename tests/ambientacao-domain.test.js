@@ -35,3 +35,13 @@ test("integration keeps ambientação independent from transfer/replenishment wr
  assert.match(src,/screenId === "ambientacao"/);assert.match(html,/id="ambientacao"/);
  assert.match(view,/\.eq\("active",true\)/);assert.doesNotMatch(view,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|\.rpc\(/);
 });
+
+test("empty physical quantity stays unverified rather than becoming zero",()=>{
+ const current=guide([{...item("12345"),exposto:""}]);
+ const result=createAmbientacaoPlan(current,null,{"12345":{captacao:30,loja:5}});
+ assert.equal(result[0].exposto,null);
+ assert.equal(result[0].faltante,null);
+ assert.equal(result[0].retirada,null);
+ assert.equal(result[0].excecao,"EXPOSICAO_NAO_CONFERIDA");
+ assert.throws(()=>normalizeGuide(guide([{...item("12345"),capacidade:""}])),/vazio/);
+});
