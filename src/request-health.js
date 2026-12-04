@@ -42,7 +42,7 @@ export function recordRequestHealth(endpoint, started, { status = 0, rows = null
     status: Number(status) || 0,
     rows: rows == null ? null : Number(rows) || 0,
     count: count == null ? null : Number(count) || 0,
-    attempt, at: new Date().toISOString()
+    attempt, category: Number(status) === 504 ? "gateway-timeout" : Number(status) >= 500 ? "server-error" : Number(status) === 429 ? "rate-limit" : Number(status) === 0 ? "network-error" : "response", at: new Date().toISOString()
   });
   if (samples.length > 100) samples.shift();
 }

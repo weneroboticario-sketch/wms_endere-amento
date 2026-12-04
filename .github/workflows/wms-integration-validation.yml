@@ -11,6 +11,7 @@ on:
       - 'scripts/**'
       - 'api/**'
       - 'vercel.json'
+      - '.github/workflows/**'
       - 'package*.json'
       - '.github/workflows/wms-integration-validation.yml'
   workflow_dispatch:
@@ -43,3 +44,47 @@ jobs:
         # O job continua falhando se testes ou build falharem.
         if: ${{ !cancelled() }}
         run: npm run build
+
+  mobile-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Node 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install isolated browser testing dependency
+        run: npm install --no-save --no-package-lock playwright@1.58.0
+      - name: Install Chromium browser and Linux dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Start fixture server
+        run: |
+          mkdir -p outputs
+          npm run dev -- --host 127.0.0.1 --port 4213 > /tmp/wms-mobile-vite.log 2>&1 &
+          for attempt in $(seq 1 40); do
+            if curl --silent --fail http://127.0.0.1:4213/tests/wms-mobile.html > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wms-mobile-vite.log
+          exit 1
+      - name: Check mobile navigation, permissions and transfer layout
+        run: |
+          node tests/wms-mobile.browser.mjs
+          node tests/wms-work-mobile.browser.mjs
+      - name: Save screenshots when tests fail
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wms-mobile-failure-screenshots
+          path: outputs/
+          if-no-files-found: ignore
+          retention-days: 3
