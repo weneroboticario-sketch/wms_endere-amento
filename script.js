@@ -188,6 +188,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     exportar: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"],
     transferencias: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"],
     reposicao: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "ATENDENTE", "CAIXA"],
+    ambientacao: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"],
     usuarios: ["ADMINISTRADOR", "SUPERVISOR"],
     saudeSistema: ["ADMINISTRADOR"],
     manutencao: ["ADMINISTRADOR"],
@@ -1064,6 +1065,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function ensureScreenDataLoaded(screenId) {
+    if (screenId === "ambientacao") return true;
     if (screenId === "atendimentosCaixa") { renderCaixaRequestsScreen(); return true; }
     if (screenId === "comunicacao" && !IS_CP_ALAMO) { var runtime = await ensureCommunication(); if (runtime) await runtime.show(); return true; }
     if (!authState.currentUser) return false;
@@ -7270,6 +7272,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function canAccessScreen(screenId) {
     // This check controls navigation UX only. Supabase RLS is the authorization boundary.
+    if (screenId === "ambientacao") return !IS_CP_ALAMO && !isGlobalDashboardScope() && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].includes(authState.currentUser.role);
     if (screenId === "excellence") return !IS_CP_ALAMO && import.meta.env.VITE_LOGISTICA_EXCELENCIA_ENABLED === "true" && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR"].includes(authState.currentUser.role) && !isGlobalDashboardScope();
     if (!authState.currentUser) return false;
     if (screenId === "atendimentosCaixa") return !IS_CP_ALAMO && !isGlobalDashboardScope() && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "CAIXA"].includes(authState.currentUser.role);
@@ -8665,6 +8668,20 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     $("sidebar").classList.remove("open");
     updateModuleSubtitle(screenId);
+    if (screenId === "ambientacao" && !IS_CP_ALAMO) {
+      var ambientActor = authState.currentUser.id;
+      var ambientWarehouse = activeWarehouseCode();
+      import("./src/ambientacao-view.js").then(function (module) {
+        if (!authState.currentUser || authState.currentUser.id !== ambientActor || activeWarehouseCode() !== ambientWarehouse || getActiveScreenId() !== "ambientacao") return;
+        var panel = module.mountAmbientacao($("ambientacao"), {
+          client: supabaseDb,
+          getUser: function () { return authState.currentUser; },
+          getWarehouse: activeWarehouseCode,
+          isCurrent: function () { return !!authState.currentUser && getActiveScreenId() === "ambientacao" && canAccessScreen("ambientacao"); }
+        });
+        if (panel) panel.refresh();
+      }).catch(function (error) { if (getActiveScreenId() === "ambientacao") $("ambientacao").textContent = error.message; });
+    }
     if (screenId === "excellence") {
       var excellenceActor = authState.currentUser.id;
       var excellenceWarehouse = activeWarehouseCode();
@@ -8721,6 +8738,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function updateModuleSubtitleLabel(screenId) {
+    if (screenId === "ambientacao") return "Ambientação Inteligente";
     if (screenId === "atendimentosCaixa") return "Atendimentos do caixa";
     if (screenId === "comunicacao") return "Comunicação";
     if (screenId === "consultaPrateleira") return "Leitura de Prateleira";
