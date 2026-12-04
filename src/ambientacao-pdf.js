@@ -70,7 +70,7 @@ export function parsePdfLayout(pages,filename="guia.pdf"){
     }
     if(!items.length){warnings.push("Nenhum produto estruturado detectado neste cenário. O arquivo pode ser escaneado ou conter tabelas sem texto selecionável.");}
     output.push({cenario:section.cenario,guide:items.length?normalizeGuide({
-      nome:names.slice(0,120),versao:version,cenario:section.cenario,itens
+      nome:names.slice(0,120),versao:version,cenario:section.cenario,itens:items
     }):null,warnings,pages:section.pages.length});
   }
   return output;
