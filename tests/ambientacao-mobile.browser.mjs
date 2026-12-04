@@ -47,8 +47,17 @@ function zipStored(name,content){
 try{
  const page=await browser.newPage({viewport:{width:390,height:880}}),errors=[];
  page.on("pageerror",e=>errors.push(e.message));
+ page.on("console",m=>{if(m.type()==="error")errors.push("console: "+m.text());});
+ page.on("requestfailed",r=>errors.push("request failed: "+r.url()+" "+r.failure()?.errorText));
  await page.goto("http://127.0.0.1:4213/tests/ambientacao-mobile.html");
- await page.waitForFunction(()=>window.ambientacaoFixture?.ready);
+ try{await page.waitForFunction(()=>window.ambientacaoFixture?.ready,null,{timeout:9000});}
+ catch(e){
+   console.error("Ambientacao fixture failure:",JSON.stringify({
+    errors,
+    state:await page.evaluate(()=>({fixture:window.ambientacaoFixture?.error||null,body:document.body.innerText.slice(0,1200)}))
+   }));
+   throw e;
+ }
  const input=page.locator('input[data-ambientacao="current"]');
  assert.equal(await input.getAttribute("multiple"),"");
  assert.match(await input.getAttribute("accept"),/\.pdf,\.zip/);
