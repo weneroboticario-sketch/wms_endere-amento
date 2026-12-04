@@ -80,6 +80,7 @@ jobs:
         run: |
           node tests/wms-mobile.browser.mjs
           node tests/wms-work-mobile.browser.mjs
+          node tests/ambientacao-mobile.browser.mjs
       - name: Save screenshots when tests fail
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
