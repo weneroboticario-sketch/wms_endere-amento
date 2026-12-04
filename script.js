@@ -188,7 +188,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     exportar: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"],
     transferencias: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"],
     reposicao: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "ATENDENTE", "CAIXA"],
-    ambientacao: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"],
+    ambientacao: ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "ATENDENTE"],
     usuarios: ["ADMINISTRADOR", "SUPERVISOR"],
     saudeSistema: ["ADMINISTRADOR"],
     manutencao: ["ADMINISTRADOR"],
@@ -7272,7 +7272,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function canAccessScreen(screenId) {
     // This check controls navigation UX only. Supabase RLS is the authorization boundary.
-    if (screenId === "ambientacao") return !IS_CP_ALAMO && !isGlobalDashboardScope() && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].includes(authState.currentUser.role);
+    if (screenId === "ambientacao") return !IS_CP_ALAMO && !isGlobalDashboardScope() && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "ATENDENTE"].includes(authState.currentUser.role);
     if (screenId === "excellence") return !IS_CP_ALAMO && import.meta.env.VITE_LOGISTICA_EXCELENCIA_ENABLED === "true" && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR"].includes(authState.currentUser.role) && !isGlobalDashboardScope();
     if (!authState.currentUser) return false;
     if (screenId === "atendimentosCaixa") return !IS_CP_ALAMO && !isGlobalDashboardScope() && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "CAIXA"].includes(authState.currentUser.role);
