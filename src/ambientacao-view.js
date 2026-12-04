@@ -54,7 +54,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   <p>Planejamento em modo de conferência. Nenhum saldo, tarefa ou transferência é alterado.</p>
   <div class="ambientacao-controls">
    <label>Guia anterior (opcional)<input type="file" data-ambientacao="previous" accept=".pdf,application/pdf,.json,.csv"></label>
-   <label>Guia novo<input type="file" data-ambientacao="current" accept=".json,.csv"></label>
+   <label>Guia novo<input type="file" data-ambientacao="current" accept=".pdf,application/pdf,.json,.csv"></label>
    <label data-ambientacao="previousScenarioWrap" hidden>Cenário do guia anterior<select data-ambientacao="previousScenario"></select></label>
    <label data-ambientacao="currentScenarioWrap" hidden>Cenário do guia novo<select data-ambientacao="currentScenario"></select></label>
    <button type="button" class="primary-button" data-ambientacao="stock" disabled>Consultar saldos atuais</button>
