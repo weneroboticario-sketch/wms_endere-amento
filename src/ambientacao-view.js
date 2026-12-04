@@ -4,7 +4,7 @@ import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
 import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
 import {escapeHtml} from "./utils.js";
 import {suggestAmbientacaoAlternatives} from "./ambientacao-alternativas.js";
-import {listAmbientacaoPlans,getAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
+import {listAmbientacaoPlans,getAmbientacaoPlan,getActiveAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
 import "./ambientacao.css";
 const esc=escapeHtml;
 const fmt=n=>n==null?"A conferir":Number(n).toLocaleString("pt-BR");
@@ -100,12 +100,9 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   if(!isCurrent()||!getUser())return;
   const request=++requestId,actor=getUser().id,vd=getWarehouse();
   try{
-   const list=await listAmbientacaoPlans(client,vd);
+   const plan=await getActiveAmbientacaoPlan(client,vd);
    if(request!==requestId||actor!==getUser()?.id||vd!==getWarehouse()||!isCurrent())return;
-   const active=list.find(item=>item.status==="EM_ANDAMENTO"||item.status==="RASCUNHO");
-   if(!active){render();notify("Nenhum ciclo ativo. Importe os guias uma única vez e ative o ciclo.");return;}
-   const plan=await getAmbientacaoPlan(client,vd,active.id);
-   if(request!==requestId||actor!==getUser()?.id||vd!==getWarehouse()||!isCurrent())return;
+   if(!plan){render();notify("Nenhum ciclo ativo. Importe os guias uma única vez e ative o ciclo.");return;}
    adoptSavedPlan(plan);
   }catch(err){notify("Não foi possível recuperar automaticamente o ciclo: "+err.message,true);}
  }
@@ -345,7 +342,8 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
      adoptSavedPlan(plan);
     }else if(b.dataset.act==="create"){
      if(saved)throw new Error("Já existe plano compartilhado ativo; use Salvar alterações.");
-     await persist();await refreshSaved();notify("Plano compartilhado criado. A equipe pode carregá-lo no mesmo VD.");
+     await persist();render();await refreshSaved();
+     notify("Ciclo ativado e salvo no WMS. Os PDFs não precisam ser anexados novamente até a conclusão.");
     }else if(b.dataset.act==="save"){
      if(!rows.length)throw new Error("Importe ao menos um guia.");
      await persist();await refreshSaved();notify("Progresso salvo com revisão "+saved.revision+".");
