@@ -53,7 +53,8 @@ test("PDF missing dimensions does not invent available stock or product quantity
 });
 test("UI offers PDF input on both slots and does not write stock",async()=>{
  const view=await readFile(new URL("../src/ambientacao-view.js",import.meta.url),"utf8");
- assert.equal(view.match(/accept="\.pdf,application\/pdf,\.json,\.csv"/g)?.length,2);
+ assert.equal(view.match(/type="file" multiple/g)?.length,2);
+ assert.match(view,/\.pdf,\.zip,\.csv,\.json/);
  assert.match(view,/extractPdfPlanograms/);
  assert.doesNotMatch(view,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|\.rpc\(/);
 });
@@ -75,4 +76,19 @@ test("non-numeric promotional pack identifiers are flagged for manual review",()
  const parsed=parsePdfLayout([pg],"ERGB_20M_CABELOS-BOT_C17-26_G.pdf")[0];
  assert.equal(parsed.guide.itens.length,1);
  assert.ok(parsed.warnings.some(w=>w.includes("PROMOPCKMATCH")));
+});
+
+test("planogram PDF identifies text chunks split across header elements",()=>{
+ const pg=tablePage(3);
+ pg.items=pg.items.filter(x=>x.text!=="PRATELEIRA 1/1");
+ pg.items.push({text:"PRATELEIRA",x:169,y:720},{text:"1/1",x:235,y:720});
+ const result=parsePdfLayout([pg],"ERGB_20M_CABELOS-BOT_C17-26_G.pdf");
+ assert.equal(result[0].guide.itens[0].sku,"57207");
+ assert.equal(result[0].guide.itens[0].prateleira,"PRATELEIRA 1/1");
+});
+test("PDF reading is independent of a fixed SKU column position",()=>{
+ const pg=tablePage(3);
+ for(const t of pg.items){if(t.x>=199&&t.x<230)t.x=95;}
+ const result=parsePdfLayout([pg],"ERGB_40M_SIAGE-BOT_C17-26_G.pdf");
+ assert.equal(result[0].guide.itens[0].sku,"57207");
 });

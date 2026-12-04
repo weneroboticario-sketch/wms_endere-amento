@@ -28,7 +28,8 @@ function rowFrom(raw,i) {
     frentes:provided.length?int(raw.frentes,"Frentes"):null,empilhar:provided.length?int(raw.empilhar,"Empilhar"):null,fundo:provided.length?int(raw.fundo,"Fundo"):null,
     pagina:clean(raw.pagina)===""?null:int(raw.pagina,"Página do guia"),
     exposto:clean(raw.exposto??raw.quantidade_atual)===""?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
-    tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
+    tipo:clean(raw.tipo||"PRODUTO").toUpperCase(),
+    requerComposicao:!!raw.requerComposicao||/\b(COMB|COMBO|KIT)\b/i.test(clean(raw.descricao??raw.produto))
   };
 }
 export function normalizeGuide(source){
@@ -96,7 +97,7 @@ export function createAmbientacaoPlan(current,previous,balances={}){
     const stock=balances[item.sku]||{},captacao=stock.captacao??null,loja=stock.loja??null;
     const faltante=item.mudanca==="RETIRAR"?0:item.exposto==null?null:Math.max(0,item.capacidade-item.exposto);
     const retirada=item.mudanca==="RETIRAR"?0:captacao==null||faltante==null?null:Math.min(faltante,Math.max(0,captacao));
-    const excecao=item.mudanca==="RETIRAR"?null:item.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
+    const excecao=item.mudanca==="RETIRAR"?null:item.requerComposicao?"COMBO_SEM_COMPOSICAO":item.exposto!=null&&item.exposto>item.capacidade?"EXCESSO_CONFIRMADO":item.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
     return {...item,faltante:item.mudanca==="RETIRAR"?0:faltante,retirada,captacao,loja,excecao};
   });
 }
