@@ -92,3 +92,38 @@ test("PDF reading is independent of a fixed SKU column position",()=>{
  const result=parsePdfLayout([pg],"ERGB_40M_SIAGE-BOT_C17-26_G.pdf");
  assert.equal(result[0].guide.itens[0].sku,"57207");
 });
+
+
+test("same SKU at distinct physical points is preserved without a duplicate warning",()=>{
+ const tokens=[
+  fragment("PRATELEIRA 1/1",169,760),
+  fragment("86888",199,740),fragment("Produto A",254,742),
+  fragment("1",440,740),fragment("1",491,740),fragment("4",534,740),
+  fragment("86888",199,715),fragment("Produto A",254,717),
+  fragment("1",440,715),fragment("1",491,715),fragment("3",534,715)
+ ];
+ const pg={number:2,width:W,items:readPdfLayout(tokens,2,W)};
+ const o=parsePdfLayout([pg],"ERGB_40M_CUIDADOS-BOT_C17-26_G.pdf")[0];
+ assert.equal(o.guide.itens.length,2);
+ assert.equal(o.guide.itens[0].sku,"86888");
+ assert.notEqual(o.guide.itens[0].posicao,o.guide.itens[1].posicao);
+ assert.equal(o.warnings.filter(w=>/repetido/i.test(w)).length,0);
+});
+test("identical duplicated PDF text coordinates are collapsed without a false duplicate alert",()=>{
+ const tokens=[
+  fragment("PRATELEIRA 1/1",169,760),
+  fragment("86890",199,740),fragment("86890",199,740),
+  fragment("Produto B",254,742),fragment("1",440,740),fragment("1",491,740),fragment("4",534,740)
+ ];
+ const o=parsePdfLayout([{number:2,width:W,items:readPdfLayout(tokens,2,W)}],"ERGB_40M_CUIDADOS-BOT_C17-26_G.pdf")[0];
+ assert.equal(o.guide.itens.length,1);
+ assert.equal(o.collapsedCopies,1);
+});
+test("ordinary instructions like VERTIQUE and INCLUIR never become special-code warnings",()=>{
+ const pg=tablePage(2);
+ pg.items.push({text:"VERTIQUE",x:199,y:681});
+ pg.items.push({text:"INCLUIR",x:199,y:662});
+ pg.items.push(...[440,491,534].flatMap(x=>[{text:"1",x,y:681},{text:"1",x,y:662}]));
+ const o=parsePdfLayout([pg],"ERGB_40M_CUIDADOS-BOT_C17-26_G.pdf")[0];
+ assert.equal(o.warnings.filter(w=>/VERTIQUE|INCLUIR/.test(w)).length,0);
+});
