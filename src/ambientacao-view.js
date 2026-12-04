@@ -218,11 +218,12 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   drawFiles();
   q("work").hidden=!rows.length;
   q("current").disabled=!!saved;
-  root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length;
-  root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA";
+  root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length||!["ADMINISTRADOR","SUPERVISOR"].includes(getUser()?.role);
+  root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA"||!["ADMINISTRADOR","SUPERVISOR"].includes(getUser()?.role);
   root.querySelector('[data-act="clear"]').disabled=!!saved&&saved.status!=="CONCLUIDA";
+  root.querySelector('[data-act="save"]').disabled=!saved||saved.status==="CONCLUIDA";
   root.querySelector('[data-act="clear"]').textContent=saved?.status==="CONCLUIDA"?"Iniciar novo ciclo":"Limpar rascunho";
-  root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
+  root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent()||saved?.status==="CONCLUIDA";
   if(!rows.length){q("detail").hidden=true;return;}
   const m=ambientacaoMetrics(rows);
   q("metrics").innerHTML=[
@@ -398,14 +399,22 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   }
   if(b.dataset.act==="stock"){
    if(!isCurrent()||!staffRoles.includes(getUser()?.role)){notify("Acesso não autorizado.",true);return;}
-   const actor=getUser().id,vd=getWarehouse(),request=requestId;b.disabled=true;
+   const actor=getUser().id,vd=getWarehouse(),request=requestId;
+   const oldRows=rows,oldBalance=balance;b.disabled=true;
    notify("Consultando saldos atuais do "+vd+"...");
    try{
+    if(saved?.status==="CONCLUIDA")throw new Error("Ciclo concluído é somente leitura.");
     const values=await loadStock(client,vd,rows);
     if(actor!==getUser()?.id||vd!==getWarehouse()||request!==requestId||!isCurrent())throw new Error("VD, usuário ou arquivos foram alterados.");
-    balance=values;buildPlan();notify("Saldos CAPTAÇÃO/LOJA consultados. Confira a contagem física.");
-   }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
-   finally{b.disabled=false;}
+    balance=values;buildPlan();
+    if(saved)await persist(rows);
+    notify("Saldos CAPTAÇÃO/LOJA "+(saved?"consultados e salvos no ciclo":"consultados no rascunho")+". Confira a contagem física.");
+   }catch(err){
+    if(request===requestId&&actor===getUser()?.id&&vd===getWarehouse()){
+     rows=oldRows;balance=oldBalance;render();
+    }
+    notify("Falha ao atualizar saldos: "+err.message,true);
+   }finally{b.disabled=!rows.length||!isCurrent()||saved?.status==="CONCLUIDA";}
   }else if(b.dataset.act==="clear"){
    if(saved&&saved.status!=="CONCLUIDA"){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
    requestId++;documents={current:[]};rows=[];balance={};saved=null;detailOpen=false;q("setup").open=true;paintSaved();selectedId=null;warnings=[];render();
