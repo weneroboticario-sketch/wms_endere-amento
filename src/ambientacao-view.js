@@ -59,7 +59,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    <label data-ambientacao="currentScenarioWrap" hidden>Cenário do guia novo<select data-ambientacao="currentScenario"></select></label>
    <button type="button" class="primary-button" data-ambientacao="stock" disabled>Consultar saldos atuais</button>
   </div>
-  <p class="ambientacao-note">**PDF é o formato principal:** selecione diretamente seu guia de ambientação. Para documentos com dois planogramas, escolha o cenário correto da loja. O leitor identifica códigos, prateleiras e Frentes × Empilhar × Fundo onde houver texto selecionável. Confira o resultado antes de usar; imagens escaneadas e linhas ambíguas não são inventadas. CSV/JSON também continuam disponíveis.</p>
+  <p class="ambientacao-note">PDF é o formato principal: selecione diretamente seu guia de ambientação. Para documentos com dois planogramas, escolha o cenário correto da loja. O leitor identifica códigos, prateleiras e Frentes × Empilhar × Fundo onde houver texto selecionável. Confira o resultado antes de usar; imagens escaneadas e linhas ambíguas não são inventadas. CSV/JSON também continuam disponíveis.</p>
   <div class="inline-status" data-ambientacao="status" aria-live="polite">Importe o guia novo para visualizar a comparação.</div>
  </section>
  <section class="panel ambientacao-panel" data-ambientacao="results" hidden>
@@ -121,7 +121,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   if(!field||!current||!isCurrent())return;
   const i=Number(field.dataset.ambientacaoExposto),raw=field.value.trim();
   if(!Number.isSafeInteger(i)||i<0||i>=current.itens.length)return;
-  if(raw!==""&&(!/^\\d+$/.test(raw)||!Number.isSafeInteger(Number(raw)))){status("Informe um número inteiro não negativo para a quantidade exposta.",true);return;}
+  if(raw!==""&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw)))){status("Informe um número inteiro não negativo para a quantidade exposta.",true);return;}
   current.itens[i]={...current.itens[i],exposto:raw===""?null:Number(raw)};
   render();status("Quantidade exposta atualizada somente neste planejamento. Nenhum saldo sistêmico foi alterado.");
  });
