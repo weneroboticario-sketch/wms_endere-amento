@@ -62,6 +62,7 @@ export function parseGuideFile(text,filename){
 }
 export function compareGuides(previous,current){
   const next=normalizeGuide(current),before=previous?normalizeGuide(previous):null;
+  if(before&&(before.nome!==next.nome||before.cenario!==next.cenario))throw new Error("Guias de categorias ou cenários diferentes não devem ser comparados.");
   const oldMap=new Map((before?.itens||[]).map(x=>[itemKey(x),x]));
   const oldBySku=new Map();for(const row of before?.itens||[]){const a=oldBySku.get(row.sku)||[];a.push(row);oldBySku.set(row.sku,a);}
   const seen=new Set(),changes=[];
