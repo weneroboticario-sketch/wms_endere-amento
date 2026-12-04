@@ -2,7 +2,6 @@
 // Imported guides are proposals, never authoritative inventory movements.
 const LIMIT=1500;
 const clean=value=>String(value??"").trim();
-const sku=value=>clean(value).replace(/^0+(?=\d)/,"");
 const int=(value,label)=>{const n=Number(value);if(!Number.isSafeInteger(n)||n<0)throw new Error(label+" precisa ser inteiro não negativo.");return n;};
 const key=item=>[item.modulo.toUpperCase(),item.prateleira.toUpperCase(),item.posicao.toUpperCase()].join("|");
 const itemKey=item=>key(item)+"|"+item.sku;
@@ -17,7 +16,7 @@ function rowFrom(raw,i) {
     prateleira:normString(raw.prateleira,"Prateleira da linha "+(i+1),70),
     posicao:normString(raw.posicao??raw.nivel,"Posição da linha "+(i+1),70),
     capacidade:int(raw.capacidade,"Capacidade da linha "+(i+1)),
-    exposto:int(raw.exposto??raw.quantidade_atual??0,"Exposto da linha "+(i+1)),
+    exposto:raw.exposto==null&&raw.quantidade_atual==null?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
     tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
   };
 }
@@ -82,9 +81,9 @@ export function createAmbientacaoPlan(current,previous,balances={}){
   const changes=compareGuides(previous,current);
   return changes.map(item=>{
     const stock=balances[item.sku]||{},captacao=stock.captacao??null,loja=stock.loja??null;
-    const faltante=Math.max(0,item.capacidade-item.exposto);
-    const retirada=item.mudanca==="RETIRAR"?0:captacao==null?null:Math.min(faltante,Math.max(0,captacao));
-    const excecao=item.mudanca==="RETIRAR"?null:captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
+    const faltante=item.mudanca==="RETIRAR"?0:item.exposto==null?null:Math.max(0,item.capacidade-item.exposto);
+    const retirada=item.mudanca==="RETIRAR"?0:captacao==null||faltante==null?null:Math.min(faltante,Math.max(0,captacao));
+    const excecao=item.mudanca==="RETIRAR"?null:item.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
     return {...item,faltante:item.mudanca==="RETIRAR"?0:faltante,retirada,captacao,loja,excecao};
   });
 }
