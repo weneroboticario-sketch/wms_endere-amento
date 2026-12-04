@@ -316,13 +316,20 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   balance={};buildPlan();notify("Guia removido deste planejamento.");
  });
  q("filters").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;render();
+  const b=e.target.closest("button[data-filter]");if(!b)return;
+  filter=b.dataset.filter;visibleLimit=80;render();
+ });
+ q("search").addEventListener("input",e=>{searchText=e.target.value;visibleLimit=80;render();});
+ q("guideFilter").addEventListener("change",e=>{guideFilter=e.target.value;visibleLimit=80;render();});
+ root.querySelector('[data-act="showMore"]').addEventListener("click",()=>{
+  visibleLimit+=80;render();
  });
  q("rows").addEventListener("click",e=>{
   const b=e.target.closest('[data-act="select"]');if(!b)return;
-  selectedId=rows[Number(b.dataset.row)]?.id;render();
+  selectedId=rows[Number(b.dataset.row)]?.id;detailOpen=!!selectedId;render();
+  if(detailOpen&&root.clientWidth<1050)q("detail").scrollIntoView({block:"nearest",behavior:"smooth"});
  });
- q("rows").addEventListener("change",async e=>{
+ q("detail").addEventListener("change",async e=>{
   const input=e.target.closest('[data-act="exposto"]');if(!input||!isCurrent())return;
   const r=rows[Number(input.dataset.row)];if(!r)return;
   if(r.status!=="PENDENTE"){notify("Etapa já iniciada; não altere a contagem sem reabrir.",true);render();return;}
@@ -347,6 +354,8 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
 
  });
  q("detail").addEventListener("click",async e=>{
+  const close=e.target.closest('[data-act="closeDetail"]');
+  if(close){detailOpen=false;render();return;}
   const b=e.target.closest('[data-act="workflow"]');if(!b||!isCurrent())return;
   const r=rows.find(x=>x.id===selectedId);if(!r)return;
   const d=k=>q("detail").querySelector('[data-detail="'+k+'"]')?.value;
@@ -375,7 +384,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
      adoptSavedPlan(plan);
     }else if(b.dataset.act==="create"){
      if(saved)throw new Error("Já existe plano compartilhado ativo; use Salvar alterações.");
-     await persist();render();await refreshSaved();
+     await persist();q("setup").open=false;render();await refreshSaved();
      notify("Ciclo ativado e salvo no WMS. Os PDFs não precisam ser anexados novamente até a conclusão.");
     }else if(b.dataset.act==="save"){
      if(!rows.length)throw new Error("Importe ao menos um guia.");
@@ -400,7 +409,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    finally{b.disabled=false;}
   }else if(b.dataset.act==="clear"){
    if(saved&&saved.status!=="CONCLUIDA"){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
-   requestId++;documents={current:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];render();
+   requestId++;documents={current:[]};rows=[];balance={};saved=null;detailOpen=false;q("setup").open=true;paintSaved();selectedId=null;warnings=[];render();
    notify("Rascunho local limpo. Nenhum plano ou estoque foi excluído.");
   }else if(b.dataset.act==="download"&&rows.length){
    const csv=exportAmbientacaoCsv(rows),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
@@ -421,5 +430,5 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    resumeActiveCycle();
   }
  }};
- root._ambientacaoController=controller;render();refreshSaved();resumeActiveCycle();return controller;
+ root._ambientacaoController=controller;q("setup").open=true;render();refreshSaved();resumeActiveCycle();return controller;
 }
