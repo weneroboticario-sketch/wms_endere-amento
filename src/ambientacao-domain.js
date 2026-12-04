@@ -24,7 +24,7 @@ function rowFrom(raw,i) {
     modulo:normString(raw.modulo,"Módulo da linha "+(i+1),70),
     prateleira:normString(raw.prateleira,"Prateleira da linha "+(i+1),70),
     posicao:normString(raw.posicao??raw.nivel,"Posição da linha "+(i+1),70),
-    capacidade:capacity,capacidadeOrigem:estimated!=null?"DIMENSOES":"INFORMADA",
+    capacidade:capacity,capacidadeOrigem:estimated!=null||raw.capacidadeOrigem==="DIMENSOES"?"DIMENSOES":"INFORMADA",
     exposto:clean(raw.exposto??raw.quantidade_atual)===""?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
     tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
   };
