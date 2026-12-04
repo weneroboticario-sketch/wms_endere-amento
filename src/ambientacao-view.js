@@ -32,10 +32,10 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  root.dataset.ambientacaoMounted="true";
  let owner=getUser()?.id,warehouse=getWarehouse();
  let documents={current:[]},rows=[],balance={},selectedId=null,filter="todos",warnings=[],requestId=0;
- let saved=null,saveBusy=false;
+ let saved=null,saveBusy=false,searchText="",guideFilter="",visibleLimit=80,detailOpen=false;
  root.innerHTML=[
   '<div class="page-title"><div><p class="eyebrow">CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>',
-  '<div class="ambientacao-root"><section class="panel ambientacao-panel">',
+  '<div class="ambientacao-root"><details class="panel ambientacao-panel ambientacao-setup" data-ambientacao="setup"><summary class="ambientacao-setup-summary"><span><strong>Configuração e histórico do ciclo</strong><small>Importar PDFs, consultar saldos ou recuperar planos</small></span><span class="ambientacao-setup-action">Abrir configurações</span></summary><div class="ambientacao-setup-content">',
   '<div class="ambientacao-head"><div><h3>1. Guias do ciclo atual</h3>',
   '<p class="ambientacao-note">Importe os PDFs somente uma vez por ciclo; o plano fica disponível para toda a equipe do VD até sua conclusão.</p></div>',
   '<button class="ambientacao-outline" data-act="clear" type="button">Limpar</button></div>',
@@ -53,20 +53,21 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   '<button type="button" data-act="load" class="ambientacao-outline">Abrir plano selecionado</button>',
   '<button type="button" data-act="refreshPlans" class="ambientacao-outline">Atualizar lista</button></div>',
   '<p class="ambientacao-note" data-ambientacao="savedStatus">Procurando o ciclo ativo deste VD...</p>',
-  '<div data-ambientacao="files" class="ambientacao-files"></div></section>',
-  '<section class="panel ambientacao-panel" data-ambientacao="work" hidden>',
-  '<div class="ambientacao-head"><div><h3>2. Separar → Organizar → Conferir → Aprovar</h3>',
-  '<p class="ambientacao-note">Bipagem confirma o trabalho físico; nenhuma transferência é registrada automaticamente.</p></div>',
+  '<div data-ambientacao="files" class="ambientacao-files"></div></div></details>',
+  '<section class="panel ambientacao-panel ambientacao-operation" data-ambientacao="work" hidden>',
+  '<div class="ambientacao-head"><div><h3>Fila de ambientação</h3>',
+  '<p class="ambientacao-note">Selecione um produto, bipa e execute. O WMS salva o andamento no ciclo.</p></div>',
   '<button class="ambientacao-outline" type="button" data-act="download">Exportar CSV</button></div>',
   '<div class="ambientacao-kpis" data-ambientacao="metrics"></div>',
+  '<div class="ambientacao-toolbar"><label class="ambientacao-search-label"><span>Buscar produtos ou prateleiras</span><input type="search" data-ambientacao="search" placeholder="SKU, descrição, guia ou prateleira..." autocomplete="off"></label><label class="ambientacao-guide-label"><span>Guia</span><select data-ambientacao="guideFilter"><option value="">Todos os guias</option></select></label></div>',
   '<div class="ambientacao-filters" data-ambientacao="filters">',
   '<button type="button" data-filter="todos">Todos</button><button type="button" data-filter="pendentes">Pendentes</button>',
   '<button type="button" data-filter="excecoes">Exceções</button><button type="button" data-filter="concluidos">Concluídos</button></div>',
-  '<div class="ambientacao-workgrid"><div class="ambientacao-table-wrap"><table class="ambientacao-table">',
-  '<thead><tr><th>Produto</th><th>Guia / Prateleira</th><th>Capac.</th><th>Exposto</th><th>Falta</th><th>CAPTAÇÃO</th><th>LOJA</th><th>Separar</th><th>Etapa</th></tr></thead>',
-  '<tbody data-ambientacao="rows"></tbody></table></div>',
-  '<aside class="ambientacao-detail" data-ambientacao="detail"></aside></div>',
-  '<p class="ambientacao-note">Não substituir produtos, compor kits nem transferir saldos sem autorização. Itens faltantes e códigos especiais devem ser conferidos antes de executar.</p>',
+  '<div class="ambientacao-workgrid"><div class="ambientacao-list" data-ambientacao="list">',
+  '<p class="ambientacao-list-hint" data-ambientacao="listHint">Escolha uma posição para executar.</p>',
+  '<div data-ambientacao="rows" class="ambientacao-cards"></div><button type="button" data-act="showMore" class="ambientacao-outline ambientacao-more" data-ambientacao="showMore" hidden>Mostrar mais produtos</button></div>',
+  '<aside class="ambientacao-detail" data-ambientacao="detail" hidden></aside></div>',
+  '<details class="ambientacao-disclaimer"><summary>Regras de segurança da ambientação</summary><p>Não substituir produtos, compor kits nem transferir saldos sem autorização. Códigos especiais precisam de validação; nenhuma movimentação é automática.</p></details>',
   '</section></div>'
  ].join("");
  const q=k=>root.querySelector('[data-ambientacao="'+k+'"]');
