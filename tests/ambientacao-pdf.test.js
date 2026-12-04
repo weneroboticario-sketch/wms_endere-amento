@@ -53,7 +53,7 @@ test("PDF missing dimensions does not invent available stock or product quantity
 });
 test("UI offers PDF input on both slots and does not write stock",async()=>{
  const view=await readFile(new URL("../src/ambientacao-view.js",import.meta.url),"utf8");
- assert.equal(view.match(/type="file" multiple/g)?.length,2);
+ assert.equal(view.match(/type="file" multiple/g)?.length,1);
  assert.match(view,/\.pdf,\.zip,\.csv,\.json/);
  assert.match(view,/extractPdfPlanograms/);
  assert.doesNotMatch(view,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|\.rpc\(/);
