@@ -114,6 +114,8 @@ try{
  await desktop.waitForFunction(()=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("retomado automaticamente"));
  assert.equal(await desktop.locator("table.ambientacao-table").count(),0);
  assert.equal(await desktop.locator(".ambientacao-item").count(),1);
+ const singleColumn=await desktop.locator(".ambientacao-workgrid").evaluate(el=>el.ownerDocument.defaultView.getComputedStyle(el).gridTemplateColumns);
+ assert.equal(singleColumn.split(" ").length,1,"the operational list must use full width until details are opened");
  assert.equal(await desktop.locator('[data-ambientacao="setup"]').evaluate(el=>el.open),false);
  await desktop.locator(".ambientacao-item").click();
  const cols=await desktop.locator(".ambientacao-workgrid").evaluate(el=>el.ownerDocument.defaultView.getComputedStyle(el).gridTemplateColumns);
