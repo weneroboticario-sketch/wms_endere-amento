@@ -60,3 +60,15 @@ test("ZIP entry rules reject traversal, huge files, unsupported extensions",()=>
  assert.equal(safeZipEntry({name:"../../secret.pdf",originalSize:1000,compression:8}),false);
  assert.equal(safeZipEntry({name:"bomb.pdf",originalSize:999999999,compression:8}),false);
 });
+
+test("confirmed excess and combos require manual review, not automatic pickup",()=>{
+ const raw=guide("Eudora","C17/26",[
+  {...item("97365","PONTA A/1",15),descricao:"COMB EUDORA GOLDEN"},
+  item("05009","PONTA A/2",14)
+ ]);
+ const result=combineAmbientacaoGuides([{guide:raw}],[],{"97365":{captacao:50,loja:0},"05009":{captacao:50,loja:0}});
+ assert.equal(result.find(x=>x.sku==="97365").excecao,"COMBO_SEM_COMPOSICAO");
+ assert.equal(result.find(x=>x.sku==="05009").excecao,"EXCESSO_CONFIRMADO");
+ const user={role:"OPERADOR",userId:"o",operationId:"scan",scan:"97365",amount:1};
+ assert.throws(()=>applyAmbientacaoAction(result.find(x=>x.sku==="97365"),"SEPARAR",user),/saldo|exposição/);
+});
