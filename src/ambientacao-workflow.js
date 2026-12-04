@@ -24,6 +24,19 @@ export function combineAmbientacaoGuides(current,previous=[],balances={}){
   }
  }
  result.sort((a,b)=>["guia","modulo","prateleira","posicao","sku"].map(k=>a[k].localeCompare(b[k],"pt-BR",{numeric:true})).find(x=>x!==0)||0);
+ // Um SKU pode aparecer em várias posições e guias. O saldo CAPTAÇÃO é único
+ // por VD, nunca pode ser prometido integralmente em cada ocorrência.
+ const allocated=new Map();
+ for(const row of result){
+  if(row.mudanca==="RETIRAR"||row.retirada==null)continue;
+  const total=balances[row.sku]?.captacao;
+  if(total==null)continue;
+  const available=Math.max(0,Number(total)- (allocated.get(row.sku)||0));
+  const quantity=Math.min(row.retirada,available);
+  allocated.set(row.sku,(allocated.get(row.sku)||0)+quantity);
+  row.retirada=quantity;
+  if(row.faltante>quantity&&row.excecao==null)row.excecao="SALDO_COMPARTILHADO_INSUFICIENTE";
+ }
  return result;
 }
 export function actionAllowed(row,action,role){
