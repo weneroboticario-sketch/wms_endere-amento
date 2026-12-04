@@ -3,8 +3,8 @@
 // que exige conferência humana antes de qualquer abastecimento.
 import {normalizeGuide} from "./ambientacao-domain.js";
 
-const PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs";
-const WORKER_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+const PDFJS_URL="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+const WORKER_URL="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 const MAX_BYTES=24*1024*1024;
 const MAX_PAGES=80;
 const CODE=/^\d{4,7}[A-Z0-9]{0,5}$/i;
