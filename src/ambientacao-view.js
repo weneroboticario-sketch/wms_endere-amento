@@ -87,6 +87,28 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    if([...sel.options].some(x=>x.value===chosen))sel.value=chosen;
   }catch(err){notify("Planos compartilhados indisponíveis: "+err.message,true);}
  }
+ function adoptSavedPlan(plan){
+   requestId++;documents={current:[]};balance={};warnings=[];
+   rows=Array.isArray(plan.rows)?plan.rows:[];
+   saved={id:plan.id,revision:plan.revision,status:plan.status,title:plan.title};
+   q("planTitle").value=plan.title;
+   selectedId=rows[0]?.id||null;
+   render();
+   notify("Ciclo "+plan.title+" retomado automaticamente. "+rows.length+" posições disponíveis; PDFs não precisam ser anexados novamente.");
+ }
+ async function resumeActiveCycle(){
+  if(!isCurrent()||!getUser())return;
+  const request=++requestId,actor=getUser().id,vd=getWarehouse();
+  try{
+   const list=await listAmbientacaoPlans(client,vd);
+   if(request!==requestId||actor!==getUser()?.id||vd!==getWarehouse()||!isCurrent())return;
+   const active=list.find(item=>item.status==="EM_ANDAMENTO"||item.status==="RASCUNHO");
+   if(!active){render();notify("Nenhum ciclo ativo. Importe os guias uma única vez e ative o ciclo.");return;}
+   const plan=await getAmbientacaoPlan(client,vd,active.id);
+   if(request!==requestId||actor!==getUser()?.id||vd!==getWarehouse()||!isCurrent())return;
+   adoptSavedPlan(plan);
+  }catch(err){notify("Não foi possível recuperar automaticamente o ciclo: "+err.message,true);}
+ }
  async function persist(rowsToSave=rows,complete=false){
   if(saveBusy)throw new Error("Uma gravação já está em andamento.");
   if(!isCurrent()||!getUser())throw new Error("Sessão indisponível.");
@@ -216,6 +238,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   drawDetail();paintSaved();
  }
  async function importFiles(kind,fileList){
+  if(saved)throw new Error("O ciclo já está ativo. Conclua-o antes de importar um novo conjunto de guias.");
   const request=++requestId;
   notify("Lendo os PDFs e identificando os cenários...");
   const expanded=await expandAmbientacaoInputs(fileList);warnings.push(...expanded.warnings);
@@ -245,12 +268,14 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  q("files").addEventListener("change",e=>{
   const element=e.target.closest('[data-act="scenario"]');if(!element)return;
   const doc=documents[element.dataset.kind]?.[Number(element.dataset.index)];if(!doc)return;
-  doc.selected=Number(element.value);saved=null;paintSaved();balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
+  if(saved){notify("Não é possível mudar cenários depois de ativar o ciclo.",true);render();return;}
+  doc.selected=Number(element.value);balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
  });
  q("files").addEventListener("click",e=>{
   const b=e.target.closest('[data-act="remove"]');if(!b)return;
+  if(saved){notify("O ciclo está salvo; os guias não podem ser removidos sem encerrar a execução.",true);return;}
   documents[b.dataset.kind]?.splice(Number(b.dataset.index),1);
-  saved=null;paintSaved();balance={};buildPlan();notify("Guia removido deste planejamento.");
+  balance={};buildPlan();notify("Guia removido deste planejamento.");
  });
  q("filters").addEventListener("click",e=>{
   const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;render();
@@ -288,12 +313,13 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const r=rows.find(x=>x.id===selectedId);if(!r)return;
   const d=k=>q("detail").querySelector('[data-detail="'+k+'"]')?.value;
   try{
+   if(!saved)throw new Error("Ative e guarde o ciclo antes de iniciar a execução, para preservar todas as atividades.");
    const next=applyAmbientacaoAction(r,b.dataset.action,{
     userId:getUser()?.id,role:getUser()?.role,operationId:crypto.randomUUID(),
     scan:d("scan"),amount:d("qty"),position:d("position"),reason:d("reason"),assignee:d("assignee")
    });
    const nextRows=rows.map(x=>x.id===r.id?next:x);
-   if(saved)await persist(nextRows);
+   await persist(nextRows);
    rows=nextRows;render();
    notify("Ação "+b.dataset.action+" "+(saved?"salva no plano compartilhado":"registrada somente no planejamento local")+" para "+r.sku+".");
   }catch(err){notify(err.message,true);}
@@ -308,10 +334,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
     else if(b.dataset.act==="load"){
      const id=q("savedPlans").value;if(!id)throw new Error("Selecione um plano salvo.");
      const plan=await getAmbientacaoPlan(client,getWarehouse(),id);
-     requestId++;documents={current:[]};balance={};warnings=[];
-     rows=Array.isArray(plan.rows)?plan.rows:[];saved={id:plan.id,revision:plan.revision,status:plan.status};
-     q("planTitle").value=plan.title;selectedId=rows[0]?.id||null;render();
-     notify("Plano "+plan.title+" carregado (revisão "+plan.revision+"). Consulte os saldos para atualizar os dados de disponibilidade.");
+     adoptSavedPlan(plan);
     }else if(b.dataset.act==="create"){
      if(saved)throw new Error("Já existe plano compartilhado ativo; use Salvar alterações.");
      await persist();await refreshSaved();notify("Plano compartilhado criado. A equipe pode carregá-lo no mesmo VD.");
@@ -337,8 +360,9 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
    finally{b.disabled=false;}
   }else if(b.dataset.act==="clear"){
+   if(saved){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
    requestId++;documents={current:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];render();
-   notify("Planejamento limpo. Estoque e históricos existentes não foram alterados.");
+   notify("Rascunho local limpo. Nenhum plano ou estoque foi excluído.");
   }else if(b.dataset.act==="download"&&rows.length){
    const csv=exportAmbientacaoCsv(rows),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
    const link=document.createElement("a");link.href=url;
@@ -349,11 +373,11 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  const controller={refresh(){
   if(getUser()?.id!==owner){
    owner=getUser()?.id;requestId++;documents={current:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];
-   render();notify("Sessão alterada; dados temporários deste planejamento descartados.",true);return;
+   render();resumeActiveCycle();return;
   }
   if(getWarehouse()!==warehouse){
-   warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[]};buildPlan();notify("VD alterado. Consulte novamente os saldos para este VD.",true);
+   warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[]};buildPlan();resumeActiveCycle();
   }
  }};
- root._ambientacaoController=controller;render();refreshSaved();return controller;
+ root._ambientacaoController=controller;render();refreshSaved();resumeActiveCycle();return controller;
 }
