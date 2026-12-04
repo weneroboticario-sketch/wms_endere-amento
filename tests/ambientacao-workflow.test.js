@@ -84,3 +84,17 @@ test("shared SKU CAPTAÇÃO balance is allocated only once across distinct PDF p
  assert.equal(rows.reduce((a,r)=>a+(r.retirada||0),0),12);
  assert.ok(rows.some(r=>r.excecao==="SALDO_COMPARTILHADO_INSUFICIENTE"));
 });
+
+test("awaiting physical exposure or stock lookup does not inflate operational exceptions",()=>{
+ const rows=[
+  {status:"PENDENTE",excecao:"EXPOSICAO_NAO_CONFERIDA"},
+  {status:"PENDENTE",excecao:"SALDO_NAO_CONFERIDO"},
+  {status:"PENDENTE",excecao:"SALDO_INSUFICIENTE"},
+  {status:"EXCECAO",excecao:null},
+  {status:"APROVADO",excecao:null}
+ ];
+ const m=ambientacaoMetrics(rows);
+ assert.equal(m.total,5);
+ assert.equal(m.exceptions,2);
+ assert.equal(m.pending,3);
+});
