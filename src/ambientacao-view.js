@@ -40,8 +40,9 @@ function rowHtml(x){
  +'<td>'+format(x.retirada)+'</td><td>'+esc(status)+'</td></tr>';
 }
 export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
- if(root.dataset.ambientacaoMounted==="true")return;
+ if(root.dataset.ambientacaoMounted==="true")return root._ambientacaoController;
  root.dataset.ambientacaoMounted="true";
+ const owner=getUser()?.id;
  let current=null,previous=null,balances={},warehouseLoaded=null;
  root.innerHTML=`
  <div class="page-title"><div><p class="eyebrow">Operação CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>
@@ -102,5 +103,10 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   }catch(e){balances={};warehouseLoaded=null;render();status("Não foi possível consultar saldos: "+e.message,true);}
   finally{button.disabled=false;}
  });
- return {refresh(){if(warehouseLoaded&&warehouseLoaded!==getWarehouse()){balances={};warehouseLoaded=null;render();status("VD alterado. Consulte novamente os saldos antes de usar o planejamento.");}}};
+ const controller={refresh(){
+  if(getUser()?.id!==owner){current=null;previous=null;balances={};warehouseLoaded=null;q("current").value="";q("previous").value="";render();status("Sessão alterada. Reimporte os guias com a conta atual.",true);return;}
+  if(warehouseLoaded&&warehouseLoaded!==getWarehouse()){balances={};warehouseLoaded=null;render();status("VD alterado. Consulte novamente os saldos antes de usar o planejamento.");}
+ }};
+ root._ambientacaoController=controller;
+ return controller;
 }
