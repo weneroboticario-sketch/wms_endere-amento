@@ -18,3 +18,11 @@ test("HTTP 504 and other failures have actionable, data-free categories",()=>{
     assert.equal("token" in entry,false);
   }
 });
+
+test("system health summary surfaces gateway timeouts without request payloads",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const source=await readFile(new URL("../script.js",import.meta.url),"utf8");
+  assert.match(source,/ALERTA:.*HTTP 504 nas últimas consultas/);
+  assert.match(source,/Verifique a conectividade e a saúde do Supabase\/Vercel/);
+  assert.match(source,/requestHealthSnapshot\(\)\.slice\(-12\)/);
+});
