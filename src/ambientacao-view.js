@@ -163,7 +163,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const role=getUser()?.role;
   const options=[["SEPARAR","Bipar / Separar"],["ORGANIZAR","Organizar na LOJA"],["CONFERIR","Confirmar conferência"],
    ["VERIFICAR","Confirmar sem necessidade"],["REMOVER","Retirar da exposição"],["APROVAR","Aprovar"],
-   ["RESOLVER","Reabrir exceção"]].filter(([act])=>actionAllowed(r,act,role));
+   ["RESOLVER","Reabrir exceção"]].filter(([act])=>saved?.status!=="CONCLUIDA"&&actionAllowed(r,act,role));
   let html='<h4>'+esc(r.sku)+' — '+esc(r.descricao||"Descrição a conferir")+'</h4>';
   html+='<p>'+esc(r.guia)+' · '+esc(r.prateleira)+' · Guia pág. '+fmt(r.pagina)+'</p>';
   html+='<p>Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+' = '+fmt(r.capacidade)+'</p>';
@@ -176,7 +176,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   html+='<label>Motivo da exceção<input data-detail="reason" placeholder="Ruptura, divergência, combo..."></label>';
   html+='<div class="ambientacao-actions">'+options.map(([act,name])=>'<button type="button" data-act="workflow" data-action="'+act+'">'+esc(name)+'</button>').join("");
   if(actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
-  if(r.status!=="APROVADO")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
+  if(r.status!=="APROVADO"&&saved?.status!=="CONCLUIDA")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
   html+='</div><small>Etapas registradas neste planejamento. Nenhum saldo é movimentado.</small>';
   if(r.events?.length)html+='<details><summary>Histórico de execução ('+r.events.length+')</summary><ul>'+r.events.slice(-15).map(ev=>'<li>'+esc(ev.action)+' — '+esc(ev.by)+' — '+esc(ev.at)+'</li>').join("")+'</ul></details>';
   q("detail").innerHTML=html;
@@ -228,7 +228,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    ". Selecione o cenário de cada PDF e confira os alertas.",!recognized);
  }
  for(const kind of ["current","previous"])q(kind).addEventListener("change",async e=>{
-  const list=e.target.files;e.target.value="";
+  const list=Array.from(e.target.files||[]);e.target.value="";
   try{await importFiles(kind,list);}catch(err){notify("Importação interrompida: "+err.message,true);}
  });
  q("files").addEventListener("change",e=>{
