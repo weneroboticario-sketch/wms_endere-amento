@@ -63,7 +63,8 @@ export function parseGuideFile(text,filename){
   const table=splitDelimited(text.replace(/^\uFEFF/,""),sep);
   if(table.length<2)throw new Error("CSV sem itens.");
   const headers=table.shift().map(x=>clean(x).toLowerCase());
-  const required=["sku","modulo","prateleira","posicao","capacidade","exposto","nome","versao"];
+  const required=["sku","modulo","prateleira","posicao","exposto","nome","versao"];
+  if(!headers.includes("capacidade")&&!["frentes","empilhar","fundo"].every(x=>headers.includes(x)))throw new Error("Informe capacidade ou Frentes/Empilhar/Fundo.");
   for(const col of required)if(!headers.includes(col))throw new Error("Falta coluna obrigatória: "+col);
   const raw=table.map(cols=>Object.fromEntries(headers.map((h,i)=>[h,cols[i]??""])));
   if(new Set(raw.map(x=>x.nome+"|"+x.versao+"|"+(x.cenario||"PADRAO"))).size!==1)throw new Error("Arquivo CSV mistura guias ou versões diferentes.");
