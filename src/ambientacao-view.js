@@ -1,7 +1,7 @@
 import {parseGuideFile,aggregateStockPositions} from "./ambientacao-domain.js";
 import {extractPdfPlanograms} from "./ambientacao-pdf.js";
 import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
-import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
+import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv,refreshAmbientacaoBalances} from "./ambientacao-workflow.js";
 import {escapeHtml} from "./utils.js";
 import {suggestAmbientacaoAlternatives} from "./ambientacao-alternativas.js";
 import {listAmbientacaoPlans,getAmbientacaoPlan,getActiveAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
@@ -144,15 +144,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const active=selectedGuides();
   if(!active.length){
    if(saved){
-    rows=rows.map(r=>{
-     if(r.status!=="PENDENTE")return r;
-     const b=balance[r.sku]||{};
-     const faltante=r.mudanca==="RETIRAR"?0:r.exposto==null?null:Math.max(0,r.capacidade-r.exposto);
-     const captacao=b.captacao??null,loja=b.loja??null;
-     const retirada=r.mudanca==="RETIRAR"?0:captacao==null||faltante==null?null:Math.min(faltante,captacao);
-     const excecao=r.mudanca==="RETIRAR"?null:r.requerComposicao?"COMBO_SEM_COMPOSICAO":r.exposto!=null&&r.exposto>r.capacidade?"EXCESSO_CONFIRMADO":r.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
-     return {...r,faltante,captacao,loja,retirada,excecao};
-    });
+    rows=refreshAmbientacaoBalances(rows,balance);
     render();return;
    }
    rows=[];selectedId=null;render();return;
