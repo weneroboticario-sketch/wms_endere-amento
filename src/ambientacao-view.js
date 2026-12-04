@@ -90,7 +90,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  function adoptSavedPlan(plan){
    requestId++;documents={current:[]};balance={};warnings=[];
    rows=Array.isArray(plan.rows)?plan.rows:[];
-   saved={id:plan.id,revision:plan.revision,status:plan.status,title:plan.title};
+   saved={id:plan.id,revision:plan.revision,status:plan.status,title:plan.title,sources:plan.sources||[],cycle_code:plan.cycle_code};
    q("planTitle").value=plan.title;
    selectedId=rows[0]?.id||null;
    render();
@@ -124,10 +124,10 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
      arquivo:d.name,guia:d.options[d.selected]?.guide?.nome,
      cenario:d.options[d.selected]?.cenario,versao:d.options[d.selected]?.guide?.versao
     }));
-    saved=await createAmbientacaoPlanRecord(client,getWarehouse(),title,sources,rowsToSave);
+    saved={...(await createAmbientacaoPlanRecord(client,getWarehouse(),title,sources,rowsToSave)),title,sources};
    }else{
-    saved=await saveAmbientacaoPlanRecord(client,getWarehouse(),saved.id,saved.revision,rowsToSave,
-      complete?"CONCLUIDA":saved.status==="RASCUNHO"?"EM_ANDAMENTO":saved.status);
+    saved={...saved,...(await saveAmbientacaoPlanRecord(client,getWarehouse(),saved.id,saved.revision,rowsToSave,
+      complete?"CONCLUIDA":saved.status==="RASCUNHO"?"EM_ANDAMENTO":saved.status))};
    }
    paintSaved();return saved;
   }finally{saveBusy=false;}
@@ -166,6 +166,10 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  }
  function drawFiles(){
   let html="";
+  if(saved&&!documents.current.length){
+   html+='<h4>Guias guardados do ciclo ('+saved.sources.length+')</h4>';
+   for(const source of saved.sources)html+='<div class="ambientacao-file"><div><strong>'+esc(source.arquivo||source.guia||"Guia")+'</strong><small>'+esc(source.versao||"")+' · '+esc(source.cenario||"PADRAO")+'</small></div></div>';
+  }
   for(const kind of ["current"]){
    html+='<h4>Guias do ciclo ('+documents[kind].length+')</h4>';
    documents[kind].forEach((doc,i)=>{
@@ -218,6 +222,10 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  function render(){
   drawFiles();
   q("work").hidden=!rows.length;
+  q("current").disabled=!!saved;
+  root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length;
+  root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA";
+  root.querySelector('[data-act="clear"]').disabled=!!saved;
   root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
   if(!rows.length)return;
   const m=ambientacaoMetrics(rows);
