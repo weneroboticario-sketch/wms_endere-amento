@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "../src/ambientacao-workflow.js";
+import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv,refreshAmbientacaoBalances} from "../src/ambientacao-workflow.js";
 import {acceptedAmbientacaoFile,safeZipEntry} from "../src/ambientacao-imports.js";
 const item=(sku,prateleira="1/1",exposto=0)=>({sku,descricao:"Produto "+sku,modulo:"M1",prateleira,posicao:"1",capacidade:10,exposto});
 const guide=(nome,versao,items,cenario="PADRAO")=>({nome,versao,cenario,itens:items});
@@ -97,4 +97,22 @@ test("awaiting physical exposure or stock lookup does not inflate operational ex
  assert.equal(m.total,5);
  assert.equal(m.exceptions,2);
  assert.equal(m.pending,3);
+});
+
+test("saved cycle stock refresh allocates one SKU across positions without duplicating availability",()=>{
+ const row={sku:"86888",capacidade:12,exposto:0,status:"PENDENTE",mudanca:"NOVO",captacao:null,loja:null};
+ const rows=[{...row,id:"one",posicao:"1"},{...row,id:"two",posicao:"2"}];
+ const updated=refreshAmbientacaoBalances(rows,{"86888":{captacao:15,loja:4}});
+ assert.deepEqual(updated.map(x=>x.retirada),[12,3]);
+ assert.equal(updated[0].loja,4);
+ assert.equal(updated[1].excecao,"SALDO_COMPARTILHADO_INSUFICIENTE");
+ const afterEdit=refreshAmbientacaoBalances([{...updated[0],exposto:2},updated[1]],{});
+ assert.equal(afterEdit[0].captacao,15,"saved stock stays available after a physical count edit");
+ assert.equal(afterEdit[0].retirada,10);
+ assert.equal(afterEdit[1].retirada,5);
+});
+test("approved work cannot have its stock/status overwritten during a refresh",()=>{
+ const previous={sku:"86888",status:"APROVADO",captacao:6,retirada:2,events:[{action:"APROVAR"}]};
+ const result=refreshAmbientacaoBalances([previous],{"86888":{captacao:20,loja:1}});
+ assert.deepEqual(result,[previous]);
 });

@@ -39,6 +39,33 @@ export function combineAmbientacaoGuides(current,previous=[],balances={}){
  }
  return result;
 }
+
+/** Recalculate pending rows without reusing the same CAPTAÇÃO units in multiple
+ * positions or replacing a previously verified balance when no fresh query ran.
+ * Never changes completed or approved execution records.
+ */
+export function refreshAmbientacaoBalances(rows,balances={}){
+ const allocated=new Map();
+ return rows.map(row=>{
+  if(row.status!=="PENDENTE")return row;
+  const fresh=Object.prototype.hasOwnProperty.call(balances,row.sku)?balances[row.sku]:null;
+  const captacao=fresh?fresh.captacao:row.captacao;
+  const loja=fresh?fresh.loja:row.loja;
+  const faltante=row.mudanca==="RETIRAR"?0:row.exposto==null?null:Math.max(0,row.capacidade-row.exposto);
+  const available=captacao==null?null:Math.max(0,Number(captacao)-(allocated.get(row.sku)||0));
+  const retirada=row.mudanca==="RETIRAR"?0:available==null||faltante==null?null:Math.min(faltante,available);
+  if(retirada!==null)allocated.set(row.sku,(allocated.get(row.sku)||0)+retirada);
+  const excecao=row.mudanca==="RETIRAR"?null
+   :row.requerComposicao?"COMBO_SEM_COMPOSICAO"
+   :row.exposto!=null&&row.exposto>row.capacidade?"EXCESSO_CONFIRMADO"
+   :row.exposto==null?"EXPOSICAO_NAO_CONFERIDA"
+   :captacao==null?"SALDO_NAO_CONFERIDO"
+   :captacao<faltante?"SALDO_INSUFICIENTE"
+   :available<faltante?"SALDO_COMPARTILHADO_INSUFICIENTE":null;
+  return {...row,faltante,captacao,loja,retirada,excecao};
+ });
+}
+
 export function actionAllowed(row,action,role){
  const permitted=["ADMINISTRADOR","SUPERVISOR","OPERADOR","ATENDENTE"];
  if(!permitted.includes(role))return false;

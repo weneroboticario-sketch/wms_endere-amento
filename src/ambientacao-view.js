@@ -1,7 +1,7 @@
 import {parseGuideFile,aggregateStockPositions} from "./ambientacao-domain.js";
 import {extractPdfPlanograms} from "./ambientacao-pdf.js";
 import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
-import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
+import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv,refreshAmbientacaoBalances} from "./ambientacao-workflow.js";
 import {escapeHtml} from "./utils.js";
 import {suggestAmbientacaoAlternatives} from "./ambientacao-alternativas.js";
 import {listAmbientacaoPlans,getAmbientacaoPlan,getActiveAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
@@ -144,15 +144,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const active=selectedGuides();
   if(!active.length){
    if(saved){
-    rows=rows.map(r=>{
-     if(r.status!=="PENDENTE")return r;
-     const b=balance[r.sku]||{};
-     const faltante=r.mudanca==="RETIRAR"?0:r.exposto==null?null:Math.max(0,r.capacidade-r.exposto);
-     const captacao=b.captacao??null,loja=b.loja??null;
-     const retirada=r.mudanca==="RETIRAR"?0:captacao==null||faltante==null?null:Math.min(faltante,captacao);
-     const excecao=r.mudanca==="RETIRAR"?null:r.requerComposicao?"COMBO_SEM_COMPOSICAO":r.exposto!=null&&r.exposto>r.capacidade?"EXCESSO_CONFIRMADO":r.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
-     return {...r,faltante,captacao,loja,retirada,excecao};
-    });
+    rows=refreshAmbientacaoBalances(rows,balance);
     render();return;
    }
    rows=[];selectedId=null;render();return;
@@ -216,7 +208,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   html+='<label>Quantidade a separar<input data-detail="qty" type="number" min="0" step="1" value="'+(r.retirada??"")+'"></label>';
   html+='<details class="ambientacao-extra"><summary>Responsável, posição e motivo de exceção</summary><div class="ambientacao-extra-fields"><label>Responsável<input data-detail="assignee" value="'+esc(r.responsabilidade)+'" placeholder="Colaborador"></label><label>Prateleira de destino<input data-detail="position" value="'+esc(r.prateleira)+'"></label><label>Motivo da exceção<input data-detail="reason" placeholder="Ruptura, divergência, combo..."></label><p>Guia pág. '+fmt(r.pagina)+' · Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+'</p></div></details>';
   html+='<div class="ambientacao-actions">'+options.map(([act,name])=>'<button type="button" data-act="workflow" data-action="'+act+'">'+esc(name)+'</button>').join("");
-  if(actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
+  if(saved?.status!=="CONCLUIDA"&&actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
   if(r.status!=="APROVADO"&&saved?.status!=="CONCLUIDA")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
   html+='</div><small>Etapas registradas neste planejamento. Nenhum saldo é movimentado.</small>';
   if(r.events?.length)html+='<details><summary>Histórico de execução ('+r.events.length+')</summary><ul>'+r.events.slice(-15).map(ev=>'<li>'+esc(ev.action)+' — '+esc(ev.by)+' — '+esc(ev.at)+'</li>').join("")+'</ul></details>';
@@ -226,11 +218,13 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   drawFiles();
   q("work").hidden=!rows.length;
   q("current").disabled=!!saved;
-  root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length;
-  root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA";
+  root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length||!["ADMINISTRADOR","SUPERVISOR"].includes(getUser()?.role);
+  root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA"||!["ADMINISTRADOR","SUPERVISOR"].includes(getUser()?.role);
   root.querySelector('[data-act="clear"]').disabled=!!saved&&saved.status!=="CONCLUIDA";
+  root.querySelector('[data-act="save"]').disabled=!saved||saved.status==="CONCLUIDA";
+  root.querySelector('[data-act="download"]').disabled=!rows.length;
   root.querySelector('[data-act="clear"]').textContent=saved?.status==="CONCLUIDA"?"Iniciar novo ciclo":"Limpar rascunho";
-  root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
+  root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent()||saved?.status==="CONCLUIDA";
   if(!rows.length){q("detail").hidden=true;return;}
   const m=ambientacaoMetrics(rows);
   q("metrics").innerHTML=[
@@ -406,14 +400,22 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   }
   if(b.dataset.act==="stock"){
    if(!isCurrent()||!staffRoles.includes(getUser()?.role)){notify("Acesso não autorizado.",true);return;}
-   const actor=getUser().id,vd=getWarehouse(),request=requestId;b.disabled=true;
+   const actor=getUser().id,vd=getWarehouse(),request=requestId;
+   const oldRows=rows,oldBalance=balance;b.disabled=true;
    notify("Consultando saldos atuais do "+vd+"...");
    try{
+    if(saved?.status==="CONCLUIDA")throw new Error("Ciclo concluído é somente leitura.");
     const values=await loadStock(client,vd,rows);
     if(actor!==getUser()?.id||vd!==getWarehouse()||request!==requestId||!isCurrent())throw new Error("VD, usuário ou arquivos foram alterados.");
-    balance=values;buildPlan();notify("Saldos CAPTAÇÃO/LOJA consultados. Confira a contagem física.");
-   }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
-   finally{b.disabled=false;}
+    balance=values;buildPlan();
+    if(saved)await persist(rows);
+    notify("Saldos CAPTAÇÃO/LOJA "+(saved?"consultados e salvos no ciclo":"consultados no rascunho")+". Confira a contagem física.");
+   }catch(err){
+    if(request===requestId&&actor===getUser()?.id&&vd===getWarehouse()){
+     rows=oldRows;balance=oldBalance;render();
+    }
+    notify("Falha ao atualizar saldos: "+err.message,true);
+   }finally{b.disabled=!rows.length||!isCurrent()||saved?.status==="CONCLUIDA";}
   }else if(b.dataset.act==="clear"){
    if(saved&&saved.status!=="CONCLUIDA"){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
    requestId++;documents={current:[]};rows=[];balance={};saved=null;detailOpen=false;q("setup").open=true;paintSaved();selectedId=null;warnings=[];render();
