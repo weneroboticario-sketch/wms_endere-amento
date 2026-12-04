@@ -107,6 +107,19 @@ try{
  assert.equal(await second.locator('[data-ambientacao="detail"]').isHidden(),true,"detalhes devem recolher após fechar");
  assert.deepEqual(secondErrors,[]);
  await second.close();
+ // Also verify desktop experience: no nine-column table, configuration collapsed,
+ // cards visible, details only after a click and a two-column workflow on wide screens.
+ const desktop=await browser.newPage({viewport:{width:1440,height:900}});
+ await desktop.goto("http://127.0.0.1:4213/tests/ambientacao-mobile.html?resume=1");
+ await desktop.waitForFunction(()=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("retomado automaticamente"));
+ assert.equal(await desktop.locator("table.ambientacao-table").count(),0);
+ assert.equal(await desktop.locator(".ambientacao-item").count(),1);
+ assert.equal(await desktop.locator('[data-ambientacao="setup"]').evaluate(el=>el.open),false);
+ await desktop.locator(".ambientacao-item").click();
+ const cols=await desktop.locator(".ambientacao-workgrid").evaluate(el=>el.ownerDocument.defaultView.getComputedStyle(el).gridTemplateColumns);
+ assert.ok(cols.split(" ").length>=2,"desktop needs a list/detail two-column layout");
+ assert.equal(await desktop.locator('[data-ambientacao="detail"]').isVisible(),true);
+ await desktop.close();
  assert.deepEqual(errors,[]);
  console.log("Ambientação: importação inicial e retomada automática do ciclo salvas sem novo PDF.");
 }finally{await browser.close();}
