@@ -83,6 +83,18 @@ try{
  assert.equal(actual,4,"PDF deveria acrescentar item a três guias já carregados");
  const matching=await page.locator('[data-ambientacao="rows"] tr').filter({hasText:"57207"}).count();
  assert.equal(matching,1);
+ // New browser session in the same VD must restore saved cycle without uploading any PDF.
+ const second=await browser.newPage({viewport:{width:390,height:880}});
+ const secondErrors=[];second.on("pageerror",e=>secondErrors.push(e.message));
+ await second.goto("http://127.0.0.1:4213/tests/ambientacao-mobile.html?resume=1");
+ await second.waitForFunction(()=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("retomado automaticamente"));
+ assert.equal(await second.locator('input[type="file"]').count(),1);
+ assert.equal(await second.locator('input[type="file"]').isDisabled(),true);
+ assert.equal(await second.locator('[data-ambientacao="rows"] tr').count(),1);
+ assert.match(await second.locator('[data-ambientacao="savedStatus"]').innerText(),/revisão 3/);
+ assert.match(await second.locator('[data-ambientacao="files"]').innerText(),/ERGB_40M_CUIDADOS-BOT_C17-26_G.pdf/);
+ assert.deepEqual(secondErrors,[]);
+ await second.close();
  assert.deepEqual(errors,[]);
- console.log("Ambientação: múltiplos arquivos, PDF real e vista mobile validados.");
+ console.log("Ambientação: importação inicial e retomada automática do ciclo salvas sem novo PDF.");
 }finally{await browser.close();}
