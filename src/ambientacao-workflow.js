@@ -100,7 +100,7 @@ export function applyAmbientacaoAction(row,action,{userId,role,operationId,scan,
 export function ambientacaoMetrics(rows){
  const total=rows.length;
  const byStatus={};let exceptions=0;
- for(const r of rows){byStatus[r.status]=(byStatus[r.status]||0)+1;if(r.status==="EXCECAO"||r.excecao)exceptions++;}
+ for(const r of rows){byStatus[r.status]=(byStatus[r.status]||0)+1;if(r.status==="EXCECAO"||(r.excecao&&!["EXPOSICAO_NAO_CONFERIDA","SALDO_NAO_CONFERIDO"].includes(r.excecao)))exceptions++;}
  return {total,approved:byStatus.APROVADO||0,finished:(byStatus.CONFERIDO||0)+(byStatus.APROVADO||0),
   pending:(byStatus.PENDENTE||0),exceptions,percent:total?Math.round(100*(byStatus.APROVADO||0)/total):0};
 }
