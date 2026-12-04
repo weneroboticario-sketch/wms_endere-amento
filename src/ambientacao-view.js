@@ -208,7 +208,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   html+='<label>Quantidade a separar<input data-detail="qty" type="number" min="0" step="1" value="'+(r.retirada??"")+'"></label>';
   html+='<details class="ambientacao-extra"><summary>Responsável, posição e motivo de exceção</summary><div class="ambientacao-extra-fields"><label>Responsável<input data-detail="assignee" value="'+esc(r.responsabilidade)+'" placeholder="Colaborador"></label><label>Prateleira de destino<input data-detail="position" value="'+esc(r.prateleira)+'"></label><label>Motivo da exceção<input data-detail="reason" placeholder="Ruptura, divergência, combo..."></label><p>Guia pág. '+fmt(r.pagina)+' · Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+'</p></div></details>';
   html+='<div class="ambientacao-actions">'+options.map(([act,name])=>'<button type="button" data-act="workflow" data-action="'+act+'">'+esc(name)+'</button>').join("");
-  if(actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
+  if(saved?.status!=="CONCLUIDA"&&actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
   if(r.status!=="APROVADO"&&saved?.status!=="CONCLUIDA")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
   html+='</div><small>Etapas registradas neste planejamento. Nenhum saldo é movimentado.</small>';
   if(r.events?.length)html+='<details><summary>Histórico de execução ('+r.events.length+')</summary><ul>'+r.events.slice(-15).map(ev=>'<li>'+esc(ev.action)+' — '+esc(ev.by)+' — '+esc(ev.at)+'</li>').join("")+'</ul></details>';
@@ -222,6 +222,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA"||!["ADMINISTRADOR","SUPERVISOR"].includes(getUser()?.role);
   root.querySelector('[data-act="clear"]').disabled=!!saved&&saved.status!=="CONCLUIDA";
   root.querySelector('[data-act="save"]').disabled=!saved||saved.status==="CONCLUIDA";
+  root.querySelector('[data-act="download"]').disabled=!rows.length;
   root.querySelector('[data-act="clear"]').textContent=saved?.status==="CONCLUIDA"?"Iniciar novo ciclo":"Limpar rascunho";
   root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent()||saved?.status==="CONCLUIDA";
   if(!rows.length){q("detail").hidden=true;return;}
