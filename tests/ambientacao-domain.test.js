@@ -53,7 +53,7 @@ test("Frentes Empilhar Fundo derive an explicitly reviewable capacity from a str
  assert.equal(parsed.capacidadeOrigem,"DIMENSOES");
  assert.equal(parsed.exposto,null);
  assert.throws(()=>normalizeGuide(guide([{...row,capacidade:22}])),/divergentes/);
- const csv="nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;frentes;empilhar;fundo;exposto\\nCabelos;C17/26;INFANTIL_A;89642;EUD EDP ABSOLU 75ml;GONDOLA 1;PONTA A;1;3;1;7;";
+ const csv="nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;frentes;empilhar;fundo;exposto\nCabelos;C17/26;INFANTIL_A;89642;EUD EDP ABSOLU 75ml;GONDOLA 1;PONTA A;1;3;1;7;";
  assert.equal(parseGuideFile(csv,"guia.csv").itens[0].capacidade,21);
 });
 test("never compare unrelated guide categories or infant scenarios",()=>{
