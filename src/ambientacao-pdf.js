@@ -30,7 +30,7 @@ function chooseSections(pages){
 }
 export function parsePdfLayout(pages,filename="guia.pdf"){
   if(!Array.isArray(pages)||!pages.length)throw new Error("PDF sem páginas válidas.");
-  const names=clean(filename).replace(/\.pdf$/i,"").replace(/[_-]+/g," ");
+  const names=clean(filename).replace(/\.pdf$/i,"").replace(/\s*\(\d+\)$/,"").replace(/_C\d{1,3}[-/]\d{2,4}(?:_G)?/i,"").replace(/[_-]+/g," ");
   const version=filename.match(/C\d{1,3}[-/]\d{2,4}/i)?.[0].replace("-","/")||"PDF_SEM_CICLO";
   const output=[];
   for(const section of chooseSections(pages)){
