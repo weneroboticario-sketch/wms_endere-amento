@@ -67,3 +67,12 @@ test("PDF.js worker is compatible with the WMS Content Security Policy and Trust
  assert.match(security,/url\.protocol==="blob:"/);
  assert.match(security,/pdfjs-dist@4\.10\.38\/build\/pdf\.worker\.min\.mjs/);
 });
+
+test("non-numeric promotional pack identifiers are flagged for manual review",()=>{
+ const pg=tablePage(3);
+ pg.items.push({text:"PROMOPCKMATCH",x:199,y:680});
+ pg.items.push({text:"1",x:440,y:680},{text:"1",x:491,y:680},{text:"4",x:534,y:680});
+ const parsed=parsePdfLayout([pg],"ERGB_20M_CABELOS-BOT_C17-26_G.pdf")[0];
+ assert.equal(parsed.guide.itens.length,1);
+ assert.ok(parsed.warnings.some(w=>w.includes("PROMOPCKMATCH")));
+});
