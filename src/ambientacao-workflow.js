@@ -81,7 +81,7 @@ export function applyAmbientacaoAction(row,action,{userId,role,operationId,scan,
   result.responsabilidade=clean(assignee).slice(0,80);
  }
  result.events.push({id:operationId,action,by:clean(userId),at:at||new Date().toISOString(),
-  quantity:action==="SEPARAR"?result.separado:null,reason:action==="EXCECAO"?result.exceptionReason:null});
+  quantity:action==="SEPARAR"?result.separado:null,scan:clean(scan).toUpperCase(),reason:action==="EXCECAO"?result.exceptionReason:null});
  return result;
 }
 export function ambientacaoMetrics(rows){
