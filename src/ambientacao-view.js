@@ -226,23 +226,55 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   root.querySelector('[data-act="clear"]').disabled=!!saved&&saved.status!=="CONCLUIDA";
   root.querySelector('[data-act="clear"]').textContent=saved?.status==="CONCLUIDA"?"Iniciar novo ciclo":"Limpar rascunho";
   root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
-  if(!rows.length)return;
+  if(!rows.length){q("detail").hidden=true;return;}
   const m=ambientacaoMetrics(rows);
-  q("metrics").innerHTML=[["Itens previstos",m.total],["Pendentes",m.pending],["Exceções",m.exceptions],
-   ["Aprovados",m.approved],["Progresso",m.percent+"%"]].map(([name,val])=>'<div><strong>'+esc(val)+'</strong><small>'+esc(name)+'</small></div>').join("");
+  q("metrics").innerHTML=[
+    ["Posições",m.total],["Aguardando",m.pending],["Atenção",m.exceptions],
+    ["Concluídas",m.finished],["Progresso",m.percent+"%"]
+  ].map(([name,val])=>'<div><strong>'+esc(val)+'</strong><small>'+esc(name)+'</small></div>').join("");
+  const guideNames=[...new Set(rows.map(r=>r.guia))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const guideSelect=q("guideFilter"),currentGuide=guideFilter;
+  guideSelect.replaceChildren();
+  const any=document.createElement("option");any.value="";any.textContent="Todos os guias";guideSelect.appendChild(any);
+  for(const name of guideNames){const option=document.createElement("option");option.value=name;option.textContent=name;guideSelect.appendChild(option);}
+  if(guideNames.includes(currentGuide))guideSelect.value=currentGuide;
+  else {guideFilter="";guideSelect.value="";}
   q("filters").querySelectorAll("button").forEach(b=>b.classList.toggle("is-active",b.dataset.filter===filter));
-  const visible=rows.filter(r=>filter==="todos"||(filter==="pendentes"&&r.status==="PENDENTE")
-   ||(filter==="excecoes"&&(r.status==="EXCECAO"||!!r.excecao))
-   ||(filter==="concluidos"&&["CONFERIDO","APROVADO"].includes(r.status)));
-  q("rows").innerHTML=visible.map(r=>{
-   const i=rows.indexOf(r);
-   return '<tr class="'+(r.id===selectedId?"ambientacao-selected":"")+'"><td><button type="button" data-act="select" data-row="'+i+'">'+esc(r.sku)+'</button><small>'+esc(r.descricao||"A conferir")+'</small></td>'
-    +'<td>'+esc(r.guia)+'<small>'+esc(r.prateleira)+' / '+esc(r.posicao)+(r.pagina?" · página "+fmt(r.pagina):"")+'</small></td>'
-    +'<td>'+fmt(r.capacidade)+'</td><td><input type="number" min="0" step="1" aria-label="Exposto '+esc(r.sku)+'" data-act="exposto" data-row="'+i+'" value="'+(r.exposto??"")+'"></td>'
-    +'<td>'+fmt(r.faltante)+'</td><td>'+fmt(r.captacao)+'</td><td>'+fmt(r.loja)+'</td><td>'+fmt(r.retirada)+'</td>'
-    +'<td>'+esc(labels[r.status]||r.status)+(r.excecao?'<small>'+esc(r.excecao)+'</small>':"")+'</td></tr>';
-  }).join("");
-  drawDetail();paintSaved();
+  const normalized=searchText.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const visible=rows.filter(r=>{
+   if(guideFilter&&r.guia!==guideFilter)return false;
+   if(filter==="pendentes"&&r.status!=="PENDENTE")return false;
+   if(filter==="excecoes"&&!((r.status==="EXCECAO")||(r.excecao&&!["EXPOSICAO_NAO_CONFERIDA","SALDO_NAO_CONFERIDO"].includes(r.excecao))))return false;
+   if(filter==="concluidos"&&!["CONFERIDO","APROVADO"].includes(r.status))return false;
+   if(!normalized)return true;
+   return [r.sku,r.descricao,r.guia,r.modulo,r.prateleira,r.posicao].join(" ").normalize("NFD")
+     .replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(normalized);
+  });
+  q("listHint").textContent=visible.length?visible.length+" posições encontradas · agrupadas por guia e prateleira":"Nenhuma posição encontrada. Ajuste a busca ou os filtros.";
+  let previousGroup="";
+  const fragments=[];
+  for(const r of visible.slice(0,visibleLimit)){
+   const i=rows.indexOf(r),group=r.guia+"|"+r.prateleira;
+   if(group!==previousGroup){
+    previousGroup=group;
+    fragments.push('<div class="ambientacao-group"><strong>'+esc(r.guia)+'</strong><span>'+esc(r.prateleira)+'</span></div>');
+   }
+   const attention=r.status==="EXCECAO"||(r.excecao&&!["EXPOSICAO_NAO_CONFERIDA","SALDO_NAO_CONFERIDO"].includes(r.excecao));
+   const flag=attention?"Atenção":r.status==="PENDENTE"&&r.exposto==null?"Conferir exposição":labels[r.status]||r.status;
+   const category=attention?"warning":r.status==="APROVADO"?"done":"neutral";
+   fragments.push('<button type="button" data-act="select" data-row="'+i+'" class="ambientacao-item '+(r.id===selectedId&&detailOpen?"is-selected":"")+'">'
+    +'<span class="ambientacao-item-main"><strong class="ambientacao-sku">'+esc(r.sku)+'</strong><span class="ambientacao-description">'+esc(r.descricao||"Descrição a conferir")+'</span>'
+    +'<small>'+esc(r.modulo)+' · '+esc(r.prateleira)+' · '+esc(r.posicao)+'</small></span>'
+    +'<span class="ambientacao-item-side"><span class="ambientacao-pill '+category+'">'+esc(flag)+'</span>'
+    +'<small>Falta: <strong>'+fmt(r.faltante)+'</strong> · Separar: <strong>'+fmt(r.retirada)+'</strong></small></span>'
+    +'<span class="ambientacao-item-arrow" aria-hidden="true">›</span></button>');
+  }
+  q("rows").innerHTML=fragments.join("");
+  q("showMore").hidden=visible.length<=visibleLimit;
+  q("showMore").textContent="Mostrar mais "+Math.min(80,visible.length-visibleLimit)+" de "+(visible.length-visibleLimit)+" posições";
+  q("detail").hidden=!detailOpen;
+  if(detailOpen)drawDetail();
+  paintSaved();
  }
  async function importFiles(kind,fileList){
   if(saved)throw new Error("O ciclo já está ativo. Conclua-o antes de importar um novo conjunto de guias.");
