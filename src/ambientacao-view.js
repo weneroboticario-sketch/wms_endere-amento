@@ -1,5 +1,6 @@
 import {normalizeGuide,parseGuideFile,createAmbientacaoPlan,aggregateStockPositions} from "./ambientacao-domain.js";
 import {escapeHtml} from "./utils.js";
+import {extractPdfPlanograms} from "./ambientacao-pdf.js";
 import "./ambientacao.css";
 
 // Planning-only workflow: never upsert stock, create replenishment, or mark physical work completed.
@@ -30,12 +31,12 @@ async function loadStock(client,warehouse,items){
   }
   return aggregated;
 }
-function rowHtml(x){
+function rowHtml(x,index,isCurrentRow){
  const label={NOVO:"Novo",INCLUIR:"Incluir",MOVER:"Mudar posição",MANTER:"Manter",CAPACIDADE:"Alterar capacidade",RETIRAR:"Retirar"}[x.mudanca]||x.mudanca;
  const status=x.excecao==="EXPOSICAO_NAO_CONFERIDA"?"Conferir exposição":x.excecao==="SALDO_INSUFICIENTE"?"Estoque insuficiente":x.excecao?"Saldo a conferir":"Conferir fisicamente";
  return '<tr><td><strong>'+esc(x.sku)+'</strong><small>'+esc(x.descricao||"Sem descrição")+'</small></td>'
  +'<td>'+esc(x.modulo)+' / '+esc(x.prateleira)+' / '+esc(x.posicao)+'</td>'
- +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+(x.capacidadeOrigem==='DIMENSOES'?' <small>Frentes × Empilhar × Fundo; conferir</small>':'')+'</td><td>'+format(x.exposto)+'</td>'
+ +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+(x.capacidadeOrigem==='DIMENSOES'?' <small>Frentes × Empilhar × Fundo; conferir</small>':'')+'</td><td>'+(isCurrentRow?'<input type="number" min="0" step="1" style="width:80px" data-ambientacao-exposto="'+index+'" aria-label="Quantidade exposta SKU '+esc(x.sku)+'" value="'+(x.exposto==null?'':esc(x.exposto))+'" placeholder="Conferir">':format(x.exposto))+'</td>'
  +'<td>'+format(x.faltante)+'</td><td>'+format(x.captacao)+'</td><td>'+format(x.loja)+'</td>'
  +'<td>'+format(x.retirada)+'</td><td>'+esc(status)+'</td></tr>';
 }
@@ -44,6 +45,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  root.dataset.ambientacaoMounted="true";
  let owner=getUser()?.id;
  let current=null,previous=null,balances={},warehouseLoaded=null;
+ const pdfOptions={current:[],previous:[]};
  root.innerHTML=`
  <div class="page-title"><div><p class="eyebrow">Operação CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>
  <div class="ambientacao-root">
@@ -51,11 +53,13 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   <h3>1. Importar e conferir guias</h3>
   <p>Planejamento em modo de conferência. Nenhum saldo, tarefa ou transferência é alterado.</p>
   <div class="ambientacao-controls">
-   <label>Guia anterior (opcional)<input type="file" data-ambientacao="previous" accept=".json,.csv"></label>
+   <label>Guia anterior (opcional)<input type="file" data-ambientacao="previous" accept=".pdf,application/pdf,.json,.csv"></label>
    <label>Guia novo<input type="file" data-ambientacao="current" accept=".json,.csv"></label>
+   <label data-ambientacao="previousScenarioWrap" hidden>Cenário do guia anterior<select data-ambientacao="previousScenario"></select></label>
+   <label data-ambientacao="currentScenarioWrap" hidden>Cenário do guia novo<select data-ambientacao="currentScenario"></select></label>
    <button type="button" class="primary-button" data-ambientacao="stock" disabled>Consultar saldos atuais</button>
   </div>
-  <p class="ambientacao-note">CSV: nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;capacidade;exposto. Como alternativa à capacidade, informe frentes;empilhar;fundo (estimativa a conferir). JSON: objeto com nome, versao, cenario e itens. PDFs/ZIPs ilustrados ainda exigem extração e validação; não são interpretados automaticamente nesta fase.</p>
+  <p class="ambientacao-note">**PDF é o formato principal:** selecione diretamente seu guia de ambientação. Para documentos com dois planogramas, escolha o cenário correto da loja. O leitor identifica códigos, prateleiras e Frentes × Empilhar × Fundo onde houver texto selecionável. Confira o resultado antes de usar; imagens escaneadas e linhas ambíguas não são inventadas. CSV/JSON também continuam disponíveis.</p>
   <div class="inline-status" data-ambientacao="status" aria-live="polite">Importe o guia novo para visualizar a comparação.</div>
  </section>
  <section class="panel ambientacao-panel" data-ambientacao="results" hidden>
@@ -64,7 +68,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   <div class="table-wrap ambientacao-table-wrap">
    <table class="ambientacao-table"><thead><tr><th>Produto</th><th>Local</th><th>Diferença</th><th>Capac.</th><th>Exposto</th><th>Necessidade</th><th>CAPTAÇÃO</th><th>LOJA</th><th>Separar</th><th>Observação</th></tr></thead><tbody data-ambientacao="rows"></tbody></table>
   </div>
-  <p class="ambientacao-note">A quantidade exposta é informada no guia e precisa ser confirmada fisicamente. Não confundir saldo LOJA com unidades já expostas. Combos exigem composição validada. Nenhuma substituição automática é realizada.</p>
+  <p class="ambientacao-note">Informe a quantidade física exposta na coluna Exposto para calcular o que falta. O PDF normalmente não informa essa quantidade. Não confundir saldo LOJA com unidades já expostas. Combos e linhas não reconhecidas precisam de revisão. Nenhuma movimentação ou substituição automática é realizada.</p>
  </section></div>`;
  const q=name=>root.querySelector('[data-ambientacao="'+name+'"]');
  const status=(message,error=false)=>{q("status").textContent=message;q("status").classList.toggle("is-error",error);};
@@ -75,16 +79,52 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const changed=plan.filter(x=>x.mudanca!=="MANTER").length;
   const exception=plan.filter(x=>x.excecao).length;
   q("summary").textContent=current.nome+" · versão "+current.versao+" · cenário "+current.cenario+" · "+plan.length+" posições · "+changed+" mudanças · "+exception+" pendências de saldo";
-  q("rows").innerHTML=plan.map(rowHtml).join("");
+  q("rows").innerHTML=plan.map((row,i)=>rowHtml(row,i,i<current.itens.length)).join("");
+ }
+ function adoptGuide(kind,guide,message){
+   if(kind==="current")current=normalizeGuide(guide);else previous=normalizeGuide(guide);
+   balances={};warehouseLoaded=null;render();status(message);
+ }
+ function useSelectedPdfOption(kind){
+   const selected=q(kind+"Scenario").value;
+   const option=pdfOptions[kind].find(o=>o.cenario===selected);
+   if(!option||!option.guide)throw new Error("Cenário sem produtos confiáveis. Confira as tabelas do PDF.");
+   adoptGuide(kind,option.guide,"PDF "+(kind==="current"?"novo":"anterior")+" importado. Cenário: "+selected+". "+option.guide.itens.length+" produtos identificados. "+option.warnings.length+" alertas: "+option.warnings.slice(0,5).join(" ")+" Confira o resultado antes de abastecer.");
  }
  async function loadFile(kind,input){
   const file=input.files?.[0];if(!file)return;
-  if(file.size>2000000)throw new Error("Arquivo acima do limite de 2 MB por guia.");
+  if(file.name.toLowerCase().endsWith(".pdf")){
+   status("Lendo diretamente o PDF "+file.name+" no seu dispositivo...");
+   const options=await extractPdfPlanograms(file);
+   pdfOptions[kind]=options;
+   const selector=q(kind+"Scenario");selector.replaceChildren();
+   for(const option of options){
+    const entry=document.createElement("option");entry.value=option.cenario;
+    entry.textContent=option.cenario.replaceAll("_"," ")+" ("+(option.guide?.itens.length||0)+" produtos)";
+    selector.appendChild(entry);
+   }
+   q(kind+"ScenarioWrap").hidden=options.length<2;
+   selector.value=(options.find(x=>x.guide)?.cenario||options[0]?.cenario||"");
+   useSelectedPdfOption(kind);
+   return;
+  }
+  if(file.size>2000000)throw new Error("Arquivo CSV/JSON acima do limite de 2 MB.");
+  pdfOptions[kind]=[];q(kind+"ScenarioWrap").hidden=true;
   const guide=parseGuideFile(await file.text(),file.name);
-  if(kind==="current")current=normalizeGuide(guide);else previous=normalizeGuide(guide);
-  balances={};warehouseLoaded=null;render();
-  status("Guia "+(kind==="current"?"novo":"anterior")+" importado e validado. Confira SKU, capacidade, posição e cenário antes de executar.");
+  adoptGuide(kind,guide,"Guia estruturado importado. Confira SKU, capacidade, posição e cenário antes de executar.");
  }
+ for(const type of ["current","previous"])q(type+"Scenario").addEventListener("change",()=>{
+  try{useSelectedPdfOption(type);}catch(e){status(e.message,true);}
+ });
+ q("rows").addEventListener("change",event=>{
+  const field=event.target.closest("[data-ambientacao-exposto]");
+  if(!field||!current||!isCurrent())return;
+  const i=Number(field.dataset.ambientacaoExposto),raw=field.value.trim();
+  if(!Number.isSafeInteger(i)||i<0||i>=current.itens.length)return;
+  if(raw!==""&&(!/^\\d+$/.test(raw)||!Number.isSafeInteger(Number(raw)))){status("Informe um número inteiro não negativo para a quantidade exposta.",true);return;}
+  current.itens[i]={...current.itens[i],exposto:raw===""?null:Number(raw)};
+  render();status("Quantidade exposta atualizada somente neste planejamento. Nenhum saldo sistêmico foi alterado.");
+ });
  for(const type of ["current","previous"])q(type).addEventListener("change",async event=>{
   try{await loadFile(type,event.target);}catch(e){if(type==="current")current=null;else previous=null;balances={};warehouseLoaded=null;render();status("Falha ao importar: "+e.message,true);}
  });
