@@ -79,7 +79,8 @@ export function parsePdfLayout(pages,filename="guia.pdf") {
  const version=filename.match(/C\d{1,3}[-/]\d{2,4}/i)?.[0].replace("-","/")||"CICLO_NAO_IDENTIFICADO";
  const outputs=[];
  for(const section of divideScenarios(pages)){
-  const accepted=[],warnings=[],seen=new Set();let shelf=null,unrecognized=0;
+  const accepted=[],warnings=[],seenCoordinates=new Map(),slotCounts=new Map();
+  let shelf=null,unrecognized=0,collapsedCopies=0;
   for(const page of section.pages){
    const tokens=page.items||[],width=page.width||600;
    const lines=buildPdfLines(tokens),headers=[];
@@ -107,15 +108,24 @@ export function parsePdfLayout(pages,filename="guia.pdf") {
     const description=tokens.filter(t=>t.x>token.x+24&&t.x<width*.75&&t.y>=low&&t.y<=high)
       .sort((a,b)=>b.y-a.y||a.x-b.x).map(t=>t.text).join(" ");
     const sku=token.text.toUpperCase();
-    const id=[shelf.modulo,shelf.prateleira,shelf.posicao,sku].join("|");
-    if(seen.has(id)){warnings.push("Página "+(page.number||token.page)+", SKU "+sku+": repetido na mesma posição; revisar.");continue;}
-    seen.add(id);
+    // Same SKU may legitimately occupy several physical rows/faces in a shelf.
+    // Only identical text tokens at nearly the same PDF coordinates are extraction artifacts.
+    const pageNumber=page.number||token.page;
+    const pixelKey=pageNumber+"|"+sku;
+    const coords=seenCoordinates.get(pixelKey)||[];
+    if(coords.some(p=>near(p.x,token.x,2.5)&&near(p.y,token.y,2.5))){
+      collapsedCopies++;continue;
+    }
+    coords.push({x:token.x,y:token.y});seenCoordinates.set(pixelKey,coords);
+    const shelfKey=shelf.modulo+"|"+shelf.prateleira+"|"+shelf.posicao;
+    const slot=(slotCounts.get(shelfKey)||0)+1;slotCounts.set(shelfKey,slot);
     accepted.push({sku,descricao:clean(description).slice(0,180),modulo:shelf.modulo,prateleira:shelf.prateleira,
-      posicao:shelf.posicao,frentes:dimensions[0],empilhar:dimensions[1],fundo:dimensions[2],
+      posicao:shelf.posicao+" · item "+slot,frentes:dimensions[0],empilhar:dimensions[1],fundo:dimensions[2],
       exposto:null,pagina:page.number||token.page,requerComposicao:/\b(COMB|COMBO|KIT)\b/i.test(description)});
    }
    for(const t of tokens){
-    if(/^[A-Z][A-Z0-9]{6,22}$/.test(t.text)&&!/^(PRATELEIRA|PLANOGRAMA|PRODUTO)$/.test(t.text)&&!SKU.test(t.text)){
+    // Ordinary headings/commands (VERTIQUE, INCLUIR) are not special SKU codes.
+    if(/^(?=.*\d)[A-Z][A-Z0-9]{6,22}$/.test(t.text)&&!SKU.test(t.text)){
       if(dimensionTokens(tokens,t.x,t.y,width))
        warnings.push("Página "+(page.number||t.page)+": código especial "+t.text+" precisa de validação manual.");
     }
@@ -123,7 +133,7 @@ export function parsePdfLayout(pages,filename="guia.pdf") {
   }
   if(!accepted.length)warnings.push("Nenhuma linha de tabela reconhecida. Confira se o PDF tem texto selecionável, dimensões e cabeçalhos de prateleira.");
   outputs.push({cenario:section.cenario,guide:accepted.length?normalizeGuide({nome:category,versao:version,cenario:section.cenario,itens:accepted}):null,
-    warnings,pages:section.pages.length,unrecognized});
+    warnings,pages:section.pages.length,unrecognized,collapsedCopies});
  }
  return outputs;
 }
