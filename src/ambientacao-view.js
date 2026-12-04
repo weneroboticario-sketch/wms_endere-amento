@@ -93,7 +93,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    rows=Array.isArray(plan.rows)?plan.rows:[];
    saved={id:plan.id,revision:plan.revision,status:plan.status,title:plan.title,sources:plan.sources||[],cycle_code:plan.cycle_code};
    q("planTitle").value=plan.title;
-   selectedId=rows[0]?.id||null;
+   selectedId=null;detailOpen=false;q("setup").open=false;
    render();
    notify("Ciclo "+plan.title+" retomado automaticamente. "+rows.length+" posições disponíveis; PDFs não precisam ser anexados novamente.");
  }
@@ -158,7 +158,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
     return {...r,status:old.status,separado:old.separado,organizado:old.organizado,conferido:old.conferido,
      approvedBy:old.approvedBy,responsabilidade:old.responsabilidade,events:old.events,exceptionReason:old.exceptionReason,evidence:old.evidence};
    });
-   if(!rows.some(r=>r.id===selectedId))selectedId=rows[0]?.id||null;
+   if(!rows.some(r=>r.id===selectedId)){selectedId=null;detailOpen=false;}
    render();
   }catch(e){rows=[];selectedId=null;render();notify("Revise as categorias e cenários: "+e.message,true);}
  }
@@ -189,27 +189,26 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const options=[["SEPARAR","Bipar / Separar"],["ORGANIZAR","Organizar na LOJA"],["CONFERIR","Confirmar conferência"],
    ["VERIFICAR","Confirmar sem necessidade"],["REMOVER","Retirar da exposição"],["APROVAR","Aprovar"],
    ["RESOLVER","Reabrir exceção"]].filter(([act])=>saved?.status!=="CONCLUIDA"&&actionAllowed(r,act,role));
-  let html='<h4>'+esc(r.sku)+' — '+esc(r.descricao||"Descrição a conferir")+'</h4>';
+  let html='<div class="ambientacao-detail-head"><div><small>EXECUÇÃO DA POSIÇÃO</small><h4>'+esc(r.sku)+' — '+esc(r.descricao||"Descrição a conferir")+'</h4></div><button type="button" data-act="closeDetail" aria-label="Fechar detalhes">Fechar ×</button></div>';
   html+='<p>'+esc(r.guia)+' · '+esc(r.prateleira)+' · Guia pág. '+fmt(r.pagina)+'</p>';
-  html+='<p>Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+' = '+fmt(r.capacidade)+'</p>';
+  html+='<p class="ambientacao-quantity-summary">Capacidade: <strong>'+fmt(r.capacidade)+'</strong> · Falta: <strong>'+fmt(r.faltante)+'</strong> · CAPTAÇÃO: <strong>'+fmt(r.captacao)+'</strong></p>';
   html+='<p>Separar: <strong>'+fmt(r.retirada)+'</strong> · Separado: '+fmt(r.separado)+' · Conferido: '+fmt(r.conferido)+'</p>';
   if(r.excecao||r.exceptionReason)html+='<p class="ambientacao-warning">'+esc([r.excecao,r.exceptionReason].filter(Boolean).join(" • "))+'</p>';
   const also=rows.filter(x=>x.sku===r.sku&&x.guia===r.guia);
   if(also.length>1)html+='<p class="ambientacao-note">O mesmo SKU aparece em '+also.length+' posições no guia. Elas são mantidas separadas para execução, mas compartilham o saldo do produto.</p>';
   const candidates=suggestAmbientacaoAlternatives(r,rows);
   if(r.excecao||also.length>1){
-   html+='<details class="ambientacao-alternatives" open><summary>Alternativas para conferência ('+candidates.length+')</summary>';
+   html+='<details class="ambientacao-alternatives"><summary>Alternativas para conferência ('+candidates.length+')</summary>';
    if(!candidates.length)html+='<p>Nenhuma opção confirmada dentro dos guias carregados. Consulte o catálogo e a liderança; não substitua automaticamente.</p>';
    for(const c of candidates)html+='<div class="ambientacao-alternative"><strong>'+esc(c.sku)+' — '+esc(c.descricao||"Descrição indisponível")+'</strong><small>'
      +esc(c.prateleira)+' / '+esc(c.posicao)+' · CAPTAÇÃO '+fmt(c.disponivel)+'</small><small>'
      +(c.tipo==="MESMO_SKU_OUTRA_POSICAO"?"Mesmo SKU em outra posição; não é outro produto.":"Descrição semelhante — NÃO é equivalência validada; exige autorização.")+'</small></div>';
    html+='</details>';
   }
-  html+='<label>Responsável<input data-detail="assignee" value="'+esc(r.responsabilidade)+'" placeholder="Colaborador"></label>';
-  html+='<label>Bipar SKU<input data-detail="scan" autocomplete="off" placeholder="'+esc(r.sku)+'"></label>';
-  html+='<label>Quantidade física<input data-detail="qty" type="number" min="0" step="1" value="'+(r.retirada??"")+'"></label>';
-  html+='<label>Prateleira de destino<input data-detail="position" value="'+esc(r.prateleira)+'"></label>';
-  html+='<label>Motivo da exceção<input data-detail="reason" placeholder="Ruptura, divergência, combo..."></label>';
+  html+='<label>Quantidade já exposta na prateleira<input data-act="exposto" data-row="'+rows.indexOf(r)+'" type="number" min="0" step="1" '+(r.status!=="PENDENTE"?'disabled':'')+' value="'+(r.exposto??"")+'" placeholder="Conferir"></label>';
+  html+='<label class="ambientacao-scan">Bipar SKU para executar<input data-detail="scan" autocomplete="off" inputmode="numeric" placeholder="'+esc(r.sku)+'"></label>';
+  html+='<label>Quantidade a separar<input data-detail="qty" type="number" min="0" step="1" value="'+(r.retirada??"")+'"></label>';
+  html+='<details class="ambientacao-extra"><summary>Responsável, posição e motivo de exceção</summary><div class="ambientacao-extra-fields"><label>Responsável<input data-detail="assignee" value="'+esc(r.responsabilidade)+'" placeholder="Colaborador"></label><label>Prateleira de destino<input data-detail="position" value="'+esc(r.prateleira)+'"></label><label>Motivo da exceção<input data-detail="reason" placeholder="Ruptura, divergência, combo..."></label><p>Guia pág. '+fmt(r.pagina)+' · Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+'</p></div></details>';
   html+='<div class="ambientacao-actions">'+options.map(([act,name])=>'<button type="button" data-act="workflow" data-action="'+act+'">'+esc(name)+'</button>').join("");
   if(actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
   if(r.status!=="APROVADO"&&saved?.status!=="CONCLUIDA")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
