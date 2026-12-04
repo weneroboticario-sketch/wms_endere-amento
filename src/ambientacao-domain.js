@@ -9,7 +9,7 @@ const normString=(v,label,max=100)=>{const s=clean(v);if(!s||s.length>max)throw 
 function rowFrom(raw,i) {
   if(!raw||typeof raw!=="object")throw new Error("Linha "+(i+1)+" inválida.");
   const s=normString(raw.sku??raw.codigo,"SKU da linha "+(i+1),32);
-  if(!/^\d{4,14}$/.test(s))throw new Error("SKU inválido na linha "+(i+1)+". Preserve zeros iniciais no arquivo.");
+  if(!/^\d{4,14}(?:[A-Z]{1,5})?$/i.test(s))throw new Error("SKU inválido na linha "+(i+1)+". Preserve zeros iniciais no arquivo.");
   const dimensionLabels=["frentes","empilhar","fundo"];
   const provided=dimensionLabels.filter(k=>clean(raw[k])!=="");
   if(provided.length&&provided.length!==3)throw new Error("Informe Frentes, Empilhar e Fundo juntos na linha "+(i+1)+".");
@@ -25,6 +25,8 @@ function rowFrom(raw,i) {
     prateleira:normString(raw.prateleira,"Prateleira da linha "+(i+1),70),
     posicao:normString(raw.posicao??raw.nivel,"Posição da linha "+(i+1),70),
     capacidade:capacity,capacidadeOrigem:estimated!=null||raw.capacidadeOrigem==="DIMENSOES"?"DIMENSOES":"INFORMADA",
+    frentes:provided.length?int(raw.frentes,"Frentes"):null,empilhar:provided.length?int(raw.empilhar,"Empilhar"):null,fundo:provided.length?int(raw.fundo,"Fundo"):null,
+    pagina:clean(raw.pagina)===""?null:int(raw.pagina,"Página do guia"),
     exposto:clean(raw.exposto??raw.quantidade_atual)===""?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
     tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
   };

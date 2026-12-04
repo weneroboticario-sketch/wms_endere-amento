@@ -57,6 +57,13 @@ export function installHtmlSecurity() {
         const permitted = url.pathname === "/magazine-ocr-bootstrap.js" || url.pathname === "/node_modules/pdfjs-dist/build/pdf.worker.min.mjs" || /^\/assets\/pdf\.worker\.min-[A-Za-z0-9_-]+\.mjs$/.test(url.pathname);
         const photoWorker = /^\/assets\/sku-photo-barcode\.worker-[A-Za-z0-9_-]+\.(?:js|mjs)$/.test(url.pathname) && !url.search;
         const photoDevWorker = url.pathname === "/src/sku-photo-barcode.worker.js" && url.searchParams.get("worker_file") === "" && url.searchParams.get("type") === "module" && Array.from(url.searchParams.keys()).every(key => ["worker_file", "type"].includes(key));
+        // PDF.js runs only after the user chooses a PDF. Pin both module and worker URLs.
+        const pdfLibrary="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+        const pdfWorker="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+        if ((url.href===pdfLibrary||url.href===pdfWorker) && !url.hash && !url.search) return url.href;
+        // PDF.js wraps cross-origin module workers in a same-origin Blob URL.
+        // Existing CSP already allows blob workers but not blob-based page scripts.
+        if (url.protocol==="blob:" && url.origin===window.location.origin && url.href.startsWith("blob:"+window.location.origin+"/")) return url.href;
         if (url.origin === window.location.origin && !url.hash && ((permitted && !url.search) || photoWorker || photoDevWorker)) return url.href;
         throw new TypeError("URLs de script dinamicas nao sao permitidas.");
       }
