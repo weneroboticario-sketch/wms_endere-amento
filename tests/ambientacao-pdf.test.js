@@ -57,3 +57,13 @@ test("UI offers PDF input on both slots and does not write stock",async()=>{
  assert.match(view,/extractPdfPlanograms/);
  assert.doesNotMatch(view,/\.insert\(|\.upsert\(|\.update\(|\.delete\(|\.rpc\(/);
 });
+
+test("PDF.js worker is compatible with the WMS Content Security Policy and Trusted Types",async()=>{
+ const [security,vercel,pdf]=await Promise.all(["../src/utils.js","../vercel.json","../src/ambientacao-pdf.js"].map(p=>readFile(new URL(p,import.meta.url),"utf8")));
+ const csp=JSON.parse(vercel).headers.find(x=>x.source==="/(.*)").headers.find(x=>x.key==="Content-Security-Policy").value;
+ assert.match(csp,/script-src[^;]+https:\/\/cdn\.jsdelivr\.net/);
+ assert.match(csp,/worker-src[^;]+blob:/);
+ assert.match(pdf,/https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
+ assert.match(security,/url\.protocol==="blob:"/);
+ assert.match(security,/pdfjs-dist@4\.10\.38\/build\/pdf\.worker\.min\.mjs/);
+});
