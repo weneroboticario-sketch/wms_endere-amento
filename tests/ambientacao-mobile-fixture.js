@@ -3,7 +3,6 @@ const demoUser={id:"fixture-admin",role:"ADMINISTRADOR"};
 const params=new window.URLSearchParams(window.location.search);
 const restore=params.has("resume");
 const buttonMode=params.has("buttons");
-const moreMode=params.has("many");
 let mockPlan=null;
 let stockQueries=0,updates=0,creates=0;
 
@@ -21,13 +20,16 @@ const plan={
 const demoClient=buttonMode?{
  from(table){
   if(table==="wms_stock_positions"){
+   let source="";
    return {
-    select(){return this;},eq(){return this;},in(){return this;},
-    limit(){stockQueries++;return Promise.resolve({data:[
+    select(){return this;},eq(k,v){if(k==="source_type")source=v;return this;},in(){return this;},
+    limit(){
+     stockQueries++;
+     return Promise.resolve({data:source==="CAPTACAO"?[
       {codigo_material:"05009",source_type:"CAPTACAO",total_disponivel:10,total_fisico:10},
-      {codigo_material:"97365",source_type:"CAPTACAO",total_disponivel:10,total_fisico:10},
-      {codigo_material:"05009",source_type:"LOJA",total_disponivel:2,total_fisico:2}
-    ],error:null});}
+      {codigo_material:"97365",source_type:"CAPTACAO",total_disponivel:10,total_fisico:10}
+     ]:[{codigo_material:"05009",source_type:"LOJA",total_disponivel:2,total_fisico:2}],error:null});
+    }
    };
   }
   if(table!=="wms_ambientacao_plans")throw new Error("Unexpected table "+table);
