@@ -248,7 +248,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const b=e.target.closest('[data-act="select"]');if(!b)return;
   selectedId=rows[Number(b.dataset.row)]?.id;render();
  });
- q("rows").addEventListener("change",e=>{
+ q("rows").addEventListener("change",async e=>{
   const input=e.target.closest('[data-act="exposto"]');if(!input||!isCurrent())return;
   const r=rows[Number(input.dataset.row)];if(!r)return;
   if(r.status!=="PENDENTE"){notify("Etapa já iniciada; não altere a contagem sem reabrir.",true);render();return;}
@@ -256,13 +256,21 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   if(value&&!/^\d+$/.test(value)){notify("Digite quantidade inteira não negativa.",true);render();return;}
   const n=value===""?null:Number(value);
   if(n!==null&&!Number.isSafeInteger(n)){notify("Quantidade inválida.",true);render();return;}
+  const prior=rows;
+  let changed=false;
   for(const doc of documents.current){
    const guide=doc.options[doc.selected]?.guide;
    if(guide?.nome!==r.guia||guide?.cenario!==r.cenario)continue;
    const item=guide.itens.find(x=>x.sku===r.sku&&x.modulo===r.modulo&&x.prateleira===r.prateleira&&x.posicao===r.posicao);
-   if(item){item.exposto=n;break;}
+   if(item){item.exposto=n;changed=true;break;}
   }
-  buildPlan();notify("Exposição física registrada somente no plano. Nenhum saldo alterado.");
+  if(!changed&&saved){rows=rows.map(x=>x.id===r.id?{...x,exposto:n}:x);}
+  buildPlan();
+  try{
+   if(saved)await persist(rows);
+   notify("Exposição física "+(saved?"salva no plano compartilhado":"registrada no rascunho local")+". Nenhum saldo alterado.");
+  }catch(err){rows=prior;render();notify("Contagem não salva: "+err.message,true);}
+
  });
  q("detail").addEventListener("click",async e=>{
   const b=e.target.closest('[data-act="workflow"]');if(!b||!isCurrent())return;
@@ -281,6 +289,32 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  });
  root.addEventListener("click",async e=>{
   const b=e.target.closest("button[data-act]");if(!b)return;
+  if(["create","save","finish","load","refreshPlans"].includes(b.dataset.act)){
+   if(!isCurrent())return;
+   b.disabled=true;
+   try{
+    if(b.dataset.act==="refreshPlans"){await refreshSaved();notify("Planos atualizados.");}
+    else if(b.dataset.act==="load"){
+     const id=q("savedPlans").value;if(!id)throw new Error("Selecione um plano salvo.");
+     const plan=await getAmbientacaoPlan(client,getWarehouse(),id);
+     requestId++;documents={current:[],previous:[]};balance={};warnings=[];
+     rows=Array.isArray(plan.rows)?plan.rows:[];saved={id:plan.id,revision:plan.revision,status:plan.status};
+     q("planTitle").value=plan.title;selectedId=rows[0]?.id||null;render();
+     notify("Plano "+plan.title+" carregado (revisão "+plan.revision+"). Consulte os saldos para atualizar os dados de disponibilidade.");
+    }else if(b.dataset.act==="create"){
+     if(saved)throw new Error("Já existe plano compartilhado ativo; use Salvar alterações.");
+     await persist();await refreshSaved();notify("Plano compartilhado criado. A equipe pode carregá-lo no mesmo VD.");
+    }else if(b.dataset.act==="save"){
+     if(!rows.length)throw new Error("Importe ao menos um guia.");
+     await persist();await refreshSaved();notify("Progresso salvo com revisão "+saved.revision+".");
+    }else if(b.dataset.act==="finish"){
+     if(!saved)throw new Error("Crie o plano compartilhado primeiro.");
+     await persist(rows,true);await refreshSaved();notify("Ambientação concluída e arquivada para consulta.");
+    }
+   }catch(err){notify("Não foi possível concluir: "+err.message,true);}
+   finally{b.disabled=false;}
+   return;
+  }
   if(b.dataset.act==="stock"){
    if(!isCurrent()||!staffRoles.includes(getUser()?.role)){notify("Acesso não autorizado.",true);return;}
    const actor=getUser().id,vd=getWarehouse(),request=requestId;b.disabled=true;
