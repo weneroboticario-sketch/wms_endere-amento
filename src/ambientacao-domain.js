@@ -25,6 +25,8 @@ function rowFrom(raw,i) {
     prateleira:normString(raw.prateleira,"Prateleira da linha "+(i+1),70),
     posicao:normString(raw.posicao??raw.nivel,"Posição da linha "+(i+1),70),
     capacidade:capacity,capacidadeOrigem:estimated!=null||raw.capacidadeOrigem==="DIMENSOES"?"DIMENSOES":"INFORMADA",
+    frentes:provided.length?int(raw.frentes,"Frentes"):null,empilhar:provided.length?int(raw.empilhar,"Empilhar"):null,fundo:provided.length?int(raw.fundo,"Fundo"):null,
+    pagina:clean(raw.pagina)===""?null:int(raw.pagina,"Página do guia"),
     exposto:clean(raw.exposto??raw.quantidade_atual)===""?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
     tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
   };
