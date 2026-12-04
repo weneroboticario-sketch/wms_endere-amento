@@ -123,7 +123,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
      const faltante=r.mudanca==="RETIRAR"?0:r.exposto==null?null:Math.max(0,r.capacidade-r.exposto);
      const captacao=b.captacao??null,loja=b.loja??null;
      const retirada=r.mudanca==="RETIRAR"?0:captacao==null||faltante==null?null:Math.min(faltante,captacao);
-     const excecao=r.mudanca==="RETIRAR"?null:r.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
+     const excecao=r.mudanca==="RETIRAR"?null:r.requerComposicao?"COMBO_SEM_COMPOSICAO":r.exposto!=null&&r.exposto>r.capacidade?"EXCESSO_CONFIRMADO":r.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
      return {...r,faltante,captacao,loja,retirada,excecao};
     });
     render();return;
