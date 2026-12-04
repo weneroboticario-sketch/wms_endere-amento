@@ -43,7 +43,7 @@ test("empty physical quantity stays unverified rather than becoming zero",()=>{
  assert.equal(result[0].faltante,null);
  assert.equal(result[0].retirada,null);
  assert.equal(result[0].excecao,"EXPOSICAO_NAO_CONFERIDA");
- assert.throws(()=>normalizeGuide(guide([{...item("12345"),capacidade:""}])),/vazio/);
+ assert.throws(()=>normalizeGuide(guide([{...item("12345"),capacidade:""}])),/capacidade|Capacidade/);
 });
 
 test("Frentes Empilhar Fundo derive an explicitly reviewable capacity from a structured guide",()=>{
