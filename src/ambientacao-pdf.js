@@ -92,7 +92,11 @@ export function parsePdfLayout(pages,filename="guia.pdf") {
    for(let i=0;i<codes.length;i++){
     const token=codes[i];
     const dimensions=dimensionTokens(tokens,token.x,token.y,width);
-    if(!dimensions)continue; // not a structured table row
+    if(!dimensions){
+      const partial=tokens.filter(t=>t.x>token.x+65&&near(t.y,token.y,9)&&/^\d{1,3}$/.test(t.text));
+      if(partial.length>=2)warnings.push("Página "+(page.number||token.page)+", SKU "+token.text+": dimensões incompletas; revisar no guia.");
+      continue;
+    } // no inventar linha sem dimensões
     const closest=headers.filter(h=>h.y>=token.y-1&&h.shelf.modulo).sort((a,b)=>a.y-b.y)[0];
     if(closest)shelf=closest.shelf;
     if(!shelf?.modulo){warnings.push("Página "+(page.number||token.page)+", SKU "+token.text+": prateleira não reconhecida.");unrecognized++;continue;}
