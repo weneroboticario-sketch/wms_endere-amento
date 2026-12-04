@@ -14,8 +14,7 @@ BEGIN
         'cancelar_tarefa','concluir_tarefa','criar_tarefa',
         'desarquivar_tarefa','gerar_codigo_tarefa','iniciar_tarefa',
         'registrar_historico_tarefa','sync_tarefa_reposicao',
-        'validar_responsavel_mesmo_estoque','validar_tarefa',
-        'wms_estoque','wms_perfil'
+        'validar_responsavel_mesmo_estoque','validar_tarefa'
       ])
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon',r.oid::regprocedure);
