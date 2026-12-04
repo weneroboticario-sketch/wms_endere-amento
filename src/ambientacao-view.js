@@ -384,6 +384,9 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   }
   if(getWarehouse()!==warehouse){
    warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[]};buildPlan();resumeActiveCycle();
+  }else if(saved&&!saveBusy){
+   // The team may have updated the plan on another device while this screen was closed.
+   resumeActiveCycle();
   }
  }};
  root._ambientacaoController=controller;render();refreshSaved();resumeActiveCycle();return controller;
