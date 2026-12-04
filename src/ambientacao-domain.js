@@ -10,12 +10,21 @@ function rowFrom(raw,i) {
   if(!raw||typeof raw!=="object")throw new Error("Linha "+(i+1)+" inválida.");
   const s=normString(raw.sku??raw.codigo,"SKU da linha "+(i+1),32);
   if(!/^\d{4,14}$/.test(s))throw new Error("SKU inválido na linha "+(i+1)+". Preserve zeros iniciais no arquivo.");
+  const dimensionLabels=["frentes","empilhar","fundo"];
+  const provided=dimensionLabels.filter(k=>clean(raw[k])!=="");
+  if(provided.length&&provided.length!==3)throw new Error("Informe Frentes, Empilhar e Fundo juntos na linha "+(i+1)+".");
+  const estimated=provided.length===3?provided.map(k=>int(raw[k],k)).reduce((a,b)=>a*b,1):null;
+  if(estimated!=null&&!Number.isSafeInteger(estimated))throw new Error("Capacidade calculada excede o limite numérico.");
+  const explicit=clean(raw.capacidade)!==""?int(raw.capacidade,"Capacidade da linha "+(i+1)):null;
+  if(explicit!=null&&estimated!=null&&explicit!==estimated)throw new Error("Capacidade e dimensões divergentes na linha "+(i+1)+".");
+  const capacity=explicit??estimated;
+  if(capacity==null)throw new Error("Informe capacidade ou Frentes/Empilhar/Fundo na linha "+(i+1)+".");
   return {
     sku:s,descricao:clean(raw.descricao??raw.produto).slice(0,180),
     modulo:normString(raw.modulo,"Módulo da linha "+(i+1),70),
     prateleira:normString(raw.prateleira,"Prateleira da linha "+(i+1),70),
     posicao:normString(raw.posicao??raw.nivel,"Posição da linha "+(i+1),70),
-    capacidade:int(raw.capacidade,"Capacidade da linha "+(i+1)),
+    capacidade:capacity,capacidadeOrigem:estimated!=null?"DIMENSOES":"INFORMADA",
     exposto:clean(raw.exposto??raw.quantidade_atual)===""?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
     tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
   };
