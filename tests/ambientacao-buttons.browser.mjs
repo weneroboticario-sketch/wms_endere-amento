@@ -5,6 +5,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||"pl
 const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,height:900}}),errors=[];
 page.on("pageerror",e=>errors.push(e.message));
+page.on("console",msg=>{if(msg.type()==="error")errors.push("console: "+msg.text());});
 const waitForText=async text=>page.waitForFunction(value=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes(value),text,{timeout:10000});
 const file=(name,sku)=>({name,mimeType:"text/csv",buffer:Buffer.from(
  "nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;capacidade;exposto\n"
@@ -19,7 +20,16 @@ try{
  assert.equal(await page.locator('[data-act="create"]').isDisabled(),true);
  assert.equal(await page.locator('[data-act="save"]').isDisabled(),true);
  await input.setInputFiles([file("Cabelos","05009"),file("Eudora","97365")]);
- await page.waitForFunction(()=>document.querySelectorAll('.ambientacao-item').length===2);
+ try{await page.waitForFunction(()=>document.querySelectorAll('.ambientacao-item').length===2,null,{timeout:9000});}
+ catch(err){
+  console.error("Ambientacao buttons import debug",await page.evaluate(()=>({
+   count:document.querySelectorAll('.ambientacao-item').length,
+   status:document.querySelector('[data-ambientacao="status"]')?.textContent,
+   files:document.querySelector('[data-ambientacao="files"]')?.textContent?.slice(0,1200),
+   body:document.body.innerText.slice(0,1500)
+  })),errors);
+  throw err;
+ }
  assert.equal(await page.locator('[data-act="create"]').isEnabled(),true);
  // Remove an imported guide and add it again.
  await page.locator('[data-ambientacao="files"] [data-act="remove"]').last().click();
