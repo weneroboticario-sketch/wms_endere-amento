@@ -35,3 +35,12 @@ export async function saveAmbientacaoPlanRecord(client,warehouse,id,revision,row
  if(!data)throw new Error("Plano atualizado por outra pessoa; carregue a versão atual antes de continuar.");
  return data;
 }
+
+export async function getActiveAmbientacaoPlan(client,warehouse){
+ check(client);
+ const {data,error}=await client.from(TABLE).select("*")
+  .eq("warehouse_code",warehouse)
+  .in("status",["RASCUNHO","EM_ANDAMENTO"]).maybeSingle();
+ if(error)throw error;
+ return data||null;
+}
