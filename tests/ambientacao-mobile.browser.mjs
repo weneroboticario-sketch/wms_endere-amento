@@ -67,21 +67,21 @@ try{
   {name:"cabelos.csv",mimeType:"text/csv",buffer:Buffer.from(csv("Cabelos","05009"))},
   {name:"eudora.csv",mimeType:"text/csv",buffer:Buffer.from(csv("Eudora","97365"))}
  ]);
- await page.waitForFunction(()=>document.querySelectorAll('[data-ambientacao="rows"] tr').length===2);
- assert.equal(await page.locator('[data-ambientacao="rows"] tr').count(),2);
+ await page.waitForFunction(()=>document.querySelectorAll('[data-ambientacao="rows"] button[data-act="select"]').length===2);
+ assert.equal(await page.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),2);
  await page.locator('[data-ambientacao="filters"] button[data-filter="pendentes"]').click();
- assert.equal(await page.locator('[data-ambientacao="rows"] tr').count(),2);
+ assert.equal(await page.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),2);
  // ZIP import supports a third guide without clearing existing PDFs or CSV guides.
  const zip=zipStored("perfumaria.csv",csv("Perfumaria","94479"));
  await input.setInputFiles([{name:"ambientacoes.zip",mimeType:"application/zip",buffer:zip}]);
- await page.waitForFunction(()=>document.querySelectorAll('[data-ambientacao="rows"] tr').length===3);
+ await page.waitForFunction(()=>document.querySelectorAll('[data-ambientacao="rows"] button[data-act="select"]').length===3);
  // Reimport as PDF and confirm the user-visible parsing pathway, not just a mocked parser.
  await input.setInputFiles([{name:"ERGB_20M_CABELOS-BOT_C17-26_G.pdf",mimeType:"application/pdf",buffer:miniPdf()}]);
  await page.waitForFunction(()=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("guia(s) reconhecido(s)") ||
    document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("Importação interrompida"),{timeout:25000});
- const actual=await page.locator('[data-ambientacao="rows"] tr').count();
+ const actual=await page.locator('[data-ambientacao="rows"] button[data-act="select"]').count();
  assert.equal(actual,4,"PDF deveria acrescentar item a três guias já carregados");
- const matching=await page.locator('[data-ambientacao="rows"] tr').filter({hasText:"57207"}).count();
+ const matching=await page.locator('[data-ambientacao="rows"] button[data-act="select"]').filter({hasText:"57207"}).count();
  assert.equal(matching,1);
  // New browser session in the same VD must restore saved cycle without uploading any PDF.
  const second=await browser.newPage({viewport:{width:390,height:880}});
@@ -90,9 +90,21 @@ try{
  await second.waitForFunction(()=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("retomado automaticamente"));
  assert.equal(await second.locator('input[type="file"]').count(),1);
  assert.equal(await second.locator('input[type="file"]').isDisabled(),true);
- assert.equal(await second.locator('[data-ambientacao="rows"] tr').count(),1);
+ assert.equal(await second.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),1);
  assert.match(await second.locator('[data-ambientacao="savedStatus"]').innerText(),/revisão 3/);
  assert.match(await second.locator('[data-ambientacao="files"]').innerText(),/ERGB_40M_CUIDADOS-BOT_C17-26_G.pdf/);
+ assert.equal(await second.locator('[data-ambientacao="setup"]').evaluate(el=>el.open),false,"configuração deve iniciar recolhida no ciclo ativo");
+ assert.equal(await second.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),1);
+ assert.equal(await second.locator('[data-ambientacao="detail"]').isHidden(),true,"detalhes devem iniciar ocultos");
+ await second.locator('[data-ambientacao="search"]').fill("86888");
+ assert.equal(await second.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),1);
+ await second.locator('[data-ambientacao="search"]').fill("sem resultado");
+ assert.equal(await second.locator('[data-ambientacao="rows"] button[data-act="select"]').count(),0);
+ await second.locator('[data-ambientacao="search"]').fill("");
+ await second.locator('[data-ambientacao="rows"] button[data-act="select"]').first().click();
+ assert.equal(await second.locator('[data-ambientacao="detail"]').isVisible(),true,"seleção deve abrir detalhes");
+ await second.locator('[data-act="closeDetail"]').click();
+ assert.equal(await second.locator('[data-ambientacao="detail"]').isHidden(),true,"detalhes devem recolher após fechar");
  assert.deepEqual(secondErrors,[]);
  await second.close();
  assert.deepEqual(errors,[]);
