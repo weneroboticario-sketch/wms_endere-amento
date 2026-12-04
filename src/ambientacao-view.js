@@ -4,7 +4,7 @@ import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
 import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
 import {escapeHtml} from "./utils.js";
 import {suggestAmbientacaoAlternatives} from "./ambientacao-alternativas.js";
-import {listAmbientacaoPlans,getAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
+import {listAmbientacaoPlans,getAmbientacaoPlan,getActiveAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
 import "./ambientacao.css";
 const esc=escapeHtml;
 const fmt=n=>n==null?"A conferir":Number(n).toLocaleString("pt-BR");
@@ -31,28 +31,28 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  if(root.dataset.ambientacaoMounted==="true")return root._ambientacaoController;
  root.dataset.ambientacaoMounted="true";
  let owner=getUser()?.id,warehouse=getWarehouse();
- let documents={current:[],previous:[]},rows=[],balance={},selectedId=null,filter="todos",warnings=[],requestId=0;
+ let documents={current:[]},rows=[],balance={},selectedId=null,filter="todos",warnings=[],requestId=0;
  let saved=null,saveBusy=false;
  root.innerHTML=[
   '<div class="page-title"><div><p class="eyebrow">CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>',
   '<div class="ambientacao-root"><section class="panel ambientacao-panel">',
-  '<div class="ambientacao-head"><div><h3>1. Importar guias e comparar ciclos</h3>',
-  '<p class="ambientacao-note">Vários PDFs ou ZIPs no mesmo planejamento. Não movimenta saldo.</p></div>',
+  '<div class="ambientacao-head"><div><h3>1. Guias do ciclo atual</h3>',
+  '<p class="ambientacao-note">Importe os PDFs somente uma vez por ciclo; o plano fica disponível para toda a equipe do VD até sua conclusão.</p></div>',
   '<button class="ambientacao-outline" data-act="clear" type="button">Limpar</button></div>',
-  '<div class="ambientacao-controls"><label>Guias novos (múltiplos PDFs/ZIPs)',
+  '<div class="ambientacao-controls"><label>Importar PDFs do ciclo (múltiplos arquivos ou ZIP)',
   '<input type="file" multiple data-ambientacao="current" accept=".pdf,.zip,.csv,.json,application/pdf,application/zip"></label>',
-  '<label>Guias anteriores (opcional)<input type="file" multiple data-ambientacao="previous" accept=".pdf,.zip,.csv,.json,application/pdf,application/zip"></label>',
+  '',
   '<button type="button" class="primary-button" data-act="stock" disabled>Consultar saldos</button></div>',
-  '<p class="ambientacao-note">Selecione os arquivos de uma só vez ou um ZIP. Cada guia tem cenário próprio. PDFs ilustrados sem texto selecionável e combos especiais exigem conferência humana.</p>',
+  '<p class="ambientacao-note">Ao ativar o ciclo, ficam guardados no WMS os produtos, posições, capacidades e o progresso; não é necessário reimportar os PDFs ao entrar novamente. Cada guia tem seu cenário.</p>',
   '<div class="inline-status" data-ambientacao="status" aria-live="polite">Selecione os guias para iniciar.</div>',
   '<div class="ambientacao-savebar"><label>Identificação do plano<input data-ambientacao="planTitle" placeholder="Ex.: C17/26 — Cabelos + Gôndola Eudora"></label>',
-  '<button type="button" data-act="create" class="primary-button">Criar plano compartilhado</button>',
-  '<button type="button" data-act="save" class="ambientacao-outline">Salvar alterações</button>',
+  '<button type="button" data-act="create" class="primary-button">Ativar e guardar ciclo</button>',
+  '<button type="button" data-act="save" class="ambientacao-outline">Salvar agora</button>',
   '<button type="button" data-act="finish" class="ambientacao-outline">Concluir plano</button></div>',
-  '<div class="ambientacao-savebar"><label>Retomar ambientação do VD<select data-ambientacao="savedPlans"><option value="">Selecione um plano salvo</option></select></label>',
-  '<button type="button" data-act="load" class="ambientacao-outline">Carregar plano</button>',
+  '<div class="ambientacao-savebar"><label>Histórico / outros ciclos do VD<select data-ambientacao="savedPlans"><option value="">Selecione um plano salvo</option></select></label>',
+  '<button type="button" data-act="load" class="ambientacao-outline">Abrir plano selecionado</button>',
   '<button type="button" data-act="refreshPlans" class="ambientacao-outline">Atualizar lista</button></div>',
-  '<p class="ambientacao-note" data-ambientacao="savedStatus">Planejamento ainda não compartilhado.</p>',
+  '<p class="ambientacao-note" data-ambientacao="savedStatus">Procurando o ciclo ativo deste VD...</p>',
   '<div data-ambientacao="files" class="ambientacao-files"></div></section>',
   '<section class="panel ambientacao-panel" data-ambientacao="work" hidden>',
   '<div class="ambientacao-head"><div><h3>2. Separar → Organizar → Conferir → Aprovar</h3>',
@@ -72,7 +72,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  const q=k=>root.querySelector('[data-ambientacao="'+k+'"]');
  const paintSaved=()=>{q("savedStatus").textContent=saved?
   "Plano compartilhado · revisão "+saved.revision+" · "+saved.status:
-  "Rascunho local: crie um plano compartilhado para a equipe continuar em outros dispositivos.";};
+  "Importe os PDFs do ciclo e clique em Ativar e guardar ciclo uma única vez. A partir daí, o WMS retoma automaticamente.";};
  async function refreshSaved(){
   if(!isCurrent())return;
   try{
@@ -86,6 +86,25 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    }
    if([...sel.options].some(x=>x.value===chosen))sel.value=chosen;
   }catch(err){notify("Planos compartilhados indisponíveis: "+err.message,true);}
+ }
+ function adoptSavedPlan(plan){
+   requestId++;documents={current:[]};balance={};warnings=[];
+   rows=Array.isArray(plan.rows)?plan.rows:[];
+   saved={id:plan.id,revision:plan.revision,status:plan.status,title:plan.title,sources:plan.sources||[],cycle_code:plan.cycle_code};
+   q("planTitle").value=plan.title;
+   selectedId=rows[0]?.id||null;
+   render();
+   notify("Ciclo "+plan.title+" retomado automaticamente. "+rows.length+" posições disponíveis; PDFs não precisam ser anexados novamente.");
+ }
+ async function resumeActiveCycle(){
+  if(!isCurrent()||!getUser())return;
+  const request=++requestId,actor=getUser().id,vd=getWarehouse();
+  try{
+   const plan=await getActiveAmbientacaoPlan(client,vd);
+   if(request!==requestId||actor!==getUser()?.id||vd!==getWarehouse()||!isCurrent())return;
+   if(!plan){render();notify("Nenhum ciclo ativo. Importe os guias uma única vez e ative o ciclo.");return;}
+   adoptSavedPlan(plan);
+  }catch(err){notify("Não foi possível recuperar automaticamente o ciclo: "+err.message,true);}
  }
  async function persist(rowsToSave=rows,complete=false){
   if(saveBusy)throw new Error("Uma gravação já está em andamento.");
@@ -102,20 +121,20 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
      arquivo:d.name,guia:d.options[d.selected]?.guide?.nome,
      cenario:d.options[d.selected]?.cenario,versao:d.options[d.selected]?.guide?.versao
     }));
-    saved=await createAmbientacaoPlanRecord(client,getWarehouse(),title,sources,rowsToSave);
+    saved={...(await createAmbientacaoPlanRecord(client,getWarehouse(),title,sources,rowsToSave)),title,sources};
    }else{
-    saved=await saveAmbientacaoPlanRecord(client,getWarehouse(),saved.id,saved.revision,rowsToSave,
-      complete?"CONCLUIDA":saved.status==="RASCUNHO"?"EM_ANDAMENTO":saved.status);
+    saved={...saved,...(await saveAmbientacaoPlanRecord(client,getWarehouse(),saved.id,saved.revision,rowsToSave,
+      complete?"CONCLUIDA":saved.status==="RASCUNHO"?"EM_ANDAMENTO":saved.status))};
    }
    paintSaved();return saved;
   }finally{saveBusy=false;}
  }
 
  const notify=(s,error=false)=>{q("status").textContent=s;q("status").classList.toggle("is-error",error);};
- const selectedGuides=kind=>documents[kind].filter(d=>d.selected>=0&&d.options[d.selected]?.guide).map(d=>({guide:d.options[d.selected].guide}));
+ const selectedGuides=()=>documents.current.filter(d=>d.selected>=0&&d.options[d.selected]?.guide).map(d=>({guide:d.options[d.selected].guide}));
  function buildPlan(){
   const previous=new Map(rows.map(r=>[r.id,r]));
-  const active=selectedGuides("current");
+  const active=selectedGuides();
   if(!active.length){
    if(saved){
     rows=rows.map(r=>{
@@ -132,7 +151,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    rows=[];selectedId=null;render();return;
   }
   try{
-   rows=combineAmbientacaoGuides(active,selectedGuides("previous"),balance).map(r=>{
+   rows=combineAmbientacaoGuides(active,[],balance).map(r=>{
     const old=previous.get(r.id);
     if(!old||old.ciclo!==r.ciclo||old.capacidade!==r.capacidade||old.retirada!==r.retirada)return r;
     return {...r,status:old.status,separado:old.separado,organizado:old.organizado,conferido:old.conferido,
@@ -144,8 +163,12 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  }
  function drawFiles(){
   let html="";
-  for(const kind of ["current","previous"]){
-   html+='<h4>'+(kind==="current"?"Guias novos":"Guias anteriores")+' ('+documents[kind].length+')</h4>';
+  if(saved&&!documents.current.length){
+   html+='<h4>Guias guardados do ciclo ('+saved.sources.length+')</h4>';
+   for(const source of saved.sources)html+='<div class="ambientacao-file"><div><strong>'+esc(source.arquivo||source.guia||"Guia")+'</strong><small>'+esc(source.versao||"")+' · '+esc(source.cenario||"PADRAO")+'</small></div></div>';
+  }
+  for(const kind of ["current"]){
+   html+='<h4>Guias do ciclo ('+documents[kind].length+')</h4>';
    documents[kind].forEach((doc,i)=>{
     const opts=doc.options.map((o,j)=>'<option value="'+j+'" '+(doc.selected===j?"selected":"")+'>'+esc(o.cenario.replaceAll("_"," "))+' · '+(o.guide?.itens.length||0)+' produtos</option>').join("");
     html+='<div class="ambientacao-file"><div><strong>'+esc(doc.name)+'</strong><small>'+esc(doc.error||((doc.options[doc.selected]?.guide?.itens.length||0)+" linhas reconhecidas"))+'</small></div>';
@@ -196,6 +219,11 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  function render(){
   drawFiles();
   q("work").hidden=!rows.length;
+  q("current").disabled=!!saved;
+  root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length;
+  root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA";
+  root.querySelector('[data-act="clear"]').disabled=!!saved&&saved.status!=="CONCLUIDA";
+  root.querySelector('[data-act="clear"]').textContent=saved?.status==="CONCLUIDA"?"Iniciar novo ciclo":"Limpar rascunho";
   root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
   if(!rows.length)return;
   const m=ambientacaoMetrics(rows);
@@ -216,6 +244,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   drawDetail();paintSaved();
  }
  async function importFiles(kind,fileList){
+  if(saved)throw new Error("O ciclo já está ativo. Conclua-o antes de importar um novo conjunto de guias.");
   const request=++requestId;
   notify("Lendo os PDFs e identificando os cenários...");
   const expanded=await expandAmbientacaoInputs(fileList);warnings.push(...expanded.warnings);
@@ -236,22 +265,23 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    balance={};buildPlan(); // o progresso dos outros arquivos é preservado durante o lote
   }
   const recognized=documents[kind].filter(d=>d.selected>=0).length;
-  notify(recognized+" guia(s) reconhecido(s) em "+(kind==="current"?"Novos":"Anteriores")+
-   ". Selecione o cenário de cada PDF e confira os alertas.",!recognized);
+  notify(recognized+" guia(s) reconhecido(s) para o ciclo. Revise os cenários e ative o ciclo uma única vez.",!recognized);
  }
- for(const kind of ["current","previous"])q(kind).addEventListener("change",async e=>{
+ for(const kind of ["current"])q(kind).addEventListener("change",async e=>{
   const list=Array.from(e.target.files||[]);e.target.value="";
   try{await importFiles(kind,list);}catch(err){notify("Importação interrompida: "+err.message,true);}
  });
  q("files").addEventListener("change",e=>{
   const element=e.target.closest('[data-act="scenario"]');if(!element)return;
   const doc=documents[element.dataset.kind]?.[Number(element.dataset.index)];if(!doc)return;
-  doc.selected=Number(element.value);saved=null;paintSaved();balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
+  if(saved){notify("Não é possível mudar cenários depois de ativar o ciclo.",true);render();return;}
+  doc.selected=Number(element.value);balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
  });
  q("files").addEventListener("click",e=>{
   const b=e.target.closest('[data-act="remove"]');if(!b)return;
+  if(saved){notify("O ciclo está salvo; os guias não podem ser removidos sem encerrar a execução.",true);return;}
   documents[b.dataset.kind]?.splice(Number(b.dataset.index),1);
-  saved=null;paintSaved();balance={};buildPlan();notify("Guia removido deste planejamento.");
+  balance={};buildPlan();notify("Guia removido deste planejamento.");
  });
  q("filters").addEventListener("click",e=>{
   const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;render();
@@ -289,12 +319,13 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   const r=rows.find(x=>x.id===selectedId);if(!r)return;
   const d=k=>q("detail").querySelector('[data-detail="'+k+'"]')?.value;
   try{
+   if(!saved)throw new Error("Ative e guarde o ciclo antes de iniciar a execução, para preservar todas as atividades.");
    const next=applyAmbientacaoAction(r,b.dataset.action,{
     userId:getUser()?.id,role:getUser()?.role,operationId:crypto.randomUUID(),
     scan:d("scan"),amount:d("qty"),position:d("position"),reason:d("reason"),assignee:d("assignee")
    });
    const nextRows=rows.map(x=>x.id===r.id?next:x);
-   if(saved)await persist(nextRows);
+   await persist(nextRows);
    rows=nextRows;render();
    notify("Ação "+b.dataset.action+" "+(saved?"salva no plano compartilhado":"registrada somente no planejamento local")+" para "+r.sku+".");
   }catch(err){notify(err.message,true);}
@@ -309,19 +340,17 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
     else if(b.dataset.act==="load"){
      const id=q("savedPlans").value;if(!id)throw new Error("Selecione um plano salvo.");
      const plan=await getAmbientacaoPlan(client,getWarehouse(),id);
-     requestId++;documents={current:[],previous:[]};balance={};warnings=[];
-     rows=Array.isArray(plan.rows)?plan.rows:[];saved={id:plan.id,revision:plan.revision,status:plan.status};
-     q("planTitle").value=plan.title;selectedId=rows[0]?.id||null;render();
-     notify("Plano "+plan.title+" carregado (revisão "+plan.revision+"). Consulte os saldos para atualizar os dados de disponibilidade.");
+     adoptSavedPlan(plan);
     }else if(b.dataset.act==="create"){
      if(saved)throw new Error("Já existe plano compartilhado ativo; use Salvar alterações.");
-     await persist();await refreshSaved();notify("Plano compartilhado criado. A equipe pode carregá-lo no mesmo VD.");
+     await persist();render();await refreshSaved();
+     notify("Ciclo ativado e salvo no WMS. Os PDFs não precisam ser anexados novamente até a conclusão.");
     }else if(b.dataset.act==="save"){
      if(!rows.length)throw new Error("Importe ao menos um guia.");
      await persist();await refreshSaved();notify("Progresso salvo com revisão "+saved.revision+".");
     }else if(b.dataset.act==="finish"){
      if(!saved)throw new Error("Crie o plano compartilhado primeiro.");
-     await persist(rows,true);await refreshSaved();notify("Ambientação concluída e arquivada para consulta.");
+     await persist(rows,true);render();await refreshSaved();notify("Ambientação concluída. O ciclo permanece no histórico e outro já pode ser iniciado.");
     }
    }catch(err){notify("Não foi possível concluir: "+err.message,true);}
    finally{b.disabled=false;}
@@ -338,8 +367,9 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
    finally{b.disabled=false;}
   }else if(b.dataset.act==="clear"){
-   requestId++;documents={current:[],previous:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];render();
-   notify("Planejamento limpo. Estoque e históricos existentes não foram alterados.");
+   if(saved&&saved.status!=="CONCLUIDA"){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
+   requestId++;documents={current:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];render();
+   notify("Rascunho local limpo. Nenhum plano ou estoque foi excluído.");
   }else if(b.dataset.act==="download"&&rows.length){
    const csv=exportAmbientacaoCsv(rows),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
    const link=document.createElement("a");link.href=url;
@@ -349,12 +379,15 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  });
  const controller={refresh(){
   if(getUser()?.id!==owner){
-   owner=getUser()?.id;requestId++;documents={current:[],previous:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];
-   render();notify("Sessão alterada; dados temporários deste planejamento descartados.",true);return;
+   owner=getUser()?.id;requestId++;documents={current:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];
+   render();resumeActiveCycle();return;
   }
   if(getWarehouse()!==warehouse){
-   warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[],previous:[]};buildPlan();notify("VD alterado. Consulte novamente os saldos para este VD.",true);
+   warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[]};buildPlan();resumeActiveCycle();
+  }else if(saved&&!saveBusy){
+   // The team may have updated the plan on another device while this screen was closed.
+   resumeActiveCycle();
   }
  }};
- root._ambientacaoController=controller;render();refreshSaved();return controller;
+ root._ambientacaoController=controller;render();refreshSaved();resumeActiveCycle();return controller;
 }
