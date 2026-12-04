@@ -350,7 +350,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
      await persist();await refreshSaved();notify("Progresso salvo com revisão "+saved.revision+".");
     }else if(b.dataset.act==="finish"){
      if(!saved)throw new Error("Crie o plano compartilhado primeiro.");
-     await persist(rows,true);await refreshSaved();notify("Ambientação concluída e arquivada para consulta.");
+     await persist(rows,true);render();await refreshSaved();notify("Ambientação concluída. O ciclo permanece no histórico e outro já pode ser iniciado.");
     }
    }catch(err){notify("Não foi possível concluir: "+err.message,true);}
    finally{b.disabled=false;}
