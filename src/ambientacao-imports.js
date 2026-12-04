@@ -43,7 +43,7 @@ export async function expandAmbientacaoInputs(fileList){
    const simple=entry.split("/").pop();
    if(!simple||!acceptedAmbientacaoFile(simple))continue;
    if(out.length>=MAX_INPUTS){warnings.push("Limite de "+MAX_INPUTS+" guias atingido");break;}
-   out.push(new File([data],simple,{type:simple.toLowerCase().endsWith(".pdf")?"application/pdf":"application/octet-stream"}));
+   out.push(new window.File([data],simple,{type:simple.toLowerCase().endsWith(".pdf")?"application/pdf":"application/octet-stream"}));
   }
   if(!Object.keys(extracted).length)warnings.push(name+": ZIP sem arquivos PDF/CSV/JSON válidos.");
  }
