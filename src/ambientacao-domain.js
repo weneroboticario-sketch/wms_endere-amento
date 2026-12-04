@@ -9,7 +9,7 @@ const normString=(v,label,max=100)=>{const s=clean(v);if(!s||s.length>max)throw 
 function rowFrom(raw,i) {
   if(!raw||typeof raw!=="object")throw new Error("Linha "+(i+1)+" inválida.");
   const s=normString(raw.sku??raw.codigo,"SKU da linha "+(i+1),32);
-  if(!/^\d{4,14}$/.test(s))throw new Error("SKU inválido na linha "+(i+1)+". Preserve zeros iniciais no arquivo.");
+  if(!/^\d{4,14}(?:[A-Z]{1,5})?$/i.test(s))throw new Error("SKU inválido na linha "+(i+1)+". Preserve zeros iniciais no arquivo.");
   const dimensionLabels=["frentes","empilhar","fundo"];
   const provided=dimensionLabels.filter(k=>clean(raw[k])!=="");
   if(provided.length&&provided.length!==3)throw new Error("Informe Frentes, Empilhar e Fundo juntos na linha "+(i+1)+".");
