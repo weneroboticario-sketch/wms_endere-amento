@@ -123,3 +123,8 @@
  .ambientacao-item-side small{font-size:10px;line-height:1.3}
  .ambientacao-item-arrow{font-size:20px}
 }
+
+/* No empty right rail until an item is selected. */
+.ambientacao-workgrid{grid-template-columns:minmax(0,1fr)}
+.ambientacao-workgrid.has-detail{grid-template-columns:minmax(0,1fr) minmax(275px,350px)}
+@media(max-width:1050px){.ambientacao-workgrid.has-detail{grid-template-columns:minmax(0,1fr)}}
