@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "../src/ambientacao-workflow.js";
+import {acceptedAmbientacaoFile,safeZipEntry} from "../src/ambientacao-imports.js";
+const item=(sku,prateleira="1/1",exposto=0)=>({sku,descricao:"Produto "+sku,modulo:"M1",prateleira,posicao:"1",capacidade:10,exposto});
+const guide=(nome,versao,items,cenario="PADRAO")=>({nome,versao,cenario,itens:items});
+const current=[
+ {guide:guide("Cabelos","C17/26",[item("05009"),item("52741B","2/1",2)])},
+ {guide:guide("Gôndola Eudora","C17/26",[item("97365","MEIO A/1",3)])}
+];
+test("multiple independent guides combine without mixing categories, preserve zero-leading and alpha SKUs",()=>{
+ const rows=combineAmbientacaoGuides(current,[],{"05009":{captacao:20,loja:3},"52741B":{captacao:3,loja:2},"97365":{captacao:30,loja:1}});
+ assert.equal(rows.length,3);
+ assert.ok(rows.some(r=>r.sku==="05009"));
+ assert.ok(rows.some(r=>r.sku==="52741B"));
+ assert.equal(rows.find(r=>r.sku==="52741B").excecao,"SALDO_INSUFICIENTE");
+ const metrics=ambientacaoMetrics(rows);assert.equal(metrics.total,3);assert.equal(metrics.approved,0);
+ assert.match(exportAmbientacaoCsv(rows),/05009/);
+});
+test("independent versions compare without merging unrelated PDF guides",()=>{
+ const previous=[{guide:guide("Cabelos","C16/26",[item("05009"),item("77000","3/1")])}];
+ const next=combineAmbientacaoGuides(current,previous,{});
+ assert.ok(next.some(r=>r.sku==="77000"&&r.mudanca==="RETIRAR"));
+ assert.ok(next.some(r=>r.guia==="Gôndola Eudora"&&r.mudanca==="NOVO"));
+});
+test("separation requires matching scan and valid stock, and is idempotent",()=>{
+ const row=combineAmbientacaoGuides([{guide:guide("Cabelos","C17/26",[item("05009")])}],[],{"05009":{captacao:20,loja:2}})[0];
+ const args={userId:"a",role:"OPERADOR",operationId:"op-1",scan:"05009",amount:10};
+ assert.throws(()=>applyAmbientacaoAction(row,"SEPARAR",{...args,scan:"05008"}),/Bipagem/);
+ const done=applyAmbientacaoAction(row,"SEPARAR",args);
+ assert.equal(done.status,"SEPARADO");assert.equal(done.separado,10);
+ assert.equal(applyAmbientacaoAction(done,"SEPARAR",args),done);
+ assert.throws(()=>applyAmbientacaoAction(done,"SEPARAR",{...args,operationId:"op-2"}),/etapa/);
+});
+test("store role and leadership approval follow explicit stages",()=>{
+ const row=combineAmbientacaoGuides([{guide:guide("Cabelos","C17/26",[item("05009")])}],[],{"05009":{captacao:20,loja:0}})[0];
+ const basic={userId:"operator",role:"OPERADOR",operationId:"1",scan:"05009",amount:10};
+ let state=applyAmbientacaoAction(row,"SEPARAR",basic);
+ assert.equal(actionAllowed(state,"ORGANIZAR","ATENDENTE"),true);
+ state=applyAmbientacaoAction(state,"ORGANIZAR",{...basic,operationId:"2",role:"ATENDENTE",position:"1/1"});
+ state=applyAmbientacaoAction(state,"CONFERIR",{...basic,operationId:"3"});
+ assert.throws(()=>applyAmbientacaoAction(state,"APROVAR",{...basic,operationId:"4",role:"ATENDENTE"}),/não autorizada/);
+ state=applyAmbientacaoAction(state,"APROVAR",{...basic,operationId:"4",role:"SUPERVISOR"});
+ assert.equal(state.status,"APROVADO");assert.equal(ambientacaoMetrics([state]).percent,100);
+});
+test("remove old display and note exceptions without inventing system transfers",()=>{
+ const previous=[{guide:guide("Cabelos","C16/26",[item("94000")])}];
+ const current=[{guide:guide("Cabelos","C17/26",[item("05009")])}];
+ const row=combineAmbientacaoGuides(current,previous,{}).find(r=>r.sku==="94000");
+ const x=applyAmbientacaoAction(row,"REMOVER",{role:"ATENDENTE",operationId:"rem",userId:"a",scan:"94000",position:"1/1",amount:2});
+ assert.equal(x.status,"CONFERIDO");
+ const y=applyAmbientacaoAction(x,"APROVAR",{role:"SUPERVISOR",operationId:"ok",userId:"b"});
+ assert.equal(y.status,"APROVADO");
+});
+test("ZIP entry rules reject traversal, huge files, unsupported extensions",()=>{
+ assert.ok(acceptedAmbientacaoFile("arquivo.pdf"));
+ assert.ok(acceptedAmbientacaoFile("outro.json"));
+ assert.equal(acceptedAmbientacaoFile("../segredo.pdf"),false);
+ assert.equal(safeZipEntry({name:"planogramas/cabelos.pdf",originalSize:1000,compression:8}),true);
+ assert.equal(safeZipEntry({name:"../../secret.pdf",originalSize:1000,compression:8}),false);
+ assert.equal(safeZipEntry({name:"bomb.pdf",originalSize:999999999,compression:8}),false);
+});
