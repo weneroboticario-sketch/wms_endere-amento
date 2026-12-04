@@ -72,3 +72,15 @@ test("confirmed excess and combos require manual review, not automatic pickup",(
  const user={role:"OPERADOR",userId:"o",operationId:"scan",scan:"97365",amount:1};
  assert.throws(()=>applyAmbientacaoAction(result.find(x=>x.sku==="97365"),"SEPARAR",user),/saldo|exposição/);
 });
+
+
+test("shared SKU CAPTAÇÃO balance is allocated only once across distinct PDF positions",()=>{
+ const options=[{guide:guide("Cuidados","C17/26",[
+  item("86888","PRATELEIRA 1/1",0),
+  {...item("86888","PRATELEIRA 1/1",0),posicao:"2"}
+ ])}];
+ const rows=combineAmbientacaoGuides(options,[],{"86888":{captacao:12,loja:0}});
+ assert.equal(rows.length,2);
+ assert.equal(rows.reduce((a,r)=>a+(r.retirada||0),0),12);
+ assert.ok(rows.some(r=>r.excecao==="SALDO_COMPARTILHADO_INSUFICIENTE"));
+});
