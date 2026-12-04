@@ -25,6 +25,25 @@ function miniPdf(){
  pdf+="trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
  return Buffer.from(pdf,"utf8");
 }
+function crc32(bytes){
+ let c=0xffffffff;
+ for(const byte of bytes){c^=byte;for(let i=0;i<8;i++)c=(c&1)?(c>>>1)^0xedb88320:c>>>1;}
+ return (c^0xffffffff)>>>0;
+}
+function zipStored(name,content){
+ const nameBytes=Buffer.from(name),body=Buffer.from(content),crc=crc32(body);
+ const local=Buffer.alloc(30);local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);
+ local.writeUInt32LE(crc,14);local.writeUInt32LE(body.length,18);local.writeUInt32LE(body.length,22);
+ local.writeUInt16LE(nameBytes.length,26);
+ const central=Buffer.alloc(46);central.writeUInt32LE(0x02014b50,0);
+ central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);central.writeUInt32LE(crc,16);
+ central.writeUInt32LE(body.length,20);central.writeUInt32LE(body.length,24);
+ central.writeUInt16LE(nameBytes.length,28);
+ const end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(1,8);
+ end.writeUInt16LE(1,10);end.writeUInt32LE(central.length+nameBytes.length,12);
+ end.writeUInt32LE(local.length+nameBytes.length+body.length,16);
+ return Buffer.concat([local,nameBytes,body,central,nameBytes,end]);
+}
 try{
  const page=await browser.newPage({viewport:{width:390,height:880}}),errors=[];
  page.on("pageerror",e=>errors.push(e.message));
@@ -43,12 +62,16 @@ try{
  assert.equal(await page.locator('[data-ambientacao="rows"] tr').count(),2);
  await page.locator('[data-ambientacao="filters"] button[data-filter="pendentes"]').click();
  assert.equal(await page.locator('[data-ambientacao="rows"] tr').count(),2);
+ // ZIP import supports a third guide without clearing existing PDFs or CSV guides.
+ const zip=zipStored("perfumaria.csv",csv("Perfumaria","94479"));
+ await input.setInputFiles([{name:"ambientacoes.zip",mimeType:"application/zip",buffer:zip}]);
+ await page.waitForFunction(()=>document.querySelectorAll('[data-ambientacao="rows"] tr').length===3);
  // Reimport as PDF and confirm the user-visible parsing pathway, not just a mocked parser.
  await input.setInputFiles([{name:"ERGB_20M_CABELOS-BOT_C17-26_G.pdf",mimeType:"application/pdf",buffer:miniPdf()}]);
  await page.waitForFunction(()=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("guia(s) reconhecido(s)") ||
    document.querySelector('[data-ambientacao="status"]')?.textContent?.includes("Importação interrompida"),{timeout:25000});
  const actual=await page.locator('[data-ambientacao="rows"] tr').count();
- assert.equal(actual,3,"PDF de planograma deveria adicionar linha a dois guias já carregados");
+ assert.equal(actual,4,"PDF deveria acrescentar item a três guias já carregados");
  const matching=await page.locator('[data-ambientacao="rows"] tr').filter({hasText:"57207"}).count();
  assert.equal(matching,1);
  assert.deepEqual(errors,[]);
