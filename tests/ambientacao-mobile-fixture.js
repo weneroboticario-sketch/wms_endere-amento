@@ -1,6 +1,12 @@
 import {mountAmbientacao} from "../src/ambientacao-view.js";
 const demoUser={id:"fixture-admin",role:"ADMINISTRADOR"};
-const restore=new window.URLSearchParams(window.location.search).has("resume");
+const params=new window.URLSearchParams(window.location.search);
+const restore=params.has("resume");
+const buttonMode=params.has("buttons");
+const moreMode=params.has("many");
+let mockPlan=null;
+let stockQueries=0,updates=0,creates=0;
+
 const plan={
  id:"00000000-0000-4000-8000-000000000001",title:"Ciclo C17/26 — VDCG",
  warehouse_code:"VDCG",cycle_code:"C17/26",revision:3,status:"EM_ANDAMENTO",
@@ -12,7 +18,46 @@ const plan={
  mudanca:"NOVO",status:"PENDENTE",responsabilidade:"",eventos:[],events:[],
  separado:0,organizado:0,conferido:0,evidence:[],exceptionReason:"",excecao:null}]
 };
-const demoClient={
+const demoClient=buttonMode?{
+ from(table){
+  if(table==="wms_stock_positions"){
+   return {
+    select(){return this;},eq(){return this;},in(){return this;},
+    limit(){stockQueries++;return Promise.resolve({data:[
+      {codigo_material:"05009",source_type:"CAPTACAO",total_disponivel:10,total_fisico:10},
+      {codigo_material:"97365",source_type:"CAPTACAO",total_disponivel:10,total_fisico:10},
+      {codigo_material:"05009",source_type:"LOJA",total_disponivel:2,total_fisico:2}
+    ],error:null});}
+   };
+  }
+  if(table!=="wms_ambientacao_plans")throw new Error("Unexpected table "+table);
+  const state={payload:null,isCreate:false,isUpdate:false};
+  return {
+   select(){return this;},eq(){return this;},in(){return this;},order(){return this;},
+   insert(payload){state.payload=payload;state.isCreate=true;return this;},
+   update(payload){state.payload=payload;state.isUpdate=true;return this;},
+   limit(){return Promise.resolve({data:mockPlan?[{
+    id:mockPlan.id,title:mockPlan.title,status:mockPlan.status,revision:mockPlan.revision,
+    updated_at:mockPlan.updated_at
+   }]:[],error:null});},
+   single(){
+    if(state.isCreate){
+     creates++;mockPlan={...state.payload,id:"00000000-0000-4000-8000-000000000002",
+      revision:0,updated_at:new Date().toISOString()};
+     return Promise.resolve({data:mockPlan,error:null});
+    }
+    return Promise.resolve({data:mockPlan,error:null});
+   },
+   maybeSingle(){
+    if(state.isUpdate){
+     updates++;mockPlan={...mockPlan,...state.payload,updated_at:new Date().toISOString()};
+    }
+    return Promise.resolve({data:mockPlan,error:null});
+   }
+  };
+ }
+}:{
+
  from(table){
   if(table!=="wms_ambientacao_plans")throw new Error("Unexpected table "+table);
   return {
@@ -23,7 +68,7 @@ const demoClient={
   };
  }
 };
-window.ambientacaoFixture={ready:false};
+window.ambientacaoFixture={ready:false,getState:()=>({mockPlan,stockQueries,updates,creates})};
 window.ambientacaoFixture.view=mountAmbientacao(document.querySelector("#ambientacao"),{
  client:demoClient,getUser:()=>demoUser,getWarehouse:()=> "VDCG",isCurrent:()=>true
 });
