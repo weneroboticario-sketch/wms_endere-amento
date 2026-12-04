@@ -35,8 +35,8 @@ function rowHtml(x,index,isCurrentRow){
  const label={NOVO:"Novo",INCLUIR:"Incluir",MOVER:"Mudar posição",MANTER:"Manter",CAPACIDADE:"Alterar capacidade",RETIRAR:"Retirar"}[x.mudanca]||x.mudanca;
  const status=x.excecao==="EXPOSICAO_NAO_CONFERIDA"?"Conferir exposição":x.excecao==="SALDO_INSUFICIENTE"?"Estoque insuficiente":x.excecao?"Saldo a conferir":"Conferir fisicamente";
  return '<tr><td><strong>'+esc(x.sku)+'</strong><small>'+esc(x.descricao||"Sem descrição")+'</small></td>'
- +'<td>'+esc(x.modulo)+' / '+esc(x.prateleira)+' / '+esc(x.posicao)+'</td>'
- +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+(x.capacidadeOrigem==='DIMENSOES'?' <small>Frentes × Empilhar × Fundo; conferir</small>':'')+'</td><td>'+(isCurrentRow?'<input type="number" min="0" step="1" style="width:80px" data-ambientacao-exposto="'+index+'" aria-label="Quantidade exposta SKU '+esc(x.sku)+'" value="'+(x.exposto==null?'':esc(x.exposto))+'" placeholder="Conferir">':format(x.exposto))+'</td>'
+ +'<td>'+esc(x.modulo)+' / '+esc(x.prateleira)+' / '+esc(x.posicao)+(x.pagina!=null?' <small>Guia PDF · pág. '+format(x.pagina)+'</small>':'')+'</td>'
+ +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+(x.capacidadeOrigem==='DIMENSOES'?' <small>'+(x.frentes!=null?format(x.frentes)+' × '+format(x.empilhar)+' × '+format(x.fundo):'Frentes × Empilhar × Fundo')+'; conferir</small>':'')+'</td><td>'+(isCurrentRow?'<input type="number" min="0" step="1" style="width:80px" data-ambientacao-exposto="'+index+'" aria-label="Quantidade exposta SKU '+esc(x.sku)+'" value="'+(x.exposto==null?'':esc(x.exposto))+'" placeholder="Conferir">':format(x.exposto))+'</td>'
  +'<td>'+format(x.faltante)+'</td><td>'+format(x.captacao)+'</td><td>'+format(x.loja)+'</td>'
  +'<td>'+format(x.retirada)+'</td><td>'+esc(status)+'</td></tr>';
 }
