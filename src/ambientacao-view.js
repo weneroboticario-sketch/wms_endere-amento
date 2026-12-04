@@ -184,7 +184,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  function render(){
   drawFiles();
   q("work").hidden=!rows.length;
-  q("stock").disabled=!rows.length||!isCurrent();
+  root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
   if(!rows.length)return;
   const m=ambientacaoMetrics(rows);
   q("metrics").innerHTML=[["Itens previstos",m.total],["Pendentes",m.pending],["Exceções",m.exceptions],
