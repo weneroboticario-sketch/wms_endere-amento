@@ -258,17 +258,17 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   let previousGroup="";
   const fragments=[];
   for(const r of visible.slice(0,visibleLimit)){
-   const i=rows.indexOf(r),group=r.guia+"|"+r.prateleira;
+   const i=rows.indexOf(r),group=r.guia+"|"+r.modulo+"|"+r.prateleira;
    if(group!==previousGroup){
     previousGroup=group;
-    fragments.push('<div class="ambientacao-group"><strong>'+esc(r.guia)+'</strong><span>'+esc(r.prateleira)+'</span></div>');
+    fragments.push('<div class="ambientacao-group"><strong>'+esc(r.guia)+'</strong><span>'+esc(r.modulo)+' · '+esc(r.prateleira)+'</span></div>');
    }
    const attention=r.status==="EXCECAO"||(r.excecao&&!["EXPOSICAO_NAO_CONFERIDA","SALDO_NAO_CONFERIDO"].includes(r.excecao));
    const flag=attention?"Atenção":r.status==="PENDENTE"&&r.exposto==null?"Conferir exposição":labels[r.status]||r.status;
    const category=attention?"warning":r.status==="APROVADO"?"done":"neutral";
    fragments.push('<button type="button" data-act="select" data-row="'+i+'" class="ambientacao-item '+(r.id===selectedId&&detailOpen?"is-selected":"")+'">'
     +'<span class="ambientacao-item-main"><strong class="ambientacao-sku">'+esc(r.sku)+'</strong><span class="ambientacao-description">'+esc(r.descricao||"Descrição a conferir")+'</span>'
-    +'<small>'+esc(r.modulo)+' · '+esc(r.prateleira)+' · '+esc(r.posicao)+'</small></span>'
+    +'<small>Posição '+esc(r.posicao)+'</small></span>'
     +'<span class="ambientacao-item-side"><span class="ambientacao-pill '+category+'">'+esc(flag)+'</span>'
     +'<small>Falta: <strong>'+fmt(r.faltante)+'</strong> · Separar: <strong>'+fmt(r.retirada)+'</strong></small></span>'
     +'<span class="ambientacao-item-arrow" aria-hidden="true">›</span></button>');
