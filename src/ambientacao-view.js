@@ -178,6 +178,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   if(actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
   if(r.status!=="APROVADO")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
   html+='</div><small>Etapas registradas neste planejamento. Nenhum saldo é movimentado.</small>';
+  if(r.events?.length)html+='<details><summary>Histórico de execução ('+r.events.length+')</summary><ul>'+r.events.slice(-15).map(ev=>'<li>'+esc(ev.action)+' — '+esc(ev.by)+' — '+esc(ev.at)+'</li>').join("")+'</ul></details>';
   q("detail").innerHTML=html;
  }
  function render(){
@@ -200,7 +201,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
     +'<td>'+fmt(r.faltante)+'</td><td>'+fmt(r.captacao)+'</td><td>'+fmt(r.loja)+'</td><td>'+fmt(r.retirada)+'</td>'
     +'<td>'+esc(labels[r.status]||r.status)+(r.excecao?'<small>'+esc(r.excecao)+'</small>':"")+'</td></tr>';
   }).join("");
-  drawDetail();
+  drawDetail();paintSaved();
  }
  async function importFiles(kind,fileList){
   const request=++requestId;
@@ -263,7 +264,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   }
   buildPlan();notify("Exposição física registrada somente no plano. Nenhum saldo alterado.");
  });
- q("detail").addEventListener("click",e=>{
+ q("detail").addEventListener("click",async e=>{
   const b=e.target.closest('[data-act="workflow"]');if(!b||!isCurrent())return;
   const r=rows.find(x=>x.id===selectedId);if(!r)return;
   const d=k=>q("detail").querySelector('[data-detail="'+k+'"]')?.value;
@@ -272,8 +273,10 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
     userId:getUser()?.id,role:getUser()?.role,operationId:crypto.randomUUID(),
     scan:d("scan"),amount:d("qty"),position:d("position"),reason:d("reason"),assignee:d("assignee")
    });
-   rows=rows.map(x=>x.id===r.id?next:x);render();
-   notify("Ação "+b.dataset.action+" registrada para "+r.sku+" neste planejamento.");
+   const nextRows=rows.map(x=>x.id===r.id?next:x);
+   if(saved)await persist(nextRows);
+   rows=nextRows;render();
+   notify("Ação "+b.dataset.action+" "+(saved?"salva no plano compartilhado":"registrada somente no planejamento local")+" para "+r.sku+".");
   }catch(err){notify(err.message,true);}
  });
  root.addEventListener("click",async e=>{
@@ -307,5 +310,5 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[],previous:[]};buildPlan();notify("VD alterado. Consulte novamente os saldos para este VD.",true);
   }
  }};
- root._ambientacaoController=controller;render();return controller;
+ root._ambientacaoController=controller;render();refreshSaved();return controller;
 }
