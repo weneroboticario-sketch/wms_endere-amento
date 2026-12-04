@@ -50,6 +50,11 @@ BEGIN
  role:=private.current_wms_role();
  IF TG_OP='INSERT' THEN
    IF role NOT IN('ADMINISTRADOR','SUPERVISOR') THEN RAISE EXCEPTION 'Apenas liderança cria planos'; END IF;
+   IF EXISTS (SELECT 1 FROM jsonb_array_elements(NEW.rows) r
+      WHERE coalesce(r->>'status','PENDENTE')<>'PENDENTE'
+        OR coalesce(jsonb_array_length(r->'events'),0)>0) THEN
+      RAISE EXCEPTION 'Novo plano deve iniciar sem execuções; salve antes de iniciar a separação';
+   END IF;
    NEW.created_by:=auth.uid();NEW.updated_by:=auth.uid();
    NEW.created_at:=now();NEW.updated_at:=now();
    RETURN NEW;
