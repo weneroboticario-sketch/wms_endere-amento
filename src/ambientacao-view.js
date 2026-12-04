@@ -56,7 +56,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   '<div data-ambientacao="files" class="ambientacao-files"></div></div></details>',
   '<section class="panel ambientacao-panel ambientacao-operation" data-ambientacao="work" hidden>',
   '<div class="ambientacao-head"><div><h3>Fila de ambientação</h3>',
-  '<p class="ambientacao-note">Selecione um produto, bipa e execute. O WMS salva o andamento no ciclo.</p></div>',
+  '<p class="ambientacao-note" data-ambientacao="cycleSummary">Preparando ambientação deste VD...</p></div>',
   '<button class="ambientacao-outline" type="button" data-act="download">Exportar CSV</button></div>',
   '<div class="ambientacao-kpis" data-ambientacao="metrics"></div>',
   '<div class="ambientacao-toolbar"><label class="ambientacao-search-label"><span>Buscar produtos ou prateleiras</span><input type="search" data-ambientacao="search" placeholder="SKU, descrição, guia ou prateleira..." autocomplete="off"></label><label class="ambientacao-guide-label"><span>Guia</span><select data-ambientacao="guideFilter"><option value="">Todos os guias</option></select></label></div>',
@@ -71,9 +71,14 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   '</section></div>'
  ].join("");
  const q=k=>root.querySelector('[data-ambientacao="'+k+'"]');
- const paintSaved=()=>{q("savedStatus").textContent=saved?
-  "Plano compartilhado · revisão "+saved.revision+" · "+saved.status:
-  "Importe os PDFs do ciclo e clique em Ativar e guardar ciclo uma única vez. A partir daí, o WMS retoma automaticamente.";};
+ const paintSaved=()=>{
+  q("savedStatus").textContent=saved?
+   "Plano compartilhado · revisão "+saved.revision+" · "+saved.status:
+   "Importe os PDFs do ciclo e clique em Ativar e guardar ciclo uma única vez. A partir daí, o WMS retoma automaticamente.";
+  q("cycleSummary").textContent=saved?
+   (saved.title||"Ciclo ativo")+" · "+(saved.status==="CONCLUIDA"?"Concluído":"Em andamento")+" · alterações sincronizadas":
+   "Planejamento do VD · importe e ative o ciclo para iniciar";
+ };
  async function refreshSaved(){
   if(!isCurrent())return;
   try{
