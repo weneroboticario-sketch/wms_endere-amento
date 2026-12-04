@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||"C:/Users/vdcg/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright");
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||"playwright");
+const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 try{
   for(const width of [360,390,430,768,1366]){
     const page=await browser.newPage({viewport:{width,height:900}});
