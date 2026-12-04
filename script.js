@@ -13248,7 +13248,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function formatRecentRequestHealthSummary(samples) {
     var summary = summarizeRequestHealth(samples);
+    var gatewayTimeouts = samples.filter(function (entry) { return Number(entry.status) === 504; }).length;
+    var serverErrors = samples.filter(function (entry) { return Number(entry.status) >= 500; }).length;
     return summary.success + " consulta(s) concluída(s), " + summary.failed + " falha(s). "
+      + (gatewayTimeouts ? "ALERTA: " + gatewayTimeouts + " erro(s) HTTP 504 nas últimas consultas. Verifique a conectividade e a saúde do Supabase/Vercel. " : "")
+      + (serverErrors && !gatewayTimeouts ? serverErrors + " falha(s) HTTP 5xx nas últimas consultas. " : "")
       + (summary.partial ? summary.partial + " consulta(s) de contagem com HTTP 206 (resposta esperada). " : "")
       + "O campo rows é a quantidade de registros retornados, não o saldo; nas consultas HEAD aparece como não aplicável.";
   }
