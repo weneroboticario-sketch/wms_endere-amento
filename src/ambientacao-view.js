@@ -35,7 +35,7 @@ function rowHtml(x){
  const status=x.excecao==="EXPOSICAO_NAO_CONFERIDA"?"Conferir exposição":x.excecao==="SALDO_INSUFICIENTE"?"Estoque insuficiente":x.excecao?"Saldo a conferir":"Conferir fisicamente";
  return '<tr><td><strong>'+esc(x.sku)+'</strong><small>'+esc(x.descricao||"Sem descrição")+'</small></td>'
  +'<td>'+esc(x.modulo)+' / '+esc(x.prateleira)+' / '+esc(x.posicao)+'</td>'
- +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+'</td><td>'+format(x.exposto)+'</td>'
+ +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+(x.capacidadeOrigem==='DIMENSOES'?' <small>Frentes × Empilhar × Fundo; conferir</small>':'')+'</td><td>'+format(x.exposto)+'</td>'
  +'<td>'+format(x.faltante)+'</td><td>'+format(x.captacao)+'</td><td>'+format(x.loja)+'</td>'
  +'<td>'+format(x.retirada)+'</td><td>'+esc(status)+'</td></tr>';
 }
@@ -55,7 +55,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    <label>Guia novo<input type="file" data-ambientacao="current" accept=".json,.csv"></label>
    <button type="button" class="primary-button" data-ambientacao="stock" disabled>Consultar saldos atuais</button>
   </div>
-  <p class="ambientacao-note">CSV: nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;capacidade;exposto. JSON: objeto com nome, versao, cenario e itens. PDFs/ZIPs ilustrados ainda exigem extração e validação; não são interpretados automaticamente nesta fase.</p>
+  <p class="ambientacao-note">CSV: nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;capacidade;exposto. Como alternativa à capacidade, informe frentes;empilhar;fundo (estimativa a conferir). JSON: objeto com nome, versao, cenario e itens. PDFs/ZIPs ilustrados ainda exigem extração e validação; não são interpretados automaticamente nesta fase.</p>
   <div class="inline-status" data-ambientacao="status" aria-live="polite">Importe o guia novo para visualizar a comparação.</div>
  </section>
  <section class="panel ambientacao-panel" data-ambientacao="results" hidden>
