@@ -5,7 +5,6 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||"pl
 const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
 const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,height:900}}),errors=[];
 page.on("pageerror",e=>errors.push(e.message));
-const status=()=>page.locator('[data-ambientacao="status"]');
 const waitForText=async text=>page.waitForFunction(value=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes(value),text,{timeout:10000});
 const file=(name,sku)=>({name,mimeType:"text/csv",buffer:Buffer.from(
  "nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;capacidade;exposto\n"
@@ -40,7 +39,7 @@ try{
  assert.equal(await page.locator('[data-act="stock"]').isEnabled(),true);
  await page.locator('[data-act="stock"]').click();
  await waitForText("consultados e salvos");
- let snapshot=await state();
+ const snapshot=await state();
  assert.ok(snapshot.updates>=1,"stock refresh must persist");
  const product=snapshot.mockPlan.rows.find(r=>r.sku==="05009");
  assert.equal(product.captacao,10);
