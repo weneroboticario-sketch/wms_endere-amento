@@ -125,7 +125,7 @@ export function parsePdfLayout(pages,filename="guia.pdf") {
    }
    for(const t of tokens){
     // Ordinary headings/commands (VERTIQUE, INCLUIR) are not special SKU codes.
-    if(/^(?=.*\d)[A-Z][A-Z0-9]{6,22}$/.test(t.text)&&!SKU.test(t.text)){
+    if((/^(?=.*\d)[A-Z][A-Z0-9]{6,22}$/.test(t.text)||/^(PROMO|COMBO|COMB|KIT)[A-Z0-9]{4,20}$/.test(t.text))&&!SKU.test(t.text)){
       if(dimensionTokens(tokens,t.x,t.y,width))
        warnings.push("Página "+(page.number||t.page)+": código especial "+t.text+" precisa de validação manual.");
     }
