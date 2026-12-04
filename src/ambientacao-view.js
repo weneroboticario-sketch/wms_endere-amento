@@ -3,6 +3,7 @@ import {extractPdfPlanograms} from "./ambientacao-pdf.js";
 import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
 import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
 import {escapeHtml} from "./utils.js";
+import {suggestAmbientacaoAlternatives} from "./ambientacao-alternativas.js";
 import {listAmbientacaoPlans,getAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
 import "./ambientacao.css";
 const esc=escapeHtml;
@@ -169,6 +170,17 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   html+='<p>Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+' = '+fmt(r.capacidade)+'</p>';
   html+='<p>Separar: <strong>'+fmt(r.retirada)+'</strong> · Separado: '+fmt(r.separado)+' · Conferido: '+fmt(r.conferido)+'</p>';
   if(r.excecao||r.exceptionReason)html+='<p class="ambientacao-warning">'+esc([r.excecao,r.exceptionReason].filter(Boolean).join(" • "))+'</p>';
+  const also=rows.filter(x=>x.sku===r.sku&&x.guia===r.guia);
+  if(also.length>1)html+='<p class="ambientacao-note">O mesmo SKU aparece em '+also.length+' posições no guia. Elas são mantidas separadas para execução, mas compartilham o saldo do produto.</p>';
+  const candidates=suggestAmbientacaoAlternatives(r,rows);
+  if(r.excecao||also.length>1){
+   html+='<details class="ambientacao-alternatives" open><summary>Alternativas para conferência ('+candidates.length+')</summary>';
+   if(!candidates.length)html+='<p>Nenhuma opção confirmada dentro dos guias carregados. Consulte o catálogo e a liderança; não substitua automaticamente.</p>';
+   for(const c of candidates)html+='<div class="ambientacao-alternative"><strong>'+esc(c.sku)+' — '+esc(c.descricao||"Descrição indisponível")+'</strong><small>'
+     +esc(c.prateleira)+' / '+esc(c.posicao)+' · CAPTAÇÃO '+fmt(c.disponivel)+'</small><small>'
+     +(c.tipo==="MESMO_SKU_OUTRA_POSICAO"?"Mesmo SKU em outra posição; não é outro produto.":"Descrição semelhante — NÃO é equivalência validada; exige autorização.")+'</small></div>';
+   html+='</details>';
+  }
   html+='<label>Responsável<input data-detail="assignee" value="'+esc(r.responsabilidade)+'" placeholder="Colaborador"></label>';
   html+='<label>Bipar SKU<input data-detail="scan" autocomplete="off" placeholder="'+esc(r.sku)+'"></label>';
   html+='<label>Quantidade física<input data-detail="qty" type="number" min="0" step="1" value="'+(r.retirada??"")+'"></label>';
@@ -196,7 +208,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   q("rows").innerHTML=visible.map(r=>{
    const i=rows.indexOf(r);
    return '<tr class="'+(r.id===selectedId?"ambientacao-selected":"")+'"><td><button type="button" data-act="select" data-row="'+i+'">'+esc(r.sku)+'</button><small>'+esc(r.descricao||"A conferir")+'</small></td>'
-    +'<td>'+esc(r.guia)+'<small>'+esc(r.prateleira)+(r.pagina?" · página "+fmt(r.pagina):"")+'</small></td>'
+    +'<td>'+esc(r.guia)+'<small>'+esc(r.prateleira)+' / '+esc(r.posicao)+(r.pagina?" · página "+fmt(r.pagina):"")+'</small></td>'
     +'<td>'+fmt(r.capacidade)+'</td><td><input type="number" min="0" step="1" aria-label="Exposto '+esc(r.sku)+'" data-act="exposto" data-row="'+i+'" value="'+(r.exposto??"")+'"></td>'
     +'<td>'+fmt(r.faltante)+'</td><td>'+fmt(r.captacao)+'</td><td>'+fmt(r.loja)+'</td><td>'+fmt(r.retirada)+'</td>'
     +'<td>'+esc(labels[r.status]||r.status)+(r.excecao?'<small>'+esc(r.excecao)+'</small>':"")+'</td></tr>';
