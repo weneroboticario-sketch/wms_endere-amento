@@ -7,7 +7,7 @@ test("security patch is confined to named public task RPCs",async()=>{
  assert.match(sql,/FROM PUBLIC, anon/);
  assert.match(sql,/TO authenticated/);
  assert.match(sql,/prosecdef/);
- assert.match(sql,/wms_perfil/);
+ assert.match(sql,/validar_tarefa/);
  assert.doesNotMatch(sql,/DELETE FROM|TRUNCATE|DROP TABLE/i);
  assert.doesNotMatch(sql,/\'wms_resolve_login_email\'/);
 });
