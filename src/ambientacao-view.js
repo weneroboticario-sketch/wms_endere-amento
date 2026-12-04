@@ -222,7 +222,8 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   q("current").disabled=!!saved;
   root.querySelector('[data-act="create"]').disabled=!!saved||!rows.length;
   root.querySelector('[data-act="finish"]').disabled=!saved||saved.status==="CONCLUIDA";
-  root.querySelector('[data-act="clear"]').disabled=!!saved;
+  root.querySelector('[data-act="clear"]').disabled=!!saved&&saved.status!=="CONCLUIDA";
+  root.querySelector('[data-act="clear"]').textContent=saved?.status==="CONCLUIDA"?"Iniciar novo ciclo":"Limpar rascunho";
   root.querySelector('[data-act="stock"]').disabled=!rows.length||!isCurrent();
   if(!rows.length)return;
   const m=ambientacaoMetrics(rows);
@@ -366,7 +367,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
    finally{b.disabled=false;}
   }else if(b.dataset.act==="clear"){
-   if(saved){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
+   if(saved&&saved.status!=="CONCLUIDA"){notify("Ciclo ativo protegido. Conclua o ciclo antes de iniciar outro; a opção Limpar não apaga ambientações salvas.",true);return;}
    requestId++;documents={current:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];render();
    notify("Rascunho local limpo. Nenhum plano ou estoque foi excluído.");
   }else if(b.dataset.act==="download"&&rows.length){
