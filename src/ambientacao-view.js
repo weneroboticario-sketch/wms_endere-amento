@@ -1,152 +1,245 @@
-import {normalizeGuide,parseGuideFile,createAmbientacaoPlan,aggregateStockPositions} from "./ambientacao-domain.js";
-import {escapeHtml} from "./utils.js";
+import {parseGuideFile,aggregateStockPositions} from "./ambientacao-domain.js";
 import {extractPdfPlanograms} from "./ambientacao-pdf.js";
+import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
+import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
+import {escapeHtml} from "./utils.js";
 import "./ambientacao.css";
-
-// Planning-only workflow: never upsert stock, create replenishment, or mark physical work completed.
 const esc=escapeHtml;
-const format=n=>n==null?"A conferir":Number(n).toLocaleString("pt-BR");
-async function loadStock(client,warehouse,items){
-  if(!client||!warehouse)throw new Error("Conexão ou estoque não disponível.");
-  const codes=[...new Set(items.filter(x=>x.mudanca!=="RETIRAR").map(x=>x.sku))];
-  const entries=[];
-  for(let i=0;i<codes.length;i+=35){
-    const group=codes.slice(i,i+35);
-    for(const source of ["CAPTACAO","LOJA"]){
-      // Hard limit avoids silently reading an unbounded history.
-      const {data,error}=await client.from("wms_stock_positions")
-        .select("codigo_material,source_type,total_disponivel,total_fisico")
-        .eq("warehouse_code",warehouse).eq("source_type",source).eq("active",true)
-        .eq("archived",false).in("codigo_material",group).limit(1001);
-      if(error)throw error;
-      if((data||[]).length>=1001)throw new Error("Muitos registros ativos para a consulta. Reduza o lote ou revise o endereçamento.");
-      entries.push(...(data||[]));
-    }
+const fmt=n=>n==null?"A conferir":Number(n).toLocaleString("pt-BR");
+const staffRoles=["ADMINISTRADOR","SUPERVISOR","OPERADOR","ATENDENTE"];
+const labels={PENDENTE:"Pendente",SEPARADO:"Separado",ORGANIZADO:"Organizado",CONFERIDO:"Conferido",APROVADO:"Aprovado",EXCECAO:"Exceção"};
+async function loadStock(client,warehouse,rows){
+ if(!client||!warehouse)throw new Error("Conexão ou estoque não disponível.");
+ const codes=[...new Set(rows.filter(r=>r.mudanca!=="RETIRAR").map(r=>r.sku))],positions=[];
+ for(let i=0;i<codes.length;i+=30){
+  for(const source of ["CAPTACAO","LOJA"]){
+   const {data,error}=await client.from("wms_stock_positions").select("codigo_material,source_type,total_disponivel,total_fisico")
+    .eq("warehouse_code",warehouse).eq("source_type",source).eq("active",true).eq("archived",false)
+    .in("codigo_material",codes.slice(i,i+30)).limit(1001);
+   if(error)throw error;
+   if((data||[]).length>=1001)throw new Error("Consulta excedeu o limite; verifique a duplicidade de endereços.");
+   positions.push(...(data||[]));
   }
-  const aggregated=aggregateStockPositions(entries);
-  for(const code of codes) {
-    const existing=aggregated[code]||{};
-    // Missing rows are zero, not a fabricated quantity. This is a completed live query.
-    aggregated[code]={captacao:existing.captacao||0,loja:existing.loja||0};
-  }
-  return aggregated;
-}
-function rowHtml(x,index,isCurrentRow){
- const label={NOVO:"Novo",INCLUIR:"Incluir",MOVER:"Mudar posição",MANTER:"Manter",CAPACIDADE:"Alterar capacidade",RETIRAR:"Retirar"}[x.mudanca]||x.mudanca;
- const status=x.excecao==="EXPOSICAO_NAO_CONFERIDA"?"Conferir exposição":x.excecao==="SALDO_INSUFICIENTE"?"Estoque insuficiente":x.excecao?"Saldo a conferir":"Conferir fisicamente";
- return '<tr><td><strong>'+esc(x.sku)+'</strong><small>'+esc(x.descricao||"Sem descrição")+'</small></td>'
- +'<td>'+esc(x.modulo)+' / '+esc(x.prateleira)+' / '+esc(x.posicao)+(x.pagina!=null?' <small>Guia PDF · pág. '+format(x.pagina)+'</small>':'')+'</td>'
- +'<td>'+esc(label)+'</td><td>'+format(x.capacidade)+(x.capacidadeOrigem==='DIMENSOES'?' <small>'+(x.frentes!=null?format(x.frentes)+' × '+format(x.empilhar)+' × '+format(x.fundo):'Frentes × Empilhar × Fundo')+'; conferir</small>':'')+'</td><td>'+(isCurrentRow?'<input type="number" min="0" step="1" style="width:80px" data-ambientacao-exposto="'+index+'" aria-label="Quantidade exposta SKU '+esc(x.sku)+'" value="'+(x.exposto==null?'':esc(x.exposto))+'" placeholder="Conferir">':format(x.exposto))+'</td>'
- +'<td>'+format(x.faltante)+'</td><td>'+format(x.captacao)+'</td><td>'+format(x.loja)+'</td>'
- +'<td>'+format(x.retirada)+'</td><td>'+esc(status)+'</td></tr>';
+ }
+ const balance=aggregateStockPositions(positions);
+ for(const code of codes)balance[code]=balance[code]||{captacao:0,loja:0};
+ return balance;
 }
 export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  if(root.dataset.ambientacaoMounted==="true")return root._ambientacaoController;
  root.dataset.ambientacaoMounted="true";
- let owner=getUser()?.id;
- let current=null,previous=null,balances={},warehouseLoaded=null;
- const pdfOptions={current:[],previous:[]};
- root.innerHTML=`
- <div class="page-title"><div><p class="eyebrow">Operação CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>
- <div class="ambientacao-root">
- <section class="panel ambientacao-panel">
-  <h3>1. Importar e conferir guias</h3>
-  <p>Planejamento em modo de conferência. Nenhum saldo, tarefa ou transferência é alterado.</p>
-  <div class="ambientacao-controls">
-   <label>Guia anterior (opcional)<input type="file" data-ambientacao="previous" accept=".pdf,application/pdf,.json,.csv"></label>
-   <label>Guia novo<input type="file" data-ambientacao="current" accept=".pdf,application/pdf,.json,.csv"></label>
-   <label data-ambientacao="previousScenarioWrap" hidden>Cenário do guia anterior<select data-ambientacao="previousScenario"></select></label>
-   <label data-ambientacao="currentScenarioWrap" hidden>Cenário do guia novo<select data-ambientacao="currentScenario"></select></label>
-   <button type="button" class="primary-button" data-ambientacao="stock" disabled>Consultar saldos atuais</button>
-  </div>
-  <p class="ambientacao-note">PDF é o formato principal: selecione diretamente seu guia de ambientação. Para documentos com dois planogramas, escolha o cenário correto da loja. O leitor identifica códigos, prateleiras e Frentes × Empilhar × Fundo onde houver texto selecionável. Confira o resultado antes de usar; imagens escaneadas e linhas ambíguas não são inventadas. CSV/JSON também continuam disponíveis.</p>
-  <div class="inline-status" data-ambientacao="status" aria-live="polite">Importe o guia novo para visualizar a comparação.</div>
- </section>
- <section class="panel ambientacao-panel" data-ambientacao="results" hidden>
-  <h3>2. Conferir diferenças e necessidades</h3>
-  <p data-ambientacao="summary"></p>
-  <div class="table-wrap ambientacao-table-wrap">
-   <table class="ambientacao-table"><thead><tr><th>Produto</th><th>Local</th><th>Diferença</th><th>Capac.</th><th>Exposto</th><th>Necessidade</th><th>CAPTAÇÃO</th><th>LOJA</th><th>Separar</th><th>Observação</th></tr></thead><tbody data-ambientacao="rows"></tbody></table>
-  </div>
-  <p class="ambientacao-note">Informe a quantidade física exposta na coluna Exposto para calcular o que falta. O PDF normalmente não informa essa quantidade. Não confundir saldo LOJA com unidades já expostas. Combos e linhas não reconhecidas precisam de revisão. Nenhuma movimentação ou substituição automática é realizada.</p>
- </section></div>`;
- const q=name=>root.querySelector('[data-ambientacao="'+name+'"]');
- const status=(message,error=false)=>{q("status").textContent=message;q("status").classList.toggle("is-error",error);};
- function render(){
-  if(!current){q("results").hidden=true;q("stock").disabled=true;return;}
-  q("stock").disabled=false;q("results").hidden=false;
-  const plan=createAmbientacaoPlan(current,previous,balances);
-  const changed=plan.filter(x=>x.mudanca!=="MANTER").length;
-  const exception=plan.filter(x=>x.excecao).length;
-  q("summary").textContent=current.nome+" · versão "+current.versao+" · cenário "+current.cenario+" · "+plan.length+" posições · "+changed+" mudanças · "+exception+" pendências de saldo";
-  q("rows").innerHTML=plan.map((row,i)=>rowHtml(row,i,i<current.itens.length)).join("");
- }
- function adoptGuide(kind,guide,message){
-   if(kind==="current")current=normalizeGuide(guide);else previous=normalizeGuide(guide);
-   balances={};warehouseLoaded=null;render();status(message);
- }
- function useSelectedPdfOption(kind){
-   const selected=q(kind+"Scenario").value;
-   const option=pdfOptions[kind].find(o=>o.cenario===selected);
-   if(!option||!option.guide)throw new Error("Cenário sem produtos confiáveis. Confira as tabelas do PDF.");
-   adoptGuide(kind,option.guide,"PDF "+(kind==="current"?"novo":"anterior")+" importado. Cenário: "+selected+". "+option.guide.itens.length+" produtos identificados. "+option.warnings.length+" alertas: "+option.warnings.slice(0,5).join(" ")+" Confira o resultado antes de abastecer.");
- }
- async function loadFile(kind,input){
-  const file=input.files?.[0];if(!file)return;
-  if(file.name.toLowerCase().endsWith(".pdf")){
-   status("Lendo diretamente o PDF "+file.name+" no seu dispositivo...");
-   const options=await extractPdfPlanograms(file);
-   pdfOptions[kind]=options;
-   const selector=q(kind+"Scenario");selector.replaceChildren();
-   for(const option of options){
-    const entry=document.createElement("option");entry.value=option.cenario;
-    entry.textContent=option.cenario.replaceAll("_"," ")+" ("+(option.guide?.itens.length||0)+" produtos)";
-    selector.appendChild(entry);
-   }
-   q(kind+"ScenarioWrap").hidden=options.length<2;
-   selector.value=(options.find(x=>x.guide)?.cenario||options[0]?.cenario||"");
-   useSelectedPdfOption(kind);
-   return;
-  }
-  if(file.size>2000000)throw new Error("Arquivo CSV/JSON acima do limite de 2 MB.");
-  pdfOptions[kind]=[];q(kind+"ScenarioWrap").hidden=true;
-  const guide=parseGuideFile(await file.text(),file.name);
-  adoptGuide(kind,guide,"Guia estruturado importado. Confira SKU, capacidade, posição e cenário antes de executar.");
- }
- for(const type of ["current","previous"])q(type+"Scenario").addEventListener("change",()=>{
-  try{useSelectedPdfOption(type);}catch(e){status(e.message,true);}
- });
- q("rows").addEventListener("change",event=>{
-  const field=event.target.closest("[data-ambientacao-exposto]");
-  if(!field||!current||!isCurrent())return;
-  const i=Number(field.dataset.ambientacaoExposto),raw=field.value.trim();
-  if(!Number.isSafeInteger(i)||i<0||i>=current.itens.length)return;
-  if(raw!==""&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw)))){status("Informe um número inteiro não negativo para a quantidade exposta.",true);return;}
-  current.itens[i]={...current.itens[i],exposto:raw===""?null:Number(raw)};
-  render();status("Quantidade exposta atualizada somente neste planejamento. Nenhum saldo sistêmico foi alterado.");
- });
- for(const type of ["current","previous"])q(type).addEventListener("change",async event=>{
-  try{await loadFile(type,event.target);}catch(e){if(type==="current")current=null;else previous=null;balances={};warehouseLoaded=null;render();status("Falha ao importar: "+e.message,true);}
- });
- q("stock").addEventListener("click",async()=>{
-  const user=getUser(),warehouse=getWarehouse();
-  if(!user||!isCurrent()||!["ADMINISTRADOR","SUPERVISOR","OPERADOR"].includes(user.role)){status("Acesso não autorizado.",true);return;}
-  if(!current){status("Importe o guia novo.",true);return;}
-  if(previous&&current.cenario!==previous.cenario){status("Cenários diferentes: confira a comparação antes de utilizar o planejamento.",true);return;}
-  const button=q("stock");button.disabled=true;status("Consultando posições ativas da CAPTAÇÃO e LOJA...");
+ let owner=getUser()?.id,warehouse=getWarehouse();
+ let documents={current:[],previous:[]},rows=[],balance={},selectedId=null,filter="todos",warnings=[],requestId=0;
+ root.innerHTML=[
+  '<div class="page-title"><div><p class="eyebrow">CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>',
+  '<div class="ambientacao-root"><section class="panel ambientacao-panel">',
+  '<div class="ambientacao-head"><div><h3>1. Importar guias e comparar ciclos</h3>',
+  '<p class="ambientacao-note">Vários PDFs ou ZIPs no mesmo planejamento. Não movimenta saldo.</p></div>',
+  '<button class="ambientacao-outline" data-act="clear" type="button">Limpar</button></div>',
+  '<div class="ambientacao-controls"><label>Guias novos (múltiplos PDFs/ZIPs)',
+  '<input type="file" multiple data-ambientacao="current" accept=".pdf,.zip,.csv,.json,application/pdf,application/zip"></label>',
+  '<label>Guias anteriores (opcional)<input type="file" multiple data-ambientacao="previous" accept=".pdf,.zip,.csv,.json,application/pdf,application/zip"></label>',
+  '<button type="button" class="primary-button" data-act="stock" disabled>Consultar saldos</button></div>',
+  '<p class="ambientacao-note">Selecione os arquivos de uma só vez ou um ZIP. Cada guia tem cenário próprio. PDFs ilustrados sem texto selecionável e combos especiais exigem conferência humana.</p>',
+  '<div class="inline-status" data-ambientacao="status" aria-live="polite">Selecione os guias para iniciar.</div>',
+  '<div data-ambientacao="files" class="ambientacao-files"></div></section>',
+  '<section class="panel ambientacao-panel" data-ambientacao="work" hidden>',
+  '<div class="ambientacao-head"><div><h3>2. Separar → Organizar → Conferir → Aprovar</h3>',
+  '<p class="ambientacao-note">Bipagem confirma o trabalho físico; nenhuma transferência é registrada automaticamente.</p></div>',
+  '<button class="ambientacao-outline" type="button" data-act="download">Exportar CSV</button></div>',
+  '<div class="ambientacao-kpis" data-ambientacao="metrics"></div>',
+  '<div class="ambientacao-filters" data-ambientacao="filters">',
+  '<button type="button" data-filter="todos">Todos</button><button type="button" data-filter="pendentes">Pendentes</button>',
+  '<button type="button" data-filter="excecoes">Exceções</button><button type="button" data-filter="concluidos">Concluídos</button></div>',
+  '<div class="ambientacao-workgrid"><div class="ambientacao-table-wrap"><table class="ambientacao-table">',
+  '<thead><tr><th>Produto</th><th>Guia / Prateleira</th><th>Capac.</th><th>Exposto</th><th>Falta</th><th>CAPTAÇÃO</th><th>LOJA</th><th>Separar</th><th>Etapa</th></tr></thead>',
+  '<tbody data-ambientacao="rows"></tbody></table></div>',
+  '<aside class="ambientacao-detail" data-ambientacao="detail"></aside></div>',
+  '<p class="ambientacao-note">Não substituir produtos, compor kits nem transferir saldos sem autorização. Itens faltantes e códigos especiais devem ser conferidos antes de executar.</p>',
+  '</section></div>'
+ ].join("");
+ const q=k=>root.querySelector('[data-ambientacao="'+k+'"]');
+ const notify=(s,error=false)=>{q("status").textContent=s;q("status").classList.toggle("is-error",error);};
+ const selectedGuides=kind=>documents[kind].filter(d=>d.selected>=0&&d.options[d.selected]?.guide).map(d=>({guide:d.options[d.selected].guide}));
+ function buildPlan(){
+  const previous=new Map(rows.map(r=>[r.id,r]));
+  const active=selectedGuides("current");
+  if(!active.length){rows=[];selectedId=null;render();return;}
   try{
-    const compare=createAmbientacaoPlan(current,previous);
-    const values=await loadStock(client,warehouse,compare);
-    if(!isCurrent()||getWarehouse()!==warehouse||getUser()?.id!==user.id){status("O usuário ou estoque mudou; consulta descartada.",true);return;}
-    balances=values;warehouseLoaded=warehouse;render();
-    status("Saldos consultados no estoque "+warehouse+". Planejamento não movimenta produtos; conferir exposição física.");
-  }catch(e){balances={};warehouseLoaded=null;render();status("Não foi possível consultar saldos: "+e.message,true);}
-  finally{button.disabled=false;}
+   rows=combineAmbientacaoGuides(active,selectedGuides("previous"),balance).map(r=>{
+    const old=previous.get(r.id);
+    if(!old||old.ciclo!==r.ciclo||old.capacidade!==r.capacidade||old.retirada!==r.retirada)return r;
+    return {...r,status:old.status,separado:old.separado,organizado:old.organizado,conferido:old.conferido,
+     approvedBy:old.approvedBy,responsabilidade:old.responsabilidade,events:old.events,exceptionReason:old.exceptionReason,evidence:old.evidence};
+   });
+   if(!rows.some(r=>r.id===selectedId))selectedId=rows[0]?.id||null;
+   render();
+  }catch(e){rows=[];selectedId=null;render();notify("Revise as categorias e cenários: "+e.message,true);}
+ }
+ function drawFiles(){
+  let html="";
+  for(const kind of ["current","previous"]){
+   html+='<h4>'+(kind==="current"?"Guias novos":"Guias anteriores")+' ('+documents[kind].length+')</h4>';
+   documents[kind].forEach((doc,i)=>{
+    const opts=doc.options.map((o,j)=>'<option value="'+j+'" '+(doc.selected===j?"selected":"")+'>'+esc(o.cenario.replaceAll("_"," "))+' · '+(o.guide?.itens.length||0)+' produtos</option>').join("");
+    html+='<div class="ambientacao-file"><div><strong>'+esc(doc.name)+'</strong><small>'+esc(doc.error||((doc.options[doc.selected]?.guide?.itens.length||0)+" linhas reconhecidas"))+'</small></div>';
+    if(opts)html+='<label>Cenário<select data-act="scenario" data-kind="'+kind+'" data-index="'+i+'">'+opts+'</select></label>';
+    html+='<button type="button" data-act="remove" data-kind="'+kind+'" data-index="'+i+'">Remover</button>';
+    if(doc.errors.length)html+='<details><summary>'+doc.errors.length+' alerta(s)</summary><ul>'+doc.errors.slice(0,30).map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul></details>';
+    html+='</div>';
+   });
+  }
+  if(warnings.length)html+='<details><summary>Arquivos não processados ('+warnings.length+')</summary><ul>'+warnings.map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul></details>';
+  q("files").innerHTML=html;
+ }
+ function drawDetail(){
+  const r=rows.find(x=>x.id===selectedId);
+  if(!r){q("detail").textContent="Selecione um produto.";return;}
+  const role=getUser()?.role;
+  const options=[["SEPARAR","Bipar / Separar"],["ORGANIZAR","Organizar na LOJA"],["CONFERIR","Confirmar conferência"],
+   ["VERIFICAR","Confirmar sem necessidade"],["REMOVER","Retirar da exposição"],["APROVAR","Aprovar"],
+   ["RESOLVER","Reabrir exceção"]].filter(([act])=>actionAllowed(r,act,role));
+  let html='<h4>'+esc(r.sku)+' — '+esc(r.descricao||"Descrição a conferir")+'</h4>';
+  html+='<p>'+esc(r.guia)+' · '+esc(r.prateleira)+' · Guia pág. '+fmt(r.pagina)+'</p>';
+  html+='<p>Frentes × Empilhar × Fundo: '+fmt(r.frentes)+' × '+fmt(r.empilhar)+' × '+fmt(r.fundo)+' = '+fmt(r.capacidade)+'</p>';
+  html+='<p>Separar: <strong>'+fmt(r.retirada)+'</strong> · Separado: '+fmt(r.separado)+' · Conferido: '+fmt(r.conferido)+'</p>';
+  if(r.excecao||r.exceptionReason)html+='<p class="ambientacao-warning">'+esc([r.excecao,r.exceptionReason].filter(Boolean).join(" • "))+'</p>';
+  html+='<label>Responsável<input data-detail="assignee" value="'+esc(r.responsabilidade)+'" placeholder="Colaborador"></label>';
+  html+='<label>Bipar SKU<input data-detail="scan" autocomplete="off" placeholder="'+esc(r.sku)+'"></label>';
+  html+='<label>Quantidade física<input data-detail="qty" type="number" min="0" step="1" value="'+(r.retirada??"")+'"></label>';
+  html+='<label>Prateleira de destino<input data-detail="position" value="'+esc(r.prateleira)+'"></label>';
+  html+='<label>Motivo da exceção<input data-detail="reason" placeholder="Ruptura, divergência, combo..."></label>';
+  html+='<div class="ambientacao-actions">'+options.map(([act,name])=>'<button type="button" data-act="workflow" data-action="'+act+'">'+esc(name)+'</button>').join("");
+  if(actionAllowed(r,"ATRIBUIR",role))html+='<button type="button" data-act="workflow" data-action="ATRIBUIR">Atribuir</button>';
+  if(r.status!=="APROVADO")html+='<button type="button" data-act="workflow" data-action="EXCECAO">Registrar exceção</button>';
+  html+='</div><small>Etapas registradas neste planejamento. Nenhum saldo é movimentado.</small>';
+  q("detail").innerHTML=html;
+ }
+ function render(){
+  drawFiles();
+  q("work").hidden=!rows.length;
+  q("stock").disabled=!rows.length||!isCurrent();
+  if(!rows.length)return;
+  const m=ambientacaoMetrics(rows);
+  q("metrics").innerHTML=[["Itens previstos",m.total],["Pendentes",m.pending],["Exceções",m.exceptions],
+   ["Aprovados",m.approved],["Progresso",m.percent+"%"]].map(([name,val])=>'<div><strong>'+esc(val)+'</strong><small>'+esc(name)+'</small></div>').join("");
+  q("filters").querySelectorAll("button").forEach(b=>b.classList.toggle("is-active",b.dataset.filter===filter));
+  const visible=rows.filter(r=>filter==="todos"||(filter==="pendentes"&&r.status==="PENDENTE")
+   ||(filter==="excecoes"&&(r.status==="EXCECAO"||!!r.excecao))
+   ||(filter==="concluidos"&&["CONFERIDO","APROVADO"].includes(r.status)));
+  q("rows").innerHTML=visible.map(r=>{
+   const i=rows.indexOf(r);
+   return '<tr class="'+(r.id===selectedId?"ambientacao-selected":"")+'"><td><button type="button" data-act="select" data-row="'+i+'">'+esc(r.sku)+'</button><small>'+esc(r.descricao||"A conferir")+'</small></td>'
+    +'<td>'+esc(r.guia)+'<small>'+esc(r.prateleira)+(r.pagina?" · página "+fmt(r.pagina):"")+'</small></td>'
+    +'<td>'+fmt(r.capacidade)+'</td><td><input type="number" min="0" step="1" aria-label="Exposto '+esc(r.sku)+'" data-act="exposto" data-row="'+i+'" value="'+(r.exposto??"")+'"></td>'
+    +'<td>'+fmt(r.faltante)+'</td><td>'+fmt(r.captacao)+'</td><td>'+fmt(r.loja)+'</td><td>'+fmt(r.retirada)+'</td>'
+    +'<td>'+esc(labels[r.status]||r.status)+(r.excecao?'<small>'+esc(r.excecao)+'</small>':"")+'</td></tr>';
+  }).join("");
+  drawDetail();
+ }
+ async function importFiles(kind,fileList){
+  const request=++requestId;
+  notify("Lendo os PDFs e identificando os cenários...");
+  const expanded=await expandAmbientacaoInputs(fileList);warnings.push(...expanded.warnings);
+  for(const file of expanded.files){
+   if(request!==requestId||!isCurrent())return;
+   const doc={name:file.name,options:[],selected:-1,errors:[],error:""};
+   try{
+    doc.options=file.name.toLowerCase().endsWith(".pdf")?await extractPdfPlanograms(file):
+      [{cenario:"PADRAO",guide:parseGuideFile(await file.text(),file.name),warnings:[]}];
+    doc.selected=doc.options.findIndex(o=>o.guide);
+    doc.errors=doc.options.flatMap(o=>o.warnings||[]);
+    if(doc.selected<0)doc.error="Não foram identificadas linhas completas; confira os alertas.";
+   }catch(e){doc.error=e.message;doc.errors=[e.message];}
+   const existing=documents[kind].findIndex(d=>d.name===doc.name);
+   if(existing>=0)documents[kind][existing]=doc;else documents[kind].push(doc);
+   if(documents[kind].length>40){documents[kind].length=40;warnings.push("Máximo de 40 guias.");break;}
+   balance={};buildPlan(); // o progresso dos outros arquivos é preservado durante o lote
+  }
+  const recognized=documents[kind].filter(d=>d.selected>=0).length;
+  notify(recognized+" guia(s) reconhecido(s) em "+(kind==="current"?"Novos":"Anteriores")+
+   ". Selecione o cenário de cada PDF e confira os alertas.",!recognized);
+ }
+ for(const kind of ["current","previous"])q(kind).addEventListener("change",async e=>{
+  const list=e.target.files;e.target.value="";
+  try{await importFiles(kind,list);}catch(err){notify("Importação interrompida: "+err.message,true);}
+ });
+ q("files").addEventListener("change",e=>{
+  const element=e.target.closest('[data-act="scenario"]');if(!element)return;
+  const doc=documents[element.dataset.kind]?.[Number(element.dataset.index)];if(!doc)return;
+  doc.selected=Number(element.value);balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
+ });
+ q("files").addEventListener("click",e=>{
+  const b=e.target.closest('[data-act="remove"]');if(!b)return;
+  documents[b.dataset.kind]?.splice(Number(b.dataset.index),1);
+  balance={};buildPlan();notify("Guia removido deste planejamento.");
+ });
+ q("filters").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;render();
+ });
+ q("rows").addEventListener("click",e=>{
+  const b=e.target.closest('[data-act="select"]');if(!b)return;
+  selectedId=rows[Number(b.dataset.row)]?.id;render();
+ });
+ q("rows").addEventListener("change",e=>{
+  const input=e.target.closest('[data-act="exposto"]');if(!input||!isCurrent())return;
+  const r=rows[Number(input.dataset.row)];if(!r)return;
+  if(r.status!=="PENDENTE"){notify("Etapa já iniciada; não altere a contagem sem reabrir.",true);render();return;}
+  const value=input.value.trim();
+  if(value&&!/^\d+$/.test(value)){notify("Digite quantidade inteira não negativa.",true);render();return;}
+  const n=value===""?null:Number(value);
+  if(n!==null&&!Number.isSafeInteger(n)){notify("Quantidade inválida.",true);render();return;}
+  for(const doc of documents.current){
+   const guide=doc.options[doc.selected]?.guide;
+   if(guide?.nome!==r.guia||guide?.cenario!==r.cenario)continue;
+   const item=guide.itens.find(x=>x.sku===r.sku&&x.modulo===r.modulo&&x.prateleira===r.prateleira&&x.posicao===r.posicao);
+   if(item){item.exposto=n;break;}
+  }
+  buildPlan();notify("Exposição física registrada somente no plano. Nenhum saldo alterado.");
+ });
+ q("detail").addEventListener("click",e=>{
+  const b=e.target.closest('[data-act="workflow"]');if(!b||!isCurrent())return;
+  const r=rows.find(x=>x.id===selectedId);if(!r)return;
+  const d=k=>q("detail").querySelector('[data-detail="'+k+'"]')?.value;
+  try{
+   const next=applyAmbientacaoAction(r,b.dataset.action,{
+    userId:getUser()?.id,role:getUser()?.role,operationId:crypto.randomUUID(),
+    scan:d("scan"),amount:d("qty"),position:d("position"),reason:d("reason"),assignee:d("assignee")
+   });
+   rows=rows.map(x=>x.id===r.id?next:x);render();
+   notify("Ação "+b.dataset.action+" registrada para "+r.sku+" neste planejamento.");
+  }catch(err){notify(err.message,true);}
+ });
+ root.addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  if(b.dataset.act==="stock"){
+   if(!isCurrent()||!staffRoles.includes(getUser()?.role)){notify("Acesso não autorizado.",true);return;}
+   const actor=getUser().id,vd=getWarehouse(),request=requestId;b.disabled=true;
+   notify("Consultando saldos atuais do "+vd+"...");
+   try{
+    const values=await loadStock(client,vd,rows);
+    if(actor!==getUser()?.id||vd!==getWarehouse()||request!==requestId||!isCurrent())throw new Error("VD, usuário ou arquivos foram alterados.");
+    balance=values;buildPlan();notify("Saldos CAPTAÇÃO/LOJA consultados. Confira a contagem física.");
+   }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
+   finally{b.disabled=false;}
+  }else if(b.dataset.act==="clear"){
+   requestId++;documents={current:[],previous:[]};rows=[];balance={};selectedId=null;warnings=[];render();
+   notify("Planejamento limpo. Estoque e históricos existentes não foram alterados.");
+  }else if(b.dataset.act==="download"&&rows.length){
+   const csv=exportAmbientacaoCsv(rows),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+   const link=document.createElement("a");link.href=url;
+   link.download="ambientacao-"+getWarehouse()+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
  });
  const controller={refresh(){
-  if(getUser()?.id!==owner){owner=getUser()?.id;current=null;previous=null;balances={};warehouseLoaded=null;q("current").value="";q("previous").value="";render();status("Sessão alterada. Reimporte os guias com a conta atual.",true);return;}
-  if(warehouseLoaded&&warehouseLoaded!==getWarehouse()){balances={};warehouseLoaded=null;render();status("VD alterado. Consulte novamente os saldos antes de usar o planejamento.");}
+  if(getUser()?.id!==owner){
+   owner=getUser()?.id;requestId++;documents={current:[],previous:[]};rows=[];balance={};selectedId=null;warnings=[];
+   render();notify("Sessão alterada; dados temporários deste planejamento descartados.",true);return;
+  }
+  if(getWarehouse()!==warehouse){
+   warehouse=getWarehouse();balance={};buildPlan();notify("VD alterado. Consulte novamente os saldos para este VD.",true);
+  }
  }};
- root._ambientacaoController=controller;
- return controller;
+ root._ambientacaoController=controller;render();return controller;
 }
