@@ -7272,6 +7272,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function canAccessScreen(screenId) {
     // This check controls navigation UX only. Supabase RLS is the authorization boundary.
+    if (screenId === "ambientacao") return !IS_CP_ALAMO && !isGlobalDashboardScope() && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].includes(authState.currentUser.role);
     if (screenId === "excellence") return !IS_CP_ALAMO && import.meta.env.VITE_LOGISTICA_EXCELENCIA_ENABLED === "true" && !!authState.currentUser && ["ADMINISTRADOR", "SUPERVISOR"].includes(authState.currentUser.role) && !isGlobalDashboardScope();
     if (!authState.currentUser) return false;
     if (screenId === "atendimentosCaixa") return !IS_CP_ALAMO && !isGlobalDashboardScope() && ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR", "CAIXA"].includes(authState.currentUser.role);
