@@ -112,7 +112,7 @@ export function parsePdfLayout(pages,filename="guia.pdf") {
     seen.add(id);
     accepted.push({sku,descricao:clean(description).slice(0,180),modulo:shelf.modulo,prateleira:shelf.prateleira,
       posicao:shelf.posicao,frentes:dimensions[0],empilhar:dimensions[1],fundo:dimensions[2],
-      exposto:null,pagina:page.number||token.page});
+      exposto:null,pagina:page.number||token.page,requerComposicao:/\b(COMB|COMBO|KIT)\b/i.test(description)});
    }
    for(const t of tokens){
     if(/^[A-Z][A-Z0-9]{6,22}$/.test(t.text)&&!/^(PRATELEIRA|PLANOGRAMA|PRODUTO)$/.test(t.text)&&!SKU.test(t.text)){
