@@ -1,6 +1,6 @@
 import {mountAmbientacao} from "../src/ambientacao-view.js";
 const demoUser={id:"fixture-admin",role:"ADMINISTRADOR"};
-const restore=new URLSearchParams(location.search).has("resume");
+const restore=new window.URLSearchParams(window.location.search).has("resume");
 const plan={
  id:"00000000-0000-4000-8000-000000000001",title:"Ciclo C17/26 — VDCG",
  warehouse_code:"VDCG",cycle_code:"C17/26",revision:3,status:"EM_ANDAMENTO",
