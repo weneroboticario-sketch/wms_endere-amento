@@ -7,7 +7,7 @@ const page=await browser.newPage({acceptDownloads:true,viewport:{width:1440,heig
 page.on("pageerror",e=>errors.push(e.message));
 page.on("console",msg=>{if(msg.type()==="error")errors.push("console: "+msg.text());});
 const waitForText=async text=>page.waitForFunction(value=>document.querySelector('[data-ambientacao="status"]')?.textContent?.includes(value),text,{timeout:10000});
-const file=(name,sku)=>({name,mimeType:"text/csv",buffer:Buffer.from(
+const file=(name,sku)=>({name:name+".csv",mimeType:"text/csv",buffer:Buffer.from(
  "nome;versao;cenario;sku;descricao;modulo;prateleira;posicao;capacidade;exposto\n"
  +name+";C17/26;PADRAO;"+sku+";Produto "+sku+";M1;P1;A;12;2","utf8")});
 const state=()=>page.evaluate(()=>window.ambientacaoFixture.getState());
