@@ -29,6 +29,9 @@ export function combineAmbientacaoGuides(current,previous=[],balances={}){
 export function actionAllowed(row,action,role){
  const permitted=["ADMINISTRADOR","SUPERVISOR","OPERADOR","ATENDENTE"];
  if(!permitted.includes(role))return false;
+ if(action==="RESOLVER")return ["ADMINISTRADOR","SUPERVISOR"].includes(role)&&row.status==="EXCECAO";
+ if(action==="REMOVER")return row.mudanca==="RETIRAR"&&row.status==="PENDENTE";
+ if(action==="VERIFICAR")return row.mudanca!=="RETIRAR"&&row.status==="PENDENTE"&&row.faltante===0&&row.excecao===null;
  if(action==="APROVAR")return ["ADMINISTRADOR","SUPERVISOR"].includes(role)&&row.status==="CONFERIDO";
  if(action==="EXCECAO")return row.status!=="APROVADO";
  if(action==="ATRIBUIR")return ["ADMINISTRADOR","SUPERVISOR"].includes(role)&&row.status!=="APROVADO";
@@ -54,11 +57,21 @@ export function applyAmbientacaoAction(row,action,{userId,role,operationId,scan,
   if(clean(scan).toUpperCase()!==clean(row.sku).toUpperCase())throw new Error("Bipagem diferente do SKU solicitado.");
   if(clean(position).toUpperCase()!==clean(row.prateleira).toUpperCase())throw new Error("Confirme a prateleira de destino antes de organizar.");
   result.organizado=row.separado;result.status="ORGANIZADO";
+ }else if(action==="REMOVER"){
+  if(clean(scan).toUpperCase()!==clean(row.sku).toUpperCase())throw new Error("Confirme o SKU retirado da exposição.");
+  if(clean(position).toUpperCase()!==clean(row.prateleira).toUpperCase())throw new Error("Confirme a prateleira antes da retirada.");
+  const removed=number(amount);if(removed===null)throw new Error("Informe a quantidade física retirada.");
+  result.organizado=removed;result.conferido=removed;result.status="CONFERIDO";
+ }else if(action==="VERIFICAR"){
+  if(clean(scan).toUpperCase()!==clean(row.sku).toUpperCase())throw new Error("Bipagem diferente do SKU do guia.");
+  result.status="CONFERIDO";
+ }else if(action==="RESOLVER"){
+  result.exceptionReason="";result.status="PENDENTE";
  }else if(action==="CONFERIR"){
   if(row.organizado<1)throw new Error("Nenhuma unidade organizada para conferir.");
   result.conferido=row.organizado;result.status="CONFERIDO";
  }else if(action==="APROVAR"){
-  if(row.conferido<1)throw new Error("A conferência ainda não foi concluída.");
+  if(row.status!=="CONFERIDO")throw new Error("A conferência ainda não foi concluída.");
   result.approvedBy=userId;result.status="APROVADO";
  }else if(action==="EXCECAO"){
   if(clean(reason).length<5)throw new Error("Explique a exceção com pelo menos cinco caracteres.");
