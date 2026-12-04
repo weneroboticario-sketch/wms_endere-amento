@@ -115,7 +115,21 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  function buildPlan(){
   const previous=new Map(rows.map(r=>[r.id,r]));
   const active=selectedGuides("current");
-  if(!active.length){rows=[];selectedId=null;render();return;}
+  if(!active.length){
+   if(saved){
+    rows=rows.map(r=>{
+     if(r.status!=="PENDENTE")return r;
+     const b=balance[r.sku]||{};
+     const faltante=r.mudanca==="RETIRAR"?0:r.exposto==null?null:Math.max(0,r.capacidade-r.exposto);
+     const captacao=b.captacao??null,loja=b.loja??null;
+     const retirada=r.mudanca==="RETIRAR"?0:captacao==null||faltante==null?null:Math.min(faltante,captacao);
+     const excecao=r.mudanca==="RETIRAR"?null:r.exposto==null?"EXPOSICAO_NAO_CONFERIDA":captacao==null?"SALDO_NAO_CONFERIDO":captacao<faltante?"SALDO_INSUFICIENTE":null;
+     return {...r,faltante,captacao,loja,retirada,excecao};
+    });
+    render();return;
+   }
+   rows=[];selectedId=null;render();return;
+  }
   try{
    rows=combineAmbientacaoGuides(active,selectedGuides("previous"),balance).map(r=>{
     const old=previous.get(r.id);
@@ -202,6 +216,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
     doc.errors=doc.options.flatMap(o=>o.warnings||[]);
     if(doc.selected<0)doc.error="Não foram identificadas linhas completas; confira os alertas.";
    }catch(e){doc.error=e.message;doc.errors=[e.message];}
+   saved=null;paintSaved();
    const existing=documents[kind].findIndex(d=>d.name===doc.name);
    if(existing>=0)documents[kind][existing]=doc;else documents[kind].push(doc);
    if(documents[kind].length>40){documents[kind].length=40;warnings.push("Máximo de 40 guias.");break;}
@@ -218,12 +233,12 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  q("files").addEventListener("change",e=>{
   const element=e.target.closest('[data-act="scenario"]');if(!element)return;
   const doc=documents[element.dataset.kind]?.[Number(element.dataset.index)];if(!doc)return;
-  doc.selected=Number(element.value);balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
+  doc.selected=Number(element.value);saved=null;paintSaved();balance={};buildPlan();notify("Cenário atualizado. Revise a exposição e consulte os saldos.");
  });
  q("files").addEventListener("click",e=>{
   const b=e.target.closest('[data-act="remove"]');if(!b)return;
   documents[b.dataset.kind]?.splice(Number(b.dataset.index),1);
-  balance={};buildPlan();notify("Guia removido deste planejamento.");
+  saved=null;paintSaved();balance={};buildPlan();notify("Guia removido deste planejamento.");
  });
  q("filters").addEventListener("click",e=>{
   const b=e.target.closest("button[data-filter]");if(!b)return;filter=b.dataset.filter;render();
@@ -274,7 +289,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
    }catch(err){notify("Falha ao consultar saldos: "+err.message,true);}
    finally{b.disabled=false;}
   }else if(b.dataset.act==="clear"){
-   requestId++;documents={current:[],previous:[]};rows=[];balance={};selectedId=null;warnings=[];render();
+   requestId++;documents={current:[],previous:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];render();
    notify("Planejamento limpo. Estoque e históricos existentes não foram alterados.");
   }else if(b.dataset.act==="download"&&rows.length){
    const csv=exportAmbientacaoCsv(rows),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
@@ -285,11 +300,11 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  });
  const controller={refresh(){
   if(getUser()?.id!==owner){
-   owner=getUser()?.id;requestId++;documents={current:[],previous:[]};rows=[];balance={};selectedId=null;warnings=[];
+   owner=getUser()?.id;requestId++;documents={current:[],previous:[]};rows=[];balance={};saved=null;paintSaved();selectedId=null;warnings=[];
    render();notify("Sessão alterada; dados temporários deste planejamento descartados.",true);return;
   }
   if(getWarehouse()!==warehouse){
-   warehouse=getWarehouse();balance={};buildPlan();notify("VD alterado. Consulte novamente os saldos para este VD.",true);
+   warehouse=getWarehouse();balance={};saved=null;paintSaved();rows=[];documents={current:[],previous:[]};buildPlan();notify("VD alterado. Consulte novamente os saldos para este VD.",true);
   }
  }};
  root._ambientacaoController=controller;render();return controller;
