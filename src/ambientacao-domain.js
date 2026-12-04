@@ -2,7 +2,7 @@
 // Imported guides are proposals, never authoritative inventory movements.
 const LIMIT=1500;
 const clean=value=>String(value??"").trim();
-const int=(value,label)=>{const n=Number(value);if(!Number.isSafeInteger(n)||n<0)throw new Error(label+" precisa ser inteiro não negativo.");return n;};
+const int=(value,label)=>{if(clean(value)==="")throw new Error(label+" não pode ficar vazio.");const n=Number(value);if(!Number.isSafeInteger(n)||n<0)throw new Error(label+" precisa ser inteiro não negativo.");return n;};
 const key=item=>[item.modulo.toUpperCase(),item.prateleira.toUpperCase(),item.posicao.toUpperCase()].join("|");
 const itemKey=item=>key(item)+"|"+item.sku;
 const normString=(v,label,max=100)=>{const s=clean(v);if(!s||s.length>max)throw new Error(label+" obrigatório (até "+max+" caracteres).");return s;};
@@ -16,7 +16,7 @@ function rowFrom(raw,i) {
     prateleira:normString(raw.prateleira,"Prateleira da linha "+(i+1),70),
     posicao:normString(raw.posicao??raw.nivel,"Posição da linha "+(i+1),70),
     capacidade:int(raw.capacidade,"Capacidade da linha "+(i+1)),
-    exposto:raw.exposto==null&&raw.quantidade_atual==null?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
+    exposto:clean(raw.exposto??raw.quantidade_atual)===""?null:int(raw.exposto??raw.quantidade_atual,"Exposto da linha "+(i+1)),
     tipo:clean(raw.tipo||"PRODUTO").toUpperCase()
   };
 }
