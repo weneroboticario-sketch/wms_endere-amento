@@ -272,6 +272,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   q("showMore").hidden=visible.length<=visibleLimit;
   q("showMore").textContent="Mostrar mais "+Math.min(80,visible.length-visibleLimit)+" de "+(visible.length-visibleLimit)+" posições";
   q("detail").hidden=!detailOpen;
+  root.querySelector(".ambientacao-workgrid").classList.toggle("has-detail",detailOpen);
   if(detailOpen)drawDetail();
   paintSaved();
  }
