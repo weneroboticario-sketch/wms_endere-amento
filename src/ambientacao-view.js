@@ -3,6 +3,7 @@ import {extractPdfPlanograms} from "./ambientacao-pdf.js";
 import {expandAmbientacaoInputs} from "./ambientacao-imports.js";
 import {combineAmbientacaoGuides,applyAmbientacaoAction,actionAllowed,ambientacaoMetrics,exportAmbientacaoCsv} from "./ambientacao-workflow.js";
 import {escapeHtml} from "./utils.js";
+import {listAmbientacaoPlans,getAmbientacaoPlan,createAmbientacaoPlanRecord,saveAmbientacaoPlanRecord} from "./ambientacao-service.js";
 import "./ambientacao.css";
 const esc=escapeHtml;
 const fmt=n=>n==null?"A conferir":Number(n).toLocaleString("pt-BR");
@@ -30,6 +31,7 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
  root.dataset.ambientacaoMounted="true";
  let owner=getUser()?.id,warehouse=getWarehouse();
  let documents={current:[],previous:[]},rows=[],balance={},selectedId=null,filter="todos",warnings=[],requestId=0;
+ let saved=null,saveBusy=false;
  root.innerHTML=[
   '<div class="page-title"><div><p class="eyebrow">CAPTAÇÃO → LOJA</p><h2>Ambientação Inteligente</h2></div></div>',
   '<div class="ambientacao-root"><section class="panel ambientacao-panel">',
@@ -42,6 +44,14 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   '<button type="button" class="primary-button" data-act="stock" disabled>Consultar saldos</button></div>',
   '<p class="ambientacao-note">Selecione os arquivos de uma só vez ou um ZIP. Cada guia tem cenário próprio. PDFs ilustrados sem texto selecionável e combos especiais exigem conferência humana.</p>',
   '<div class="inline-status" data-ambientacao="status" aria-live="polite">Selecione os guias para iniciar.</div>',
+  '<div class="ambientacao-savebar"><label>Identificação do plano<input data-ambientacao="planTitle" placeholder="Ex.: C17/26 — Cabelos + Gôndola Eudora"></label>',
+  '<button type="button" data-act="create" class="primary-button">Criar plano compartilhado</button>',
+  '<button type="button" data-act="save" class="ambientacao-outline">Salvar alterações</button>',
+  '<button type="button" data-act="finish" class="ambientacao-outline">Concluir plano</button></div>',
+  '<div class="ambientacao-savebar"><label>Retomar ambientação do VD<select data-ambientacao="savedPlans"><option value="">Selecione um plano salvo</option></select></label>',
+  '<button type="button" data-act="load" class="ambientacao-outline">Carregar plano</button>',
+  '<button type="button" data-act="refreshPlans" class="ambientacao-outline">Atualizar lista</button></div>',
+  '<p class="ambientacao-note" data-ambientacao="savedStatus">Planejamento ainda não compartilhado.</p>',
   '<div data-ambientacao="files" class="ambientacao-files"></div></section>',
   '<section class="panel ambientacao-panel" data-ambientacao="work" hidden>',
   '<div class="ambientacao-head"><div><h3>2. Separar → Organizar → Conferir → Aprovar</h3>',
@@ -59,6 +69,47 @@ export function mountAmbientacao(root,{client,getUser,getWarehouse,isCurrent}){
   '</section></div>'
  ].join("");
  const q=k=>root.querySelector('[data-ambientacao="'+k+'"]');
+ const paintSaved=()=>{q("savedStatus").textContent=saved?
+  "Plano compartilhado · revisão "+saved.revision+" · "+saved.status:
+  "Rascunho local: crie um plano compartilhado para a equipe continuar em outros dispositivos.";};
+ async function refreshSaved(){
+  if(!isCurrent())return;
+  try{
+   const list=await listAmbientacaoPlans(client,getWarehouse());
+   const sel=q("savedPlans"),chosen=sel.value;sel.replaceChildren();
+   const empty=document.createElement("option");empty.value="";empty.textContent="Selecione um plano salvo";sel.appendChild(empty);
+   for(const plan of list){
+    const opt=document.createElement("option");opt.value=plan.id;
+    opt.textContent=plan.title+" · "+plan.status+" · "+new Date(plan.updated_at).toLocaleDateString("pt-BR");
+    sel.appendChild(opt);
+   }
+   if([...sel.options].some(x=>x.value===chosen))sel.value=chosen;
+  }catch(err){notify("Planos compartilhados indisponíveis: "+err.message,true);}
+ }
+ async function persist(rowsToSave=rows,complete=false){
+  if(saveBusy)throw new Error("Uma gravação já está em andamento.");
+  if(!isCurrent()||!getUser())throw new Error("Sessão indisponível.");
+  saveBusy=true;
+  try{
+   if(!saved){
+    if(!["ADMINISTRADOR","SUPERVISOR"].includes(getUser().role))
+     throw new Error("A liderança deve criar o plano compartilhado antes da operação.");
+    if(rowsToSave.some(r=>r.status!=="PENDENTE"||r.events.length))
+     throw new Error("Crie o plano compartilhado antes de iniciar a bipagem; exporte o planejamento local atual.");
+    const title=q("planTitle").value.trim()||"Ambientação "+new Date().toLocaleDateString("pt-BR");
+    const sources=documents.current.filter(d=>d.selected>=0).map(d=>({
+     arquivo:d.name,guia:d.options[d.selected]?.guide?.nome,
+     cenario:d.options[d.selected]?.cenario,versao:d.options[d.selected]?.guide?.versao
+    }));
+    saved=await createAmbientacaoPlanRecord(client,getWarehouse(),title,sources,rowsToSave);
+   }else{
+    saved=await saveAmbientacaoPlanRecord(client,getWarehouse(),saved.id,saved.revision,rowsToSave,
+      complete?"CONCLUIDA":saved.status==="RASCUNHO"?"EM_ANDAMENTO":saved.status);
+   }
+   paintSaved();return saved;
+  }finally{saveBusy=false;}
+ }
+
  const notify=(s,error=false)=>{q("status").textContent=s;q("status").classList.toggle("is-error",error);};
  const selectedGuides=kind=>documents[kind].filter(d=>d.selected>=0&&d.options[d.selected]?.guide).map(d=>({guide:d.options[d.selected].guide}));
  function buildPlan(){
