@@ -7,7 +7,7 @@ const shelf=doc.querySelector("#consultaPrateleira");
 const root=document.querySelector("main.content");
 root.prepend(shelf);
 shelf.hidden=false;shelf.classList.add("active");
-const params=new URL(location.href).searchParams;
+const params=new URL(window.location.href).searchParams;
 const count=Number(params.get("count")||1);
 const summary=shelf.querySelector("#shelfSummary"),cards=shelf.querySelector("#shelfResultCards");
 summary.innerHTML=shelfCompactAddressHtml({code:"R02-RK13-L02-D",rua:2,rack:13,linha:2,letra:"D"},count);
