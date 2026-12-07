@@ -2,6 +2,7 @@ import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadshee
 import { combineTransferExcelPreviews } from './src/transfer-excel-batch.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
 import { openShelfBarcodeScanner } from "./src/shelf-barcode-scanner.js";
+import {shelfCompactAddressHtml,shelfCompactProductHtml} from "./src/shelf-compact-view.js";
 import { openTransferBarcodeScanner } from "./src/transfer-barcode-camera.js";
 import { resolveTransferScanSku } from "./src/transfer-scan-resolver.js";
 import { uniqueShelfProducts, shelfAvailableBySku, formatShelfQuantity } from "./src/shelf-location-lookup.js";
@@ -17146,33 +17147,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   var shelfBarcodeController = null;
 
   function shelfReadOnlyCardHtml(binding, quantityLabel) {
-    var sku = escapeHtml(binding.sku);
-    var productName = escapeHtml(binding.productName || findProductName(binding.sku) || "Produto sem descrição");
-    var area = escapeHtml(binding.areaName || "Não informada");
-    return [
-      '<article class="shelf-compact-product">',
-      '<div class="shelf-compact-product-head"><div class="shelf-compact-product-title">',
-      '<strong>' + sku + '</strong><span>' + productName + '</span></div>',
-      '<button class="shelf-compact-sku-link" data-shelf-sku="' + sku + '" type="button" aria-label="Consultar detalhes do SKU ' + sku + '">Consultar SKU</button></div>',
-      '<div class="shelf-compact-product-meta">',
-      '<span><small>Saldo CAPTAÇÃO neste endereço</small><strong>' + escapeHtml(quantityLabel) + '</strong></span>',
-      '<span><small>Área</small><strong>' + area + '</strong></span></div>',
-      '</article>'
-    ].join("");
+    return shelfCompactProductHtml({
+      sku: binding.sku,
+      productName: binding.productName || findProductName(binding.sku) || "Produto sem descrição",
+      areaName: binding.areaName
+    },quantityLabel);
   }
 
-  function shelfCompactSummaryHtml(parsed, count) {
-    return [
-      '<div class="shelf-compact-address"><div><small>PRATELEIRA CONSULTADA</small><strong>' + escapeHtml(parsed.code) + '</strong></div>',
-      '<span class="shelf-compact-count">' + count + ' ' + (count === 1 ? 'produto' : 'produtos') + '</span></div>',
-      '<details class="shelf-compact-technical"><summary>Detalhes do endereço</summary>',
-      '<div class="shelf-compact-technical-grid">',
-      '<span><small>Rua</small><strong>' + escapeHtml(pad2(parsed.rua)) + '</strong></span>',
-      '<span><small>Rack</small><strong>' + escapeHtml(String(parsed.rack)) + '</strong></span>',
-      '<span><small>Linha</small><strong>' + escapeHtml(String(parsed.linha)) + '</strong></span>',
-      '<span><small>Posição</small><strong>' + escapeHtml(String(parsed.letra || parsed.posicao || "-")) + '</strong></span>',
-      '</div></details>'
-    ].join("");
+  function shelfCompactSummaryHtml(parsed,count) {
+    return shelfCompactAddressHtml(parsed,count);
   }
 
   async function renderShelfSearch() {
