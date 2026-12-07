@@ -402,34 +402,15 @@
             <h2>Leitura de Prateleira</h2>
           </div>
         </div>
-        <section class="panel">
-          <div class="input-action">
+        <section class="panel shelf-compact-panel">
+          <div class="input-action shelf-compact-actions">
             <input id="shelfSearchInput" inputmode="text" type="text" placeholder="Ex.: R01-RK01-L01-A" aria-label="Código da prateleira" autocomplete="off" autocapitalize="characters">
             <button class="primary-button" id="shelfCameraButton" type="button" aria-label="Ler código de barras da prateleira com a câmera">Ler código</button>
             <button class="secondary-button" id="shelfSearchButton" type="button">Consultar</button>
           </div>
-          <div id="shelfSearchStatus" class="inline-status"></div>
-          <div id="shelfSummary" class="shelf-summary"></div>
-          <div id="shelfResultCards" class="sku-card-grid"></div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>Produto</th>
-                  <th>Codigo da prateleira</th>
-                  <th>Rua</th>
-                  <th>Rack</th>
-                  <th>Linha</th>
-                  <th>Letra</th>
-                  <th>Area</th>
-                  <th>Saldo CAPTAÇÃO no endereço</th>
-                  <th>Consulta</th>
-                </tr>
-              </thead>
-              <tbody id="shelfResults"></tbody>
-            </table>
-          </div>
+          <div id="shelfSearchStatus" class="inline-status" role="status" aria-live="polite"></div>
+          <div id="shelfSummary" class="shelf-compact-summary"></div>
+          <div id="shelfResultCards" class="shelf-compact-products"></div>
         </section>
       </section>
 

@@ -2,6 +2,7 @@ import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadshee
 import { combineTransferExcelPreviews } from './src/transfer-excel-batch.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
 import { openShelfBarcodeScanner } from "./src/shelf-barcode-scanner.js";
+import {shelfCompactAddressHtml,shelfCompactProductHtml} from "./src/shelf-compact-view.js";
 import { openTransferBarcodeScanner } from "./src/transfer-barcode-camera.js";
 import { resolveTransferScanSku } from "./src/transfer-scan-resolver.js";
 import { uniqueShelfProducts, shelfAvailableBySku, formatShelfQuantity } from "./src/shelf-location-lookup.js";
@@ -8929,7 +8930,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
     }
     $("shelfResultCards").addEventListener("click", openShelfSkuFromResult);
-    $("shelfResults").addEventListener("click", openShelfSkuFromResult);
 
     $("previewLabelsButton").addEventListener("click", function () {
       generateLabels(false);
@@ -17147,16 +17147,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   var shelfBarcodeController = null;
 
   function shelfReadOnlyCardHtml(binding, quantityLabel) {
-    return [
-      '<article class="sku-location-card">',
-      '<div class="sku-card-head"><div><strong>' + escapeHtml(binding.sku) + '</strong>',
-      '<span>' + escapeHtml(binding.productName || findProductName(binding.sku) || "Produto sem descrição") + '</span></div></div>',
-      '<div class="sku-location-code">' + escapeHtml(binding.locationCode || "") + '</div>',
-      '<div class="sku-card-meta"><span>Saldo CAPTAÇÃO neste endereço<strong>' + escapeHtml(quantityLabel) + '</strong></span>',
-      '<span>Área<strong>' + escapeHtml(binding.areaName || "-") + '</strong></span></div>',
-      '<div class="result-actions"><button class="secondary-button" data-shelf-sku="' + escapeHtml(binding.sku) + '" type="button">Consultar SKU</button></div>',
-      '</article>'
-    ].join("");
+    return shelfCompactProductHtml({
+      sku: binding.sku,
+      productName: binding.productName || findProductName(binding.sku) || "Produto sem descrição",
+      areaName: binding.areaName
+    },quantityLabel);
+  }
+
+  function shelfCompactSummaryHtml(parsed,count) {
+    return shelfCompactAddressHtml(parsed,count);
   }
 
   async function renderShelfSearch() {
@@ -17172,7 +17171,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     };
     if (!parsed.valid) {
       setStatus("shelfSearchStatus", "Código de endereço inválido. Leia uma etiqueta WMS ou digite R01-RK01-L01-A.", "error");
-      $("shelfResults").replaceChildren();
       $("shelfSummary").replaceChildren();
       $("shelfResultCards").replaceChildren();
       return;
@@ -17225,39 +17223,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     refreshProductNamesForBindings(list);
     addHistory("Prateleira consultada", "", parsed.code, list.length ? "Consulta encontrou SKUs." : "Nenhum SKU vinculado.");
 
-    $("shelfSummary").innerHTML = [
-      summaryChip("Prateleira", parsed.code),
-      summaryChip("Rua", pad2(parsed.rua)),
-      summaryChip("Rack", parsed.rack),
-      summaryChip("Linha", parsed.linha),
-      summaryChip("SKUs vinculados", list.length)
-    ].join("");
+    $("shelfSummary").innerHTML = shelfCompactSummaryHtml(parsed, list.length);
     if (!list.length) {
       setStatus("shelfSearchStatus",
-        "Nenhum produto vinculado ao endereço " + parsed.code + " nesta unidade." + dataWarning,
+        "Nenhum produto vinculado a esta prateleira." + dataWarning,
         dataWarning ? "warning" : "warning");
-      $("shelfResults").replaceChildren();
       $("shelfResultCards").replaceChildren();
       void saveData();
       return;
     }
     setStatus("shelfSearchStatus",
-      list.length + " produto(s) vinculado(s) à prateleira " + parsed.code + "." + dataWarning,
+      dataWarning ? "Consulta concluída." + dataWarning : "",
       dataWarning ? "warning" : "success");
-    $("shelfResults").innerHTML = list.map(function (binding) {
-      return [
-        "<tr><td>" + escapeHtml(binding.sku) + "</td>",
-        "<td>" + escapeHtml(binding.productName || findProductName(binding.sku) || "-") + "</td>",
-        "<td>" + escapeHtml(binding.locationCode || "") + "</td>",
-        "<td>" + pad2(binding.rua) + "</td>",
-        "<td>" + Number(binding.rack) + "</td>",
-        "<td>" + Number(binding.linha) + "</td>",
-        "<td>" + escapeHtml(binding.letra || "") + "</td>",
-        "<td>" + escapeHtml(binding.areaName || "-") + "</td>",
-        "<td>" + escapeHtml(formatShelfQuantity(quantities, binding.sku)) + "</td>",
-        '<td><button class="secondary-button" data-shelf-sku="' + escapeHtml(binding.sku) + '" type="button">Consultar SKU</button></td></tr>'
-      ].join("");
-    }).join("");
     $("shelfResultCards").innerHTML = list.map(function (binding) {
       return shelfReadOnlyCardHtml(binding, formatShelfQuantity(quantities, binding.sku));
     }).join("");
