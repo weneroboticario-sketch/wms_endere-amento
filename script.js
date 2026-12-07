@@ -3555,8 +3555,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     (workbook.SheetNames || []).forEach(function (sheetName) {
       var sheet = workbook.Sheets[sheetName];
       if (!sheet || !sheet["!ref"]) return;
+      var firstRow = window.XLSX.utils.decode_range(sheet["!ref"]).s.r;
       var firstRows = window.XLSX.utils.sheet_to_json(sheet, {
-        header: 1, range: 0, blankrows: false, raw: false, defval: ""
+        header: 1, range: { s: { r: firstRow, c: 0 }, e: { r: firstRow, c: window.XLSX.utils.decode_range(sheet["!ref"]).e.c } },
+        blankrows: false, raw: false, defval: ""
       });
       if (!firstRows.length) return;
       var headers = (firstRows[0] || []).map(normalize).filter(Boolean);
