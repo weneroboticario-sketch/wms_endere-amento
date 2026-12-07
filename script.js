@@ -3498,6 +3498,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var importMode = $("stockImportModeInput") ? $("stockImportModeInput").value : "CARGA_COMPLETA";
       setStatus("stockImportStatus", "Lendo planilha de " + stockSourceLabel(sourceType) + "...", "warning");
       var entry = await readWorkbookFile(file);
+      var signature = validateStockWorkbookSignature(entry.workbook, sourceType);
+      if (!signature.ok) {
+        setStatus("stockImportStatus", signature.message, "error");
+        return;
+      }
       var parsed = parseStockWorkbook(entry.workbook, sourceType);
       if (parsed.errors.length) {
         var examples = parsed.errors.slice(0, 5).join(" ");
@@ -3529,6 +3534,50 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       stockState.importing = false;
       endTransferAction(button);
     }
+  }
+
+  // Confere o modelo da planilha antes de qualquer escrita no banco.
+  // Os valores de SKU, saldo e preco mudam; somente os cabecalhos identificam a origem.
+  function validateStockWorkbookSignature(workbook, destination) {
+    var normalize = function (value) { return normalizeHeader(value); };
+    var has = function (headers, column) { return headers.indexOf(normalize(column)) >= 0; };
+    var captureRequired = [
+      "Cod Material", "Desc Material", "Cod Linha Separacao",
+      "Estacao", "Rack", "Linha prod alocado", "Coluna prod alocado",
+      "Total fisico", "Total alocado", "Total disponivel"
+    ];
+    var storeRequired = [
+      "Codigo Material", "Nome Material", "Preco de Custo",
+      "Preco de Reposicao", "Preco Padrao", "Total - Fisico",
+      "Total - Alocado", "Total - Disponivel"
+    ];
+    var detected = [];
+    (workbook.SheetNames || []).forEach(function (sheetName) {
+      var sheet = workbook.Sheets[sheetName];
+      if (!sheet || !sheet["!ref"]) return;
+      var firstRows = window.XLSX.utils.sheet_to_json(sheet, {
+        header: 1, range: 0, blankrows: false, raw: false, defval: ""
+      });
+      if (!firstRows.length) return;
+      var headers = (firstRows[0] || []).map(normalize).filter(Boolean);
+      if (!headers.length) return;
+      var isCapture = captureRequired.every(function (column) { return has(headers, column); });
+      var isStore = storeRequired.every(function (column) { return has(headers, column); });
+      detected.push(isCapture && !isStore ? "CAPTACAO" : isStore && !isCapture ? "LOJA" : "DESCONHECIDO");
+    });
+    var compatible = detected.length > 0 && detected.every(function (type) { return type === destination; });
+    if (compatible) return { ok: true };
+    var actual = detected.length === 1 ? detected[0] : detected.length ? "MISTO" : "VAZIO";
+    var label = actual === "CAPTACAO" ? "Materiais (CAPTACAO)" :
+      actual === "LOJA" ? "Posicao de Estoque (LOJA)" :
+      actual === "VAZIO" ? "arquivo vazio" : "modelo desconhecido ou abas incompatíveis";
+    var expected = destination === "CAPTACAO" ? "Materiais" : "Posicao de Estoque";
+    return {
+      ok: false,
+      message: "Importacao bloqueada: arquivo identificado como " + label +
+        ". Este destino aceita somente " + expected +
+        ". Verifique o modelo original da planilha; nenhum saldo foi alterado."
+    };
   }
 
   function parseStockWorkbook(workbook, sourceType) {
