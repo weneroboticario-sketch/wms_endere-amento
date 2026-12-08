@@ -6420,3 +6420,35 @@ body.role-atendente .replenishment-layout {
   padding: 4px 8px; font-size: 12px; font-weight: 700;
   background: #eaf3ff; color: #1d4f80; overflow-wrap: anywhere;
 }
+
+
+/* WMS replenishment cutoff: banner visible above the request cards. */
+#reposicao .replenishment-closing-banner:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
+  background: #fff4dc;
+  color: #6c4615;
+  border: 1px solid #ebbc65;
+  border-left: 4px solid #ba8124;
+  border-radius: 10px;
+  line-height: 1.4;
+  font-size: 13px;
+}
+#reposicao .replenishment-closing-banner strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+#reposicao .replenishment-closing-banner span {
+  flex: 1 1 220px;
+}
+@media (max-width: 768px) {
+  #reposicao .replenishment-closing-banner:not([hidden]) {
+    display: grid;
+    gap: 5px;
+    padding: 10px 12px;
+  }
+}
