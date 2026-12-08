@@ -10666,6 +10666,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var windowState = replenishmentServiceWindow();
     var isClosing = windowState === "CLOSING";
     if (field) field.hidden = !isClosing;
+    var suggestionField = $("suggestionScheduleField");
+    var suggestionNotice = $("suggestionScheduleAutoMessage");
+    if (suggestionField) suggestionField.hidden = !isClosing;
+    if (suggestionNotice) {
+      suggestionNotice.hidden = windowState !== "CLOSED";
+      if (windowState === "CLOSED") suggestionNotice.textContent =
+        "Fora do expediente. Reposição programada para o próximo dia operacional, a partir das 08h.";
+    }
     if (banner) {
       banner.hidden = !isClosing;
       if (isClosing) banner.setAttribute("data-cutoff-active", "true");
@@ -10688,11 +10696,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
-  function replenishmentServiceSelection() {
+  function replenishmentServiceSelection(radioName) {
     var windowState = replenishmentServiceWindow();
     if (windowState === "CLOSED") return "PROGRAMADA";
     if (windowState === "NORMAL") return "IMEDIATA";
-    return selectedRadioValue("replenishmentServiceType", "PROGRAMADA") === "IMEDIATA" ? "IMEDIATA" : "PROGRAMADA";
+    return selectedRadioValue(radioName || "replenishmentServiceType", "PROGRAMADA") === "IMEDIATA" ? "IMEDIATA" : "PROGRAMADA";
   }
 
   async function handleCreateReplenishment(event) {
@@ -10895,6 +10903,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var defaultPriority = document.querySelector("input[name=\"suggestionPriority\"][value=\"NORMAL\"]");
     if (defaultPriority) defaultPriority.checked = true;
     applyReplenishmentPriorityRoleView(isAttendant());
+    var programOption = document.querySelector('input[name="suggestionServiceType"][value="PROGRAMADA"]');
+    if (programOption) programOption.checked = true;
+    updateReplenishmentScheduleUi();
     setStatus("replenishmentSuggestionModalStatus", suggestion.hasOpenRequest ? "Já solicitado por " + (suggestion.openRequestRequester || "colaborador não identificado") + " | " + formatQty(suggestion.openRequestPending || 0) + " un. pendentes | " + displayReplenishmentStatus(suggestion.openRequestStatus) + ". Confira antes de criar outro." : "", suggestion.hasOpenRequest ? "warning" : "");
     $("replenishmentSuggestionModal").hidden = false;
     if ($("suggestionRequestQtyInput")) $("suggestionRequestQtyInput").focus();
@@ -10927,6 +10938,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         storeQty: suggestion.storeAvailable === null || suggestion.storeAvailable === undefined ? 0 : suggestion.storeAvailable,
         requestedQty: $("suggestionRequestQtyInput") ? $("suggestionRequestQtyInput").value : suggestion.suggestedReplenishmentQty,
         priority: priority,
+        serviceType: replenishmentServiceSelection("suggestionServiceType"),
         observation: $("suggestionObservationInput") ? $("suggestionObservationInput").value : "",
         productInfo: suggestion.productInfo || {
           sku: suggestion.sku,
@@ -10947,7 +10959,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       closeReplenishmentSuggestionModal();
       await refreshReplenishmentData();
       await refreshReplenishmentSuggestions(true);
-      showToast("Pedido de reposicao criado.", "success");
+      showToast(created.serviceType === "PROGRAMADA"
+        ? "Reposição programada para " + formatDateTime(created.serviceStartAt) + "."
+        : "Reposição imediata criada.", "success");
       if (suggestion.source === "consultaSku") {
         resetSkuSearchView();
         setStatus("skuSearchStatus", "Pedido de reposicao criado para SKU " + created.codigoMaterial + ".", "success");
