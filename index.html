@@ -577,6 +577,13 @@
                 </div>
                 <small id="replenishmentPriorityHelp">Pedidos de cliente têm preferência na fila.</small>
               </fieldset>
+              <fieldset class="replenishment-schedule-field" id="replenishmentScheduleField" hidden>
+                <legend>Atendimento no encerramento</legend>
+                <p class="replenishment-schedule-note">O expediente termina às 18h. Quando você precisa desta reposição?</p>
+                <label><input type="radio" name="replenishmentServiceType" value="PROGRAMADA" checked> Próximo dia operacional — a partir das 08h</label>
+                <label><input type="radio" name="replenishmentServiceType" value="IMEDIATA"> Ainda hoje — solicitar até as 18h</label>
+              </fieldset>
+              <p id="replenishmentScheduleAutoMessage" class="replenishment-schedule-note" hidden></p>
               <label for="replenishmentObservationInput">Observacao</label>
               <textarea id="replenishmentObservationInput" rows="2" placeholder="Opcional"></textarea>
               <button class="primary-button wide-button" id="createReplenishmentButton" type="submit">Criar pedido</button>
