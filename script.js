@@ -42,6 +42,7 @@ import { loadBuiltinProducts } from "./src/product-catalog.js";
 import { nextRealtimeRetryDelay } from "./src/sync-control.js";
 import { operationalDiagnostics } from "./src/operational-diagnostics.js";
 import { createScopedSingleFlight } from "./src/request-coalescing.js";
+import { checkHealthColumns } from "./src/health-column-probes.js";
 import { createReferenceCache } from "./src/reference-cache.js";
 import { readIncrementalPages } from "./src/incremental-pages.js";
 import { isServiceRestricted, isCancelledRequest, serviceFailureMessage, recordRequestHealth, requestHealthSnapshot, summarizeRequestHealth, responseRequestMetrics } from "./src/request-health.js";
@@ -13319,11 +13320,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var summary = summarizeRequestHealth(samples);
     var gatewayTimeouts = samples.filter(function (entry) { return Number(entry.status) === 504; }).length;
     var serverErrors = samples.filter(function (entry) { return Number(entry.status) >= 500; }).length;
-    return summary.success + " consulta(s) concluída(s), " + summary.failed + " falha(s). "
+    var timing = summary.p95Ms === null
+      ? "Nenhuma medição nesta sessão. "
+      : "Latência das consultas nesta sessão: mediana " + summary.p50Ms + " ms, p95 " + summary.p95Ms
+        + " ms, " + summary.slow + " com duração a partir de 2 segundos. "
+        + (summary.slowestEndpoint ? "Requisição individual mais lenta: " + summary.slowestEndpoint + ". " : "");
+    return summary.success + " consulta(s) concluída(s), " + summary.failed + " falha(s) em " + summary.total + " medição(ões). "
+      + timing
       + (gatewayTimeouts ? "ALERTA: " + gatewayTimeouts + " erro(s) HTTP 504 nas últimas consultas. Verifique a conectividade e a saúde do Supabase/Vercel. " : "")
       + (serverErrors && !gatewayTimeouts ? serverErrors + " falha(s) HTTP 5xx nas últimas consultas. " : "")
       + (summary.partial ? summary.partial + " consulta(s) de contagem com HTTP 206 (resposta esperada). " : "")
-      + "O campo rows é a quantidade de registros retornados, não o saldo; nas consultas HEAD aparece como não aplicável.";
+      + "Medições locais do navegador, não representam todos os usuários. O campo rows é o número de registros retornados, não o saldo.";
   }
 
   async function renderSystemDiagnostics() {
@@ -13358,7 +13365,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       summaryChip("Schema", schemaVersion.version || "Pendente", schemaVersion.current ? "result-ok" : "result-missing")
     ].join("");
     $("systemDiagnosticsDetails").innerHTML = [
-      !IS_CP_ALAMO ? "<p><strong>Saúde das consultas:</strong> " + escapeHtml(formatRecentRequestHealthSummary(requestHealthSnapshot().slice(-12))) + "</p>" : "",
+      !IS_CP_ALAMO ? "<p><strong>Saúde das consultas:</strong> " + escapeHtml(formatRecentRequestHealthSummary(requestHealthSnapshot().slice(-50))) + "</p>" : "",
       !IS_CP_ALAMO ? "<details><summary>Ver detalhes técnicos das últimas consultas</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere'>" + escapeHtml(JSON.stringify(requestHealthSnapshot().slice(-12), null, 2)) + "</pre></details>" : "",
       "<p><strong>Comunicação Caixa/Estoque:</strong> " + escapeHtml(JSON.stringify(operationalDiagnostics().filter(function (entry) { return entry.warehouse === warehouse; }).slice(-8))) + ".</p>",
       "<p><strong>Canal Caixa/Estoque:</strong> " + escapeHtml(import.meta.env.VITE_WMS_OPERATIONAL_REALTIME === "true" ? "Realtime configurado" : "Polling configurado") + " | Estado: " + escapeHtml(caixaAlertsRuntime && caixaAlertsRuntime.feed ? caixaAlertsRuntime.feed.state() : "nao inicializado") + ".</p>",
@@ -13543,21 +13550,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function checkSystemHealthColumns() {
-    var required = healthRequiredColumns();
-    var result = { checked: [], missing: [], errors: [] };
-    var tables = Object.keys(required);
-    for (var tableIndex = 0; tableIndex < tables.length; tableIndex += 1) {
-      var table = tables[tableIndex];
-      for (var columnIndex = 0; columnIndex < required[table].length; columnIndex += 1) {
-        var column = required[table][columnIndex];
-        var probe = await probeHealthColumn(table, column);
-        var item = { table: table, column: column, ok: probe.ok, error: probe.error || "" };
-        result.checked.push(item);
-        if (probe.ok === false) result.missing.push(item);
-        if (probe.ok === null && probe.error) result.errors.push(item);
-      }
-    }
-    return result;
+    // As mesmas verificações de leitura, agora com até seis consultas simultâneas.
+    // Preserva a ordem, identifica campos ausentes e evita dezenas de idas sequenciais.
+    return checkHealthColumns(healthRequiredColumns(), probeHealthColumn, { concurrency: 6 });
   }
 
   async function probeHealthColumn(tableName, columnName) {

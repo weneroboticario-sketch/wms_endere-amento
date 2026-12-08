@@ -26,12 +26,28 @@ export function responseRequestMetrics(endpoint, response) {
     ? Number(response.count) : null;
   return { rows, count };
 }
+function latencyPercentile(sorted, fraction) {
+  if (!sorted.length) return null;
+  return sorted[Math.max(0, Math.ceil(sorted.length * fraction) - 1)];
+}
 export function summarizeRequestHealth(events = samples) {
   const requests = Array.isArray(events) ? events : [];
+  const latencies = requests.map(entry => Number(entry.latencyMs))
+    .filter(value => Number.isFinite(value) && value >= 0)
+    .sort((a, b) => a - b);
+  const slowest = requests
+    .filter(entry => Number.isFinite(Number(entry.latencyMs)) && Number(entry.latencyMs) >= 0)
+    .reduce((worst, entry) =>
+      !worst || Number(entry.latencyMs) > Number(worst.latencyMs) ? entry : worst, null);
   return {
+    total: requests.length,
     success: requests.filter(entry => entry.status >= 200 && entry.status < 300).length,
     failed: requests.filter(entry => entry.status < 200 || entry.status >= 300).length,
-    partial: requests.filter(entry => entry.status === 206).length
+    partial: requests.filter(entry => entry.status === 206).length,
+    p50Ms: latencyPercentile(latencies, 0.50),
+    p95Ms: latencyPercentile(latencies, 0.95),
+    slow: latencies.filter(ms => ms >= 2000).length,
+    slowestEndpoint: slowest ? String(slowest.endpoint || "") : ""
   };
 }
 export function recordRequestHealth(endpoint, started, { status = 0, rows = null, count = null, attempt = 0 } = {}) {
