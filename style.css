@@ -6283,3 +6283,83 @@ body.role-atendente .replenishment-layout {
  #consultaPrateleira .shelf-compact-sku-link{margin-left:auto}
  #consultaPrateleira .shelf-compact-technical-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* WMS mobile clarity: transfer workflow compact v1 */
+@media (max-width: 768px) {
+  /* A tarefa deve aparecer sem deslocar o conteúdo operacional para baixo. */
+  .task-alert {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    padding: 9px 11px;
+    margin-bottom: 9px;
+    border-left-width: 3px;
+    border-radius: 10px;
+    box-shadow: none;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .task-alert strong { margin: 0; font-size: 13px; }
+  .task-alert span {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .task-alert button, .task-alert .primary-button,
+  .task-alert .secondary-button {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 13px;
+    box-shadow: none;
+  }
+  #transferencias .page-title { margin-bottom: 8px; }
+  #transferencias .page-title h2 { font-size: 19px; line-height: 1.2; }
+  #transferencias .transfer-tabs { gap: 5px; margin-bottom: 9px; }
+  #transferencias .transfer-tab {
+    min-height: 36px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    font-size: 12px;
+    box-shadow: none;
+  }
+  #transferencias .panel { padding: 11px; }
+  #transferencias .panel-header { margin-bottom: 7px; }
+  #transferencias .panel-header h3 { font-size: 15px; line-height: 1.3; }
+  #transferencias .transfer-card-grid { gap: 9px; }
+  #transferencias .transfer-card {
+    padding: 11px;
+    gap: 6px;
+    box-shadow: none;
+    border-radius: 12px;
+  }
+  #transferencias .transfer-card h3 {
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+  #transferencias .transfer-card span { line-height: 1.3; }
+  #transferencias .transfer-card--transfer .transfer-card-status {
+    padding: 4px 8px;
+    min-height: 24px;
+    font-size: 11px;
+  }
+  #transferencias .transfer-route-flow {
+    gap: 6px;
+    padding: 8px;
+    border-radius: 9px;
+  }
+  #transferencias .transfer-route-flow span { font-size: 10px; }
+  #transferencias .transfer-route-flow strong { font-size: 13px; }
+  #transferencias .transfer-execution-panel { gap: 8px; }
+  #transferencias .transfer-work-summary,
+  #transferencias .transfer-step-summary { gap: 6px; }
+  #transferencias .transfer-work-summary div,
+  #transferencias .step-pill,
+  #transferencias .step-next { padding: 8px; }
+  #transferencias .transfer-step-help { padding: 8px; }
+  #transferencias .completed-tasks-panel { margin-top: 10px; }
+  #transferencias .completed-tasks-panel summary { padding: 6px 0; }
+}
