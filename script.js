@@ -5566,7 +5566,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function replenishmentRequestSelectColumns() {
-    return "id,created_at,updated_at,warehouse_code,codigo_material,nome_material,quantidade_disponivel_loja_informada,quantidade_solicitada,quantidade_atendida,quantidade_pendente,localizacao_wms,localizacao_estacao,localizacao_rack,localizacao_linha,localizacao_coluna,captacao_estacao,captacao_rack,captacao_linha,captacao_coluna,solicitado_por_id,solicitado_por_nome,responsavel_id,responsavel_nome,claimed_by_id,claimed_by_name,claimed_at,last_attended_by_id,last_attended_by_name,no_stock_by_id,no_stock_by_name,completed_by_id,completed_by_name,returned_to_queue_at,returned_to_queue_by_id,returned_to_queue_by_name,return_reason,status,prioridade,observacao,motivo_cancelamento,cancellation_requested_at,cancellation_requested_by_id,cancellation_requested_by_name,cancellation_request_reason,overdelivery_confirmed_qty,overdelivery_reason,overdelivery_confirmed_by_id,overdelivery_confirmed_at,started_at,finished_at,duration_seconds,is_deleted,deleted_at,deleted_by_id,deleted_by_name";
+    return "id,created_at,updated_at,warehouse_code,codigo_material,nome_material,quantidade_disponivel_loja_informada,quantidade_solicitada,quantidade_atendida,quantidade_pendente,localizacao_wms,localizacao_estacao,localizacao_rack,localizacao_linha,localizacao_coluna,captacao_estacao,captacao_rack,captacao_linha,captacao_coluna,solicitado_por_id,solicitado_por_nome,responsavel_id,responsavel_nome,claimed_by_id,claimed_by_name,claimed_at,last_attended_by_id,last_attended_by_name,no_stock_by_id,no_stock_by_name,completed_by_id,completed_by_name,returned_to_queue_at,returned_to_queue_by_id,returned_to_queue_by_name,return_reason,status,prioridade,observacao,motivo_cancelamento,cancellation_requested_at,cancellation_requested_by_id,cancellation_requested_by_name,cancellation_request_reason,overdelivery_confirmed_qty,overdelivery_reason,overdelivery_confirmed_by_id,overdelivery_confirmed_at,started_at,finished_at,duration_seconds,atendimento_tipo,atendimento_previsto_em,atendimento_prazo_em,is_deleted,deleted_at,deleted_by_id,deleted_by_name";
   }
 
   function fromDbReplenishmentRequest(row) {
@@ -5628,6 +5628,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       startedAt: row.started_at || "",
       finishedAt: row.finished_at || "",
       durationSeconds: Number(row.duration_seconds || 0),
+      serviceType: row.atendimento_tipo || "IMEDIATA",
+      serviceStartAt: row.atendimento_previsto_em || row.created_at || "",
+      serviceDeadlineAt: row.atendimento_prazo_em || "",
       isDeleted: row.is_deleted === true,
       deletedAt: row.deleted_at || "",
       deletedById: row.deleted_by_id || "",
@@ -5692,6 +5695,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       started_at: item.startedAt || null,
       finished_at: item.finishedAt || null,
       duration_seconds: Number(item.durationSeconds || 0),
+      atendimento_tipo: item.serviceType || "IMEDIATA",
+      atendimento_previsto_em: item.serviceStartAt || item.createdAt || nowIso(),
+      atendimento_prazo_em: item.serviceDeadlineAt || null,
       is_deleted: item.isDeleted === true,
       deleted_at: item.deletedAt || null,
       deleted_by_id: item.deletedById || "",
@@ -5939,6 +5945,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       status: "PENDENTE",
       prioridade: priority,
       observacao: normalizeText(data.observation),
+      serviceType: data.serviceType || "IMEDIATA",
       idempotencyKey: idempotencyKey,
       requestId: idempotencyKey,
       clientActionId: clientActionId,
@@ -8707,6 +8714,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       showToast("Acesso não autorizado.", "error");
       screenId = defaultScreenForUser();
     }
+    if (screenId === "reposicao") updateReplenishmentScheduleUi();
     if (screenId === "transferencias" && authState.currentUser.role === "OPERADOR") {
       activateTransferTab("myTransfersSection");
     }
@@ -10165,6 +10173,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function renderReplenishment() {
     if (!$("replenishmentList")) return;
+    updateReplenishmentScheduleUi();
     renderAssistedReplenishment();
     var attendantView = isAttendant();
     applyReplenishmentRoleView(attendantView);
@@ -10606,6 +10615,39 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return selected ? selected.value : fallback;
   }
 
+  // The server validates service classification and timestamps independently.
+  function replenishmentLocalClock() {
+    var parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Campo_Grande", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).formatToParts(new Date());
+    var value = {};
+    parts.forEach(function (part) { value[part.type] = part.value; });
+    return { minute: Number(value.hour) * 60 + Number(value.minute), sunday: value.weekday === "Sun" };
+  }
+
+  function replenishmentServiceWindow() {
+    var clock = replenishmentLocalClock();
+    if (clock.sunday || clock.minute < 480 || clock.minute >= 1080) return "CLOSED";
+    return clock.minute >= 1050 ? "CLOSING" : "NORMAL";
+  }
+
+  function updateReplenishmentScheduleUi() {
+    var field = $("replenishmentScheduleField"), notice = $("replenishmentScheduleAutoMessage");
+    var windowState = replenishmentServiceWindow();
+    if (field) field.hidden = windowState !== "CLOSING";
+    if (notice) {
+      notice.hidden = windowState !== "CLOSED";
+      if (windowState === "CLOSED") notice.textContent = "Fora do expediente (08h às 18h). Pedido programado automaticamente para o próximo dia operacional, a partir das 08h.";
+    }
+  }
+
+  function replenishmentServiceSelection() {
+    var windowState = replenishmentServiceWindow();
+    if (windowState === "CLOSED") return "PROGRAMADA";
+    if (windowState === "NORMAL") return "IMEDIATA";
+    return selectedRadioValue("replenishmentServiceType", "PROGRAMADA") === "IMEDIATA" ? "IMEDIATA" : "PROGRAMADA";
+  }
+
   async function handleCreateReplenishment(event) {
     event.preventDefault();
     if (replenishmentState.saving) return;
@@ -10628,6 +10670,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         storeQty: $("replenishmentStoreQtyInput").value,
         requestedQty: $("replenishmentRequestQtyInput").value,
         priority: priority,
+        serviceType: replenishmentServiceSelection(),
         observation: $("replenishmentObservationInput").value,
         productInfo: replenishmentState.currentProduct,
         idempotencyKey: idempotencyKey,
@@ -10635,6 +10678,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
       if (!created) return;
       if ($("replenishmentForm")) $("replenishmentForm").reset();
+      updateReplenishmentScheduleUi();
       replenishmentState.currentProduct = null;
       renderReplenishmentProductCard(null);
       await refreshReplenishmentData();
