@@ -10178,7 +10178,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var attendantView = isAttendant();
     applyReplenishmentRoleView(attendantView);
     if (!attendantView) renderReplenishmentSuggestions();
-    var allVisible = getReplenishmentRequestsForCurrentView().slice().sort(compareReplenishmentQueueItems);
+    var allVisible = getReplenishmentRequestsForCurrentView().slice().sort(function (a, b) {
+      var aFuture = replenishmentIsScheduledForFuture(a), bFuture = replenishmentIsScheduledForFuture(b);
+      if (aFuture !== bFuture) return aFuture ? 1 : -1;
+      return compareReplenishmentQueueItems(a, b);
+    });
     var today = new Date().toISOString().slice(0, 10);
     setTextIfExists("replenishmentMetricPending", allVisible.filter(function (item) { return item.status === "PENDENTE" && !item.responsavelId; }).length);
     setTextIfExists("replenishmentMetricSeparating", allVisible.filter(function (item) { return item.status === "EM_SEPARACAO"; }).length);
@@ -10696,8 +10700,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       replenishmentState.currentProduct = null;
       renderReplenishmentProductCard(null);
       await refreshReplenishmentData();
-      setStatus("replenishmentCreateStatus", "Pedido criado com sucesso.", "success");
-      showToast("Pedido de reposicao criado.", "success");
+      var createdMessage = created.serviceType === "PROGRAMADA"
+        ? "Reposição programada para " + formatDateTime(created.serviceStartAt) + "."
+        : "Reposição imediata registrada com sucesso.";
+      setStatus("replenishmentCreateStatus", createdMessage, "success");
+      showToast(createdMessage, "success");
       if ($("replenishmentSkuInput")) $("replenishmentSkuInput").focus();
     } catch (error) {
       if (error && error.code === "DUPLICATE_PENDING_REPLENISHMENT") {
