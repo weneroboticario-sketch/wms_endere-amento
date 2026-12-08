@@ -568,14 +568,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     // the form before 17:30 and never navigated or refreshed.
     if (!IS_CP_ALAMO) {
       updateReplenishmentScheduleUi();
-      window.setInterval(function () {
-        if (getActiveScreenId() === "reposicao") updateReplenishmentScheduleUi();
-      }, 15000);
-      window.addEventListener("focus", function () {
-        if (getActiveScreenId() === "reposicao") updateReplenishmentScheduleUi();
-      });
+      window.setInterval(updateReplenishmentScheduleUi, 15000);
+      window.addEventListener("focus", updateReplenishmentScheduleUi);
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden && getActiveScreenId() === "reposicao") updateReplenishmentScheduleUi();
+        if (!document.hidden) updateReplenishmentScheduleUi();
       });
     }
     if (!IS_CP_ALAMO) initializeWmsMobile({ navigate: showScreen, canAccess: canAccessScreen, isAuthenticated: function () { return Boolean(authState.currentUser); } });
@@ -10664,12 +10660,31 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function updateReplenishmentScheduleUi() {
-    var field = $("replenishmentScheduleField"), notice = $("replenishmentScheduleAutoMessage");
+    var field = $("replenishmentScheduleField");
+    var notice = $("replenishmentScheduleAutoMessage");
+    var banner = $("replenishmentClosingBanner");
     var windowState = replenishmentServiceWindow();
-    if (field) field.hidden = windowState !== "CLOSING";
+    var isClosing = windowState === "CLOSING";
+    if (field) field.hidden = !isClosing;
+    if (banner) {
+      banner.hidden = !isClosing;
+      if (isClosing) banner.setAttribute("data-cutoff-active", "true");
+      else banner.removeAttribute("data-cutoff-active");
+    }
     if (notice) {
       notice.hidden = windowState !== "CLOSED";
       if (windowState === "CLOSED") notice.textContent = "Fora do expediente (08h às 18h). Pedido programado automaticamente para o próximo dia operacional, a partir das 08h.";
+    }
+    // One notification per browser session/day, not a repeated alert every 15 seconds.
+    if (isClosing && authState.currentUser) {
+      var day = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Campo_Grande" });
+      var key = "wms-replenishment-cutoff-" + day;
+      var notified = false;
+      try { notified = window.sessionStorage.getItem(key) === "1"; } catch (error) {}
+      if (!notified) {
+        showToast("Reposição: expediente até 18h. Ao solicitar, escolha hoje ou próximo dia operacional.", "warning");
+        try { window.sessionStorage.setItem(key, "1"); } catch (error) {}
+      }
     }
   }
 
