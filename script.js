@@ -564,6 +564,20 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     cacheStaticOptions();
     bindNavigation();
     bindEvents();
+    // Update the cutoff notice on a running page, even if the user opened
+    // the form before 17:30 and never navigated or refreshed.
+    if (!IS_CP_ALAMO) {
+      updateReplenishmentScheduleUi();
+      window.setInterval(function () {
+        if (getActiveScreenId() === "reposicao") updateReplenishmentScheduleUi();
+      }, 15000);
+      window.addEventListener("focus", function () {
+        if (getActiveScreenId() === "reposicao") updateReplenishmentScheduleUi();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && getActiveScreenId() === "reposicao") updateReplenishmentScheduleUi();
+      });
+    }
     if (!IS_CP_ALAMO) initializeWmsMobile({ navigate: showScreen, canAccess: canAccessScreen, isAuthenticated: function () { return Boolean(authState.currentUser); } });
     bindSessionInactivityMonitor();
     bindTaskAudioUnlock();
