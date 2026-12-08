@@ -10409,6 +10409,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }, 0);
   }
 
+  function replenishmentScheduleHtml(item) {
+    if (!item || item.serviceType !== "PROGRAMADA") return "";
+    var scheduled = item.serviceStartAt ? formatDateTime(item.serviceStartAt) : "próximo expediente";
+    var future = Date.parse(item.serviceStartAt || "") > Date.now();
+    return '<span class="replenishment-schedule-tag">' + (future ? "Programada para " : "Programada · ") + escapeHtml(scheduled) + "</span>";
+  }
+
+  function replenishmentIsScheduledForFuture(item) {
+    return !!item && item.serviceType === "PROGRAMADA" && Date.parse(item.serviceStartAt || "") > Date.now();
+  }
+
   function replenishmentCardHtml(item, routeAddress) {
     var canManage = isAdminOrSupervisor();
     var canWork = authState.currentUser && (item.responsavelId === authState.currentUser.id || canManage);
@@ -10433,6 +10444,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<div class=\"replenishment-card-footer\">",
       "<span class=\"status-badge " + statusBadgeClass(item.status) + "\">" + escapeHtml(queueLabel) + "</span>",
       replenishmentPriorityBadgeHtml(item.prioridade),
+      replenishmentScheduleHtml(item),
       "<span>Solicitado por <strong>" + escapeHtml(item.solicitadoPorNome || "-") + "</strong></span>",
       "<span>Responsavel <strong>" + escapeHtml(item.responsavelNome || "-") + "</strong></span>",
       "<span>" + escapeHtml(elapsed) + "</span>",
@@ -10455,6 +10467,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       item.observacao ? "<div class=\"replenishment-request-message\"><span>Mensagem enviada</span><strong>" + escapeHtml(item.observacao) + "</strong></div>" : "",
       "<div class=\"replenishment-card-footer\">",
       replenishmentPriorityBadgeHtml(item.prioridade),
+      replenishmentScheduleHtml(item),
       "<span>Quantidade <strong>" + escapeHtml(formatQty(item.requestedQty)) + "</strong></span>",
       "<span>Criado em <strong>" + escapeHtml(formatDateTime(item.createdAt)) + "</strong></span>",
       "</div>",
@@ -10500,9 +10513,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function replenishmentActionsHtml(item, canManage, canWork) {
     var actions = [];
-    if (canClaimReplenishmentRequest(item)) actions.push("<button class=\"primary-button\" data-replenishment-claim=\"" + escapeHtml(item.id) + "\" type=\"button\">Puxar pedido</button>");
-    if (canWork && item.status === "ATRIBUIDO") actions.push("<button class=\"primary-button\" data-replenishment-start=\"" + escapeHtml(item.id) + "\" type=\"button\">Iniciar</button>");
-    if (canWork && ["ATRIBUIDO", "EM_SEPARACAO", "ATENDIDO_PARCIAL", "SEPARADO"].indexOf(item.status) >= 0) {
+    var futureScheduled = replenishmentIsScheduledForFuture(item);
+    if (!futureScheduled && canClaimReplenishmentRequest(item)) actions.push("<button class=\"primary-button\" data-replenishment-claim=\"" + escapeHtml(item.id) + "\" type=\"button\">Puxar pedido</button>");
+    if (!futureScheduled && canWork && item.status === "ATRIBUIDO") actions.push("<button class=\"primary-button\" data-replenishment-start=\"" + escapeHtml(item.id) + "\" type=\"button\">Iniciar</button>");
+    if (!futureScheduled && canWork && ["ATRIBUIDO", "EM_SEPARACAO", "ATENDIDO_PARCIAL", "SEPARADO"].indexOf(item.status) >= 0) {
       actions.push("<button class=\"secondary-button\" data-replenishment-attend=\"" + escapeHtml(item.id) + "\" type=\"button\">Atender</button>");
       actions.push("<button class=\"secondary-button\" data-replenishment-nostock=\"" + escapeHtml(item.id) + "\" type=\"button\">Sem estoque</button>");
       if (Number(item.attendedQty || 0) > 0) actions.push("<button class=\"primary-button\" data-replenishment-complete=\"" + escapeHtml(item.id) + "\" type=\"button\">Concluir</button>");
