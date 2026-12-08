@@ -6363,3 +6363,32 @@ body.role-atendente .replenishment-layout {
   #transferencias .completed-tasks-panel { margin-top: 10px; }
   #transferencias .completed-tasks-panel summary { padding: 6px 0; }
 }
+
+
+/* Transfer summary: final physical box count is the primary KPI. */
+#transferencias .transfer-final-summary .summary-chip.final-boxes-highlight {
+  grid-column: span 2;
+  background: #eaf3ff;
+  border: 2px solid #1761b2;
+  box-shadow: inset 4px 0 0 #1761b2;
+  padding: 14px 18px;
+}
+#transferencias .transfer-final-summary .summary-chip.final-boxes-highlight span {
+  color: #204a72;
+  font-size: 13px;
+  font-weight: 750;
+}
+#transferencias .transfer-final-summary .summary-chip.final-boxes-highlight strong {
+  color: #123d6b;
+  font-size: clamp(25px, 3vw, 36px);
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 768px) {
+  #transferencias .transfer-final-summary .summary-chip.final-boxes-highlight {
+    grid-column: 1 / -1;
+    padding: 12px 14px;
+    border-radius: 12px;
+  }
+}
