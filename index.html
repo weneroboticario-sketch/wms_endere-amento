@@ -1623,6 +1623,13 @@
       <p class="eyebrow">Sugestao de reposicao</p>
       <h2 id="replenishmentSuggestionModalTitle">Criar pedido de reposicao</h2>
       <div id="replenishmentSuggestionModalSummary" class="replenishment-suggestion-modal-summary"></div>
+      <fieldset class="replenishment-schedule-field" id="suggestionScheduleField" hidden>
+        <legend>Atendimento no encerramento</legend>
+        <p class="replenishment-schedule-note">O expediente termina às 18h. Quando você precisa desta reposição?</p>
+        <label><input type="radio" name="suggestionServiceType" value="PROGRAMADA" checked> Próximo dia operacional — a partir das 08h</label>
+        <label><input type="radio" name="suggestionServiceType" value="IMEDIATA"> Ainda hoje — solicitar até as 18h</label>
+      </fieldset>
+      <p id="suggestionScheduleAutoMessage" class="replenishment-schedule-note" hidden></p>
       <label for="suggestionRequestQtyInput">Quantidade solicitada</label>
       <input id="suggestionRequestQtyInput" inputmode="decimal" min="1" step="1" type="number">
       <fieldset class="replenishment-priority-field" id="suggestionPriorityField">
