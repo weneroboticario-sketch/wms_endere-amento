@@ -15457,6 +15457,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var divergent = countTransferDivergences(transfer.id);
     $("transferFinalSummary").hidden = mode === "SEPARACAO";
     $("transferFinalSummary").innerHTML = [
+      summaryChip("Caixas finais", isFinalTransferStatus(transfer.status) ? formatQty(getTransferFinalBoxCount(transfer)) : "Aguardando conclusão", "final-boxes-highlight" + (isFinalTransferStatus(transfer.status) ? " result-ok" : "")),
       summaryChip("Total solicitado", formatQty(stats.requested)),
       summaryChip("Total separado", formatQty(stats.separated)),
       summaryChip("Total na caixa", formatQty(stats.packed)),
