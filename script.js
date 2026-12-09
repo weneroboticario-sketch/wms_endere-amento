@@ -12844,6 +12844,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<article class=\"transfer-card transfer-card--transfer transfer-ui-v20261008\">",
       "<div class=\"transfer-card-head\"><span class=\"eyebrow\">Transferência</span><span class=\"transfer-card-status\">" + escapeHtml(transferStatusDisplayLabel(transfer.status)) + "</span></div>",
       "<h3>" + escapeHtml(transferDisplayName(transfer)) + "</h3>",
+      transfer.code ? '<small class="transfer-card-identifier">Pedido: ' + escapeHtml(transfer.code) + '</small>' : '',
       "<div class=\"transfer-card-meta\">",
       "<span><b>Origem</b>" + escapeHtml(transferRouteOriginLabel(transfer)) + "</span>",
       "<span><b>Destino</b>" + escapeHtml(transferRouteDestinationLabel(transfer)) + "</span>",
@@ -12932,7 +12933,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     var transfers = visible.filter(function (transfer) { return !isFinalTransferStatus(transfer.status); });
     var completed = visible.filter(function (transfer) { return isFinalTransferStatus(transfer.status); });
-    var operatorTasks = getMyOperationalTasks();
+    // A transfer can have a mirrored task in operacao_tarefas. Show its
+    // transfer card once and retain the task record for audit and workflows.
+    // Do not deduplicate distinct transfers that happen to share a title/route.
+    var renderedTransferIds = new Set(visible.map(function (transfer) { return String(transfer.id); }));
+    var operatorTasks = getMyOperationalTasks().filter(function (task) {
+      var type = normalizeText(task.referenceType || "").toUpperCase();
+      return !(type === "TRANSFERENCIA" && task.referenceId && renderedTransferIds.has(String(task.referenceId)));
+    });
     var openOperationalTasks = operatorTasks.filter(function (task) { return ["CONCLUIDA", "CANCELADA"].indexOf(task.status) < 0; });
     var doneOperationalTasks = operatorTasks.filter(function (task) { return ["CONCLUIDA", "CANCELADA"].indexOf(task.status) >= 0; });
     var visibleTasks = transfers.slice(0, TRANSFER_TASK_RENDER_LIMIT);
