@@ -19678,7 +19678,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       // Preserve the validated scanned EAN while writing quantity and audit once.
       // SKU lookup itself is read-only; scanner mode is never inferred from a typed short SKU.
       var scanProof = packingController().scanProof(item, auditRaw);
-      var auditSaved = await packingController().perform(transfer, item, { operation: "QUANTIDADE_MANUAL", quantity: auditQty, code_read: scanProof.codeRead, raw_code: scanProof.rawCode, code_method: scanProof.codeMethod, units_per_box: auditBox ? auditBox.unitsPerBox : 0, units: auditBox ? auditBox.packedUnitsDelta : auditQty, mixed: Boolean($("transferMixedBoxInput") && $("transferMixedBoxInput").checked) });
+      var quantitySemantics = $("packingEntryMode") && $("packingEntryMode").value === "ADICIONAL" ? "ADICIONAL" : "TOTAL";
+      var legacyUnknownConversion = quantitySemantics === "TOTAL" && isBoxQuantityItem(item)
+        && Number(item.packedQty || 0) > 0 && Number(item.packedUnits || 0) <= 0 && Number(item.unitsPerBox || 0) <= 0;
+      var auditOperation = quantitySemantics === "ADICIONAL" ? "QUANTIDADE_MANUAL" : legacyUnknownConversion ? "CORRECAO" : "AJUSTE_QUANTIDADE";
+      var physicalTotal = quantitySemantics === "TOTAL" ? "Total físico declarado" : "Quantidade adicional";
+      var auditSaved = await packingController().perform(transfer, item, {
+        operation: auditOperation, quantity: auditQty,
+        code_read: scanProof.codeRead, raw_code: scanProof.rawCode, code_method: scanProof.codeMethod,
+        units_per_box: auditBox ? auditBox.unitsPerBox : 0,
+        units: auditBox ? auditBox.packedUnitsDelta : auditQty,
+        mixed: Boolean($("transferMixedBoxInput") && $("transferMixedBoxInput").checked),
+        reason: quantitySemantics === "TOTAL" ? physicalTotal + " informado manualmente no WMS; diferença conferida e registrada." : ""
+      });
       if (auditSaved) { clearTransferInputs(); $("transferScanInput").focus(); }
       return;
     }
