@@ -19812,16 +19812,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var sepExcess = Math.max(0, sepCurrent + qty - sepExpected);
       var sepNewQty = sepCurrent + qty;
       var sepMissing = Math.max(0, sepExpected - sepNewQty);
-      if (sepMissing > 0 && !pendingInfo && !window.confirm("Este produto foi solicitado com " + formatQty(sepExpected) + ", mas voce esta separando " + formatQty(sepNewQty) + ". Confirmar divergencia?")) {
-        setStatus("transferWorkStatus", "Corrija a quantidade antes de confirmar.", "warning");
-        $("transferQuantityInput").focus();
-        return;
-      }
-      if (sepExcess > 0 && !item.isExtra && !window.confirm("Quantidade maior que a solicitada. Confirmar divergencia?")) {
-        setStatus("transferWorkStatus", "Corrija a quantidade antes de confirmar.", "warning");
-        $("transferQuantityInput").focus();
-        return;
-      }
+      // The physical collection was already confirmed once above. Save the
+      // entered value even when it differs from the request; the discrepancy
+      // is tracked in the item and the separate transfer-divergence audit.
+      // Repeated modal confirmations used to interrupt partial separations.
       item.separatedQty = sepNewQty;
       if (sepExcess > 0) {
         item.excessQty = Number(item.excessQty || 0) + sepExcess;
@@ -19855,7 +19849,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     applyLocalTransferItemUpdate(item);
     writeTransferCacheSoon();
     renderTransfers();
-    setStatus("transferWorkStatus", mode === "MONTAGEM" ? "Item confirmado na caixa." : "Item marcado como separado.", "success");
+    var quantityHasDivergence = Number(item.excessQty || 0) > 0 || Number(item.missingQty || 0) > 0;
+    setStatus("transferWorkStatus", mode === "MONTAGEM" ? "Item confirmado na caixa." : quantityHasDivergence
+      ? "Quantidade física registrada. Divergência em relação ao previsto salva para conferência."
+      : "Item marcado como separado.", quantityHasDivergence && mode === "SEPARACAO" ? "warning" : "success");
     if (mode === "MONTAGEM") $("transferScanInput").focus();
     } catch (error) {
       clearTransferInputs();
