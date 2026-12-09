@@ -6452,3 +6452,6 @@ body.role-atendente .replenishment-layout {
     padding: 10px 12px;
   }
 }
+
+/* Unique transfer ID beneath My Transfers display name. */
+.transfer-card-identifier { display: block; margin: -2px 0 8px; color: #536b7b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
