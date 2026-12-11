@@ -27,3 +27,24 @@ export function fillReplenishmentTemplate(XLSX, workbook, rows) {
   });
   return workbook;
 }
+
+export function replenishmentCompletionDay(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Campo_Grande",year:"numeric",month:"2-digit",day:"2-digit"}).format(date) : "";
+}
+
+export function countReplenishmentCompletions(requests, actorId, day) {
+  const ids = new Set();
+  for (const request of requests) {
+    if (!request.id || request.isDeleted || request.isTest || !["CONCLUIDO","ENTREGUE_NA_LOJA"].includes(request.status)
+      || !(Number(request.attendedQty)>0) || !request.finishedAt || replenishmentCompletionDay(request.finishedAt)!==day
+      || (actorId && request.completedById!==actorId)) continue;
+    ids.add(request.id);
+  }
+  return ids.size;
+}
+
+export function isPersonalReplenishmentExport(batch, actorId) {
+  return !!actorId && Array.isArray(batch?.requests) && batch.requests.length>0
+    && batch.requests.every(request=>request.completed_by_id===actorId);
+}

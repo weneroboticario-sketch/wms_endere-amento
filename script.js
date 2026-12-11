@@ -32,7 +32,7 @@ import {
 } from "./src/auth.js";
 import { escapeHtml, installHtmlSecurity, randomId } from "./src/utils.js";
 import { buildPackedProductRows, packedProductCsv, parseTransferQuantity } from "./src/transfer-export.js";
-import { buildReplenishmentExportRows, fillReplenishmentTemplate } from "./src/replenishment-export.js";
+import { buildReplenishmentExportRows, fillReplenishmentTemplate, replenishmentCompletionDay, countReplenishmentCompletions, isPersonalReplenishmentExport } from "./src/replenishment-export.js";
 import { DEFAULT_WAREHOUSE_CODE, DEFAULT_WAREHOUSE_ID, WAREHOUSE_SEED } from "./src/warehouses.js";
 import {
   formatLinhaSeparacaoStationName,
@@ -5465,6 +5465,25 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!active) return false;
         var merged = new Map(recent.filter(function (row) { return !isReplenishmentVisibleInActiveQueue(row); }).map(function (row) { return [row.id, row]; }));
         active.forEach(function (row) { merged.set(row.id, row); });
+        // The recent-120 window is insufficient for an operator's daily completion count.
+        if (routeActor?.role === "OPERADOR") {
+          var localDay = replenishmentCompletionDay();
+          var nextDay = new Date(Date.parse(localDay + "T00:00:00Z") + 86400000).toISOString().slice(0,10);
+          var ownCompletedToday = await loadActiveReplenishmentPages(function (after, size) {
+            var query = supabaseDb.from("wms_replenishment_requests")
+              .select(replenishmentRequestSelectColumns())
+              .eq("warehouse_code", requestedWarehouseCode)
+              .eq("completed_by_id", routeActor.id)
+              .neq("is_deleted", true)
+              .in("status", ["CONCLUIDO","ENTREGUE_NA_LOJA"])
+              .gte("finished_at",localDay+"T00:00:00-04:00")
+              .lt("finished_at",nextDay+"T00:00:00-04:00")
+              .order("id").limit(size);
+            return after === null ? query : query.gt("id", after);
+          }, isCurrent);
+          if (!ownCompletedToday) return false;
+          ownCompletedToday.forEach(function (row) { merged.set(row.id,row); });
+        }
         routeChanges.forEach(function (row, id) { if (row) merged.set(id, row); else merged.delete(id); });
         recent = Array.from(merged.values());
       }
@@ -5497,34 +5516,42 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   var replenishmentExportHistory = [];
-  var replenishmentExportHistoryWarehouse = "";
+  var replenishmentExportHistoryScope = "";
+  function currentReplenishmentExportScope() { var user=authState.currentUser; return user ? [activeWarehouseCode(),user.id,user.role].join(":") : ""; }
   var pendingReplenishmentExport = null;
 
   async function loadReplenishmentExportHistory() {
     if (!isSupabaseReady() || !canUseNetwork() || !authState.currentUser || isAttendant()) return;
     var warehouse = activeWarehouseCode();
+    var scope = currentReplenishmentExportScope();
     var response = await supabaseDb.from("wms_replenishment_export_batches")
       .select("id,warehouse_code,created_at,requests")
       .eq("warehouse_code", warehouse).order("created_at", { ascending: false }).limit(20);
-    if (activeWarehouseCode() !== warehouse) return;
+    if (currentReplenishmentExportScope() !== scope) return;
     if (response.error) {
+      replenishmentExportHistoryScope = "";
       setStatus("replenishmentExportStatus", formatSupabaseError(response.error), "error");
       return;
     }
     replenishmentExportHistory = response.data || [];
-    replenishmentExportHistoryWarehouse = warehouse;
+    replenishmentExportHistoryScope = scope;
     $("replenishmentExportHistory").innerHTML = replenishmentExportHistory.length
       ? replenishmentExportHistory.map(function (batch) {
         var rows = buildReplenishmentExportRows(batch.requests, warehouse);
+        var historical = !batch.requests.every(function (request) { return !!request.completed_by_id; });
+        var personal = authState.currentUser.role !== "OPERADOR" || isPersonalReplenishmentExport(batch,authState.currentUser.id);
         return "<details><summary>" + escapeHtml(formatDateTime(batch.created_at)) + " - " + rows.length + " material(is) <span class=\"status-badge active\">Transferencia feita</span></summary>" +
+          (historical ? "<p class=\"muted\">Lote anterior à separação por operador. Pode conter conclusões de outros colaboradores. Confira com a liderança antes de importar.</p>" : "") +
           "<div class=\"table-wrapper\"><table><thead><tr><th>Material</th><th>Quantidade atendida</th><th>Selo</th></tr></thead><tbody>" +
           rows.map(function (row) { return "<tr><td>" + escapeHtml(row[0]) + "</td><td>" + row[1] + "</td><td>Transferencia feita</td></tr>"; }).join("") +
-          "</tbody></table></div><button class=\"secondary-button\" type=\"button\" data-replenishment-export-download=\"" + escapeHtml(batch.id) + "\">Baixar arquivo novamente</button></details>";
+          "</tbody></table></div>" + (personal ? "<button class=\"secondary-button\" type=\"button\" data-replenishment-export-download=\"" + escapeHtml(batch.id) + "\">Baixar arquivo novamente</button>" : "<p class=\"muted\">Recuperação deste lote histórico: solicite à liderança.</p>") + "</details>";
       }).join("")
       : "<div class=\"empty-state\">Nenhuma exportacao registrada neste estoque.</div>";
   }
 
   async function downloadReplenishmentExportBatch(batch, workbook) {
+    var scope=currentReplenishmentExportScope();
+    if (!scope || (authState.currentUser.role === "OPERADOR" && !isPersonalReplenishmentExport(batch,authState.currentUser.id))) throw new Error("Lote sem autoria individual comprovada. Consulte a liderança.");
     if (!window.XLSX) throw new Error("Biblioteca xlsx nao carregada.");
     if (!workbook) {
       var response = await fetch("/templates/materiais-reposicao.xlsx");
@@ -5533,7 +5560,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var rows = buildReplenishmentExportRows(batch.requests, batch.warehouse_code);
     fillReplenishmentTemplate(window.XLSX, workbook, rows);
-    if (activeWarehouseCode() !== batch.warehouse_code) throw new Error("O estoque mudou. Abra o historico no estoque desejado.");
+    if (currentReplenishmentExportScope() !== scope || activeWarehouseCode() !== batch.warehouse_code) throw new Error("Usuário ou estoque mudou. Abra novamente o histórico.");
     window.XLSX.writeFile(workbook, "Materiais_Reposicao_" + batch.warehouse_code + "_" + batch.id + ".xlsx");
     return rows;
   }
@@ -5578,7 +5605,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function replenishmentRequestSelectColumns() {
-    return "id,created_at,updated_at,warehouse_code,codigo_material,nome_material,quantidade_disponivel_loja_informada,quantidade_solicitada,quantidade_atendida,quantidade_pendente,localizacao_wms,localizacao_estacao,localizacao_rack,localizacao_linha,localizacao_coluna,captacao_estacao,captacao_rack,captacao_linha,captacao_coluna,solicitado_por_id,solicitado_por_nome,responsavel_id,responsavel_nome,claimed_by_id,claimed_by_name,claimed_at,last_attended_by_id,last_attended_by_name,no_stock_by_id,no_stock_by_name,completed_by_id,completed_by_name,returned_to_queue_at,returned_to_queue_by_id,returned_to_queue_by_name,return_reason,status,prioridade,observacao,motivo_cancelamento,cancellation_requested_at,cancellation_requested_by_id,cancellation_requested_by_name,cancellation_request_reason,overdelivery_confirmed_qty,overdelivery_reason,overdelivery_confirmed_by_id,overdelivery_confirmed_at,started_at,finished_at,duration_seconds,atendimento_tipo,atendimento_previsto_em,atendimento_prazo_em,is_deleted,deleted_at,deleted_by_id,deleted_by_name";
+    return "id,created_at,updated_at,warehouse_code,codigo_material,nome_material,quantidade_disponivel_loja_informada,quantidade_solicitada,quantidade_atendida,quantidade_pendente,localizacao_wms,localizacao_estacao,localizacao_rack,localizacao_linha,localizacao_coluna,captacao_estacao,captacao_rack,captacao_linha,captacao_coluna,solicitado_por_id,solicitado_por_nome,responsavel_id,responsavel_nome,claimed_by_id,claimed_by_name,claimed_at,last_attended_by_id,last_attended_by_name,no_stock_by_id,no_stock_by_name,completed_by_id,completed_by_name,returned_to_queue_at,returned_to_queue_by_id,returned_to_queue_by_name,return_reason,status,prioridade,observacao,motivo_cancelamento,cancellation_requested_at,cancellation_requested_by_id,cancellation_requested_by_name,cancellation_request_reason,overdelivery_confirmed_qty,overdelivery_reason,overdelivery_confirmed_by_id,overdelivery_confirmed_at,started_at,finished_at,duration_seconds,atendimento_tipo,atendimento_previsto_em,atendimento_prazo_em,is_deleted,is_test,deleted_at,deleted_by_id,deleted_by_name";
   }
 
   function fromDbReplenishmentRequest(row) {
@@ -5644,6 +5671,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       serviceStartAt: row.atendimento_previsto_em || row.created_at || "",
       serviceDeadlineAt: row.atendimento_prazo_em || "",
       isDeleted: row.is_deleted === true,
+      isTest: row.is_test === true,
       deletedAt: row.deleted_at || "",
       deletedById: row.deleted_by_id || "",
       deletedByName: row.deleted_by_name || "",
@@ -10294,10 +10322,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (aFuture !== bFuture) return aFuture ? 1 : -1;
       return compareReplenishmentQueueItems(a, b);
     });
-    var today = new Date().toISOString().slice(0, 10);
+    var today = replenishmentCompletionDay();
     setTextIfExists("replenishmentMetricPending", allVisible.filter(function (item) { return item.status === "PENDENTE" && !item.responsavelId; }).length);
     setTextIfExists("replenishmentMetricSeparating", allVisible.filter(function (item) { return item.status === "EM_SEPARACAO"; }).length);
-    setTextIfExists("replenishmentMetricDoneToday", allVisible.filter(function (item) { return item.status === "CONCLUIDO" && String(item.finishedAt || item.updatedAt).slice(0, 10) === today; }).length);
+    var personalActor = authState.currentUser?.role === "OPERADOR" ? authState.currentUser.id : null;
+    setTextIfExists("replenishmentMetricDoneToday", countReplenishmentCompletions(personalActor ? getVisibleReplenishmentRequests() : allVisible, personalActor, today));
     setTextIfExists("replenishmentMetricNoStock", allVisible.filter(function (item) { return item.status === "SEM_ESTOQUE"; }).length);
     setTextIfExists("replenishmentMetricAwaitingCompletion", allVisible.filter(function (item) { return item.status === "SEPARADO"; }).length);
     var visible = allVisible.filter(isReplenishmentVisibleInActiveQueue);
@@ -10391,8 +10420,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function applyReplenishmentRoleView(attendantView) {
     if ($("replenishmentExportPanel")) $("replenishmentExportPanel").hidden = IS_CP_ALAMO || !authState.currentUser || ["ADMINISTRADOR", "SUPERVISOR", "OPERADOR"].indexOf(authState.currentUser.role) < 0;
-    if (!IS_CP_ALAMO && !attendantView && replenishmentExportHistoryWarehouse !== activeWarehouseCode()) {
-      replenishmentExportHistoryWarehouse = activeWarehouseCode();
+    var personalExport = authState.currentUser?.role === "OPERADOR";
+    setTextIfExists("replenishmentExportTitle",personalExport ? "Exportar minhas reposições concluídas" : "Exportar reposições concluídas da unidade");
+    setTextIfExists("replenishmentExportHelp",personalExport ? "Somente pedidos concluídos por você e ainda não exportados. O arquivo usa a quantidade efetivamente atendida." : "A liderança exporta todos os pedidos concluídos da unidade ainda não exportados, independentemente do operador.");
+    setTextIfExists("replenishmentMetricDoneTodayLabel",personalExport ? "Minhas conclusões hoje" : "Concluídos hoje");
+    setTextIfExists("replenishmentExportHistoryLabel",personalExport ? "Meus lotes exportados" : "Lotes exportados da unidade");
+    var exportScope=currentReplenishmentExportScope();
+    if (!IS_CP_ALAMO && !attendantView && exportScope && replenishmentExportHistoryScope !== exportScope) {
+      replenishmentExportHistoryScope = exportScope;
+      replenishmentExportHistory = [];
       $("replenishmentExportHistory").innerHTML = "";
       loadReplenishmentExportHistory();
     }

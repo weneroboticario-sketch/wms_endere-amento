@@ -602,7 +602,7 @@
             <div class="replenishment-summary-grid">
               <div><span>Pendentes</span><strong id="replenishmentMetricPending">0</strong></div>
               <div><span>Em separacao</span><strong id="replenishmentMetricSeparating">0</strong></div>
-              <div><span>Concluidos hoje</span><strong id="replenishmentMetricDoneToday">0</strong></div>
+              <div><span id="replenishmentMetricDoneTodayLabel">Concluídos hoje</span><strong id="replenishmentMetricDoneToday">0</strong></div>
               <div><span>Sem estoque</span><strong id="replenishmentMetricNoStock">0</strong></div>
               <div><span>Aguardando conclusao</span><strong id="replenishmentMetricAwaitingCompletion">0</strong></div>
             </div>
@@ -618,13 +618,14 @@
         </div>
 
         <section class="panel" id="replenishmentExportPanel" hidden>
-          <h3>Exportar reposicoes concluidas</h3>
+          <h3 id="replenishmentExportTitle">Exportar reposições concluídas</h3>
+          <p id="replenishmentExportHelp" class="muted"></p>
           <form id="replenishmentExportForm">
             <div class="button-row"><button class="secondary-button" id="exportCompletedReplenishmentButton" type="submit">Exportar materiais (.xlsx)</button></div>
           </form>
           <div id="replenishmentExportStatus" class="inline-status" role="status"></div>
           <details>
-            <summary>Transferencias feitas</summary>
+            <summary id="replenishmentExportHistoryLabel">Lotes exportados</summary>
             <div class="button-row"><button class="secondary-button" id="refreshReplenishmentExportsButton" type="button">Atualizar historico</button></div>
             <div id="replenishmentExportHistory"></div>
           </details>

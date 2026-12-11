@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReplenishmentExportRows, fillReplenishmentTemplate } from "../src/replenishment-export.js";
+import { buildReplenishmentExportRows, fillReplenishmentTemplate, replenishmentCompletionDay, countReplenishmentCompletions, isPersonalReplenishmentExport } from "../src/replenishment-export.js";
 
 const request = (id, overrides = {}) => ({ id, warehouse_code: "VDCG", codigo_material: "00178", quantidade_solicitada: 10, quantidade_atendida: 3, status: "CONCLUIDO", finished_at: "2026-10-09T12:00:00", ...overrides });
 
@@ -31,4 +31,17 @@ test("template retains optional headers and legend, material cells are explicit 
   assert.deepEqual(workbook.Sheets.Materiais.B2, { t: "n", v: 3 });
   assert.deepEqual(workbook.Sheets.Materiais.P1, original.Sheets.Materiais.P1);
   assert.deepEqual(workbook.Sheets.Legenda, original.Sheets.Legenda);
+});
+
+test("operator completion is attributed only to the actual completer on the local day, not assigned or requested", () => {
+ const row={id:"own",status:"CONCLUIDO",completedById:"op-a",responsavelId:"op-b",finishedAt:"2026-12-12T02:00:00Z",attendedQty:3};
+ const items=[row,row,{...row,id:"other",completedById:"op-b",responsavelId:"op-a"},
+ {...row,id:"test",isTest:true},{...row,id:"pending",status:"SEPARADO"},{...row,id:"zero",attendedQty:0},{...row,id:"tomorrow",finishedAt:"2026-12-12T04:00:00Z"}];
+ assert.equal(replenishmentCompletionDay(row.finishedAt),"2026-12-11");
+ assert.equal(countReplenishmentCompletions(items,"op-a","2026-12-11"),1);
+ assert.equal(countReplenishmentCompletions(items,"op-b","2026-12-11"),1);
+ assert.equal(countReplenishmentCompletions(items,null,"2026-12-11"),2);
+ assert.equal(isPersonalReplenishmentExport({requests:[{completed_by_id:"op-a"}]},"op-a"),true);
+ assert.equal(isPersonalReplenishmentExport({requests:[{completed_by_id:"op-a"},{completed_by_id:"op-b"}]},"op-a"),false);
+ assert.equal(isPersonalReplenishmentExport({requests:[{codigo_material:"12345"}]},"op-a"),false);
 });
