@@ -1,0 +1,4 @@
+insert into public.wms_product_images(sku,image_url,source_url) values
+('49766','https://cdn.gbmedia.com.br/images/w_1500%2Cf_webp%2Cfl_progressive%2Cq_auto%3Aeco%2Cw_800/v1/imagens/product/B49766/c0086542-6f2c-4357-a410-26978e9e415f-bot-49766-uomini-black-colonia-frontal-01.jpg','https://www.boticario.com.br/uomini-black-desodorante-colonia-100ml-v3'),
+('90953','https://cdn.gbmedia.com.br/images/w_1500%2Cf_webp%2Cfl_progressive%2Cq_auto%3Aeco%2Cw_800/v1/imagens/product/B90953/7d937e89-37c3-4147-b478-efede00c0e44-bt-12-26-glamour-intense-75ml-90953-1.jpg','https://www.boticario.com.br/produto/glamour-intense-75ml'),
+('19816','https://cdn.gbmedia.com.br/images/w_1500%2Cf_webp%2Cfl_progressive%2Cq_auto%3Aeco%2Cw_800/v1/imagens/product/E19816/69c50367-3a86-440d-8077-108422ce8a19-eud-siage-novas-fotos-cica-therapy-shampoo.jpg','https://www.eudora.com.br/produto/shampoo-siage-cicatherapy-250ml');

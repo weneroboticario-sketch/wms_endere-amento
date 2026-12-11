@@ -1,0 +1,5 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildVerificationPayload, parsePhysicalCount, countDifference, normalizeVerificationSku } from "../src/stock-verification.js";
+test("physical zero is a real count; blanks, negative and fractions are invalid",()=>{assert.equal(parsePhysicalCount("0"),0);for(const v of ["",-1,"1.5",null])assert.throws(()=>parsePhysicalCount(v));assert.equal(countDifference(0,8),-8);assert.equal(countDifference(0,null),null);});
+test("requests capture reason and require location/count only when verifying",()=>{const p={warehouse:"VDCG",sku:"049765",source:"WHATSAPP",reason:"Falta na exposição",choice:"SIM",area:"LOJA",location:"Prateleira",quantity:"0"};assert.equal(normalizeVerificationSku(p.sku),"49765");assert.equal(buildVerificationPayload(p).observed_qty,0);assert.throws(()=>buildVerificationPayload({...p,quantity:""}));assert.throws(()=>buildVerificationPayload({...p,choice:""}));assert.equal(buildVerificationPayload({...p,choice:"NAO"}).observed_qty,null);});

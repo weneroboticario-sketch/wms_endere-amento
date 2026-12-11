@@ -59,6 +59,8 @@ import { isGlobalAdministrator, isGlobalView } from "./src/global-dashboard-serv
 import { mountGlobalDashboard } from "./src/global-dashboard-view.js";
 import { mountStockOverview, canViewStockOverview } from "./src/stock-overview.js";
 import { initializeWmsMobile } from "./src/wms-mobile.js";
+import { mountProductPhoto, mountVerificationAction, mountVerificationQueue, openStockVerification } from "./src/stock-verification.js";
+import "./src/stock-verification.css";
 import { staleStockSources } from "./src/stock-freshness.js";
 import { readStockPages } from "./src/stock-pagination.js";
 import { createAddressingPresence } from "./src/addressing-presence.js";
@@ -10260,8 +10262,28 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
   }
 
+  function stockVerificationContext() {
+    var actor = authState.currentUser, warehouse = activeWarehouseCode();
+    if (IS_CP_ALAMO || !actor || !["ADMINISTRADOR","SUPERVISOR","OPERADOR","ATENDENTE"].includes(actor.role)) return null;
+    return { client: supabaseDb, actor: actor.id, role: actor.role, warehouse: warehouse,
+      supervisor: isAdminOrSupervisor(), canCount: actor.role !== "ATENDENTE",
+      isCurrent: function () { return authState.currentUser === actor && activeWarehouseCode() === warehouse; },
+      productName: findProductName,
+      userName: function (id) { var person = getAssignableUsersByWarehouse(warehouse).find(function (u) { return u.id === id; }); return person ? person.name : id; },
+      notify: function (message) { showToast(message, "success"); }
+    };
+  }
+
+  function appendReplenishmentVerificationTools(host, sku, source, blocked, photo) {
+    var context = stockVerificationContext();
+    if (!context || !host) return;
+    if (photo) mountProductPhoto(host, context, sku, { editable: source === "CONSULTA_SKU" });
+    mountVerificationAction(host, context, sku, source, blocked);
+  }
+
   function renderReplenishment() {
     if (!$("replenishmentList")) return;
+    mountVerificationQueue($("stockVerificationPanel"), stockVerificationContext());
     updateReplenishmentScheduleUi();
     renderAssistedReplenishment();
     var attendantView = isAttendant();
@@ -10676,6 +10698,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         "<span><small>Quantidade disponivel</small><b>" + escapeHtml(product.captureBalance === null ? "Consultando..." : formatQty(product.captureBalance)) + "</b></span>",
         "</div>"
       ].join("");
+      appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", blocked, true);
       return;
     }
     $("replenishmentProductCard").innerHTML = [
@@ -10688,6 +10711,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "</div>",
       product.balanceWarning ? "<em>" + escapeHtml(product.balanceWarning) + "</em>" : ""
     ].join("");
+    appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", blocked, true);
   }
 
   function handleReplenishmentSkuInput() {
@@ -10981,6 +11005,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         );
       }
       $("replenishmentSuggestionModalSummary").innerHTML = summary.join("");
+      appendReplenishmentVerificationTools($("replenishmentSuggestionModalSummary"), suggestion.sku, "REPOSICAO", replenishmentHasNoAvailableStock(suggestion.captureAvailable), true);
     }
     if ($("suggestionRequestQtyInput")) $("suggestionRequestQtyInput").value = suggestion.suggestedReplenishmentQty > 0 ? String(suggestion.suggestedReplenishmentQty) : "";
     if ($("suggestionObservationInput")) $("suggestionObservationInput").value = "";
@@ -13149,6 +13174,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       actor: actor,
       warehouse: warehouse,
       users: getTaskAssignableUsers(),
+      openVerification: function (sku, reason, onSaved) { var context = stockVerificationContext(); if (!context) throw new Error("Perfil não autorizado."); openStockVerification(context, {sku:sku, source:"WHATSAPP",reason:reason,onSaved:onSaved}); },
       isCurrent: function () { return !!authState.currentUser && authState.currentUser.id === actor && authState.currentUser.role === actorRole && activeWarehouseCode() === warehouse && !!isAdminOrSupervisor() === supervisor; },
       onChanged: function () { loadTaskCenterData({ force: true }).then(function () { renderTransfers(); renderOperatorTasksAlert(); }).catch(function (error) { recordPerformanceError("whatsapp-task-refresh", error); }); }
     };
@@ -17300,6 +17326,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     title.appendChild(skuHubTextElement("strong", sku));
     title.appendChild(skuHubTextElement("p", suggestion.name || "Produto sem nome"));
     card.appendChild(title);
+    var photoContext = stockVerificationContext();
+    if (photoContext) mountProductPhoto(card, photoContext, sku, { editable: true });
 
     var grid = document.createElement("div");
     grid.className = "sku-hub-grid";
@@ -17337,6 +17365,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       createButton.textContent = stockUnverified ? "Saldo não confirmado" : "Sem saldo para repor";
     }
     replenishment.appendChild(createButton);
+    appendReplenishmentVerificationTools(replenishment, sku, "CONSULTA_SKU", noAvailableStock, false);
     card.appendChild(replenishment);
 
     hub.replaceChildren(card);

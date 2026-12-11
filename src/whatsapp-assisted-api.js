@@ -57,7 +57,7 @@ export function createAssistedGateway(client, context) {
     },
     approve: (draft, duplicateReviewed) => rpc("approve_whatsapp_assisted_request", {
       request_key: draft.id, original_message: draft.original,
-      reviewed_items: draft.lines.map(line => ({ sku: line.sku, quantity: line.quantity, sourceLine: line.sourceLine, kind: line.kind, client: line.client, priority: line.priority, observation: line.observation || "" })),
+      reviewed_items: draft.lines.map(line => ({ sku: line.sku, quantity: line.quantity, sourceLine: line.sourceLine, kind: line.kind, client: line.client, priority: line.priority, observation: line.observation || "", verificationChoice: line.verificationChoice || "" })),
       duplicate_reviewed: duplicateReviewed
     }),
     fulfill: (item, quantity, operationId) => rpc("record_whatsapp_assisted_work", { item_key: item.id, operation_key: operationId, expected_revision: item.revision, quantity, verification: null }),

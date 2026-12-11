@@ -207,12 +207,22 @@ export function renderWhatsAppAssistedLive(host, context) {
         const quantity = inputField(row, "Quantidade", "number"); quantity.min = "1"; quantity.step = "1"; quantity.value = line.quantity === null ? "" : String(line.quantity);
         const kind = selectField(row, "Operação", [["REPLENISHMENT", "Abastecimento"], ["ADJUSTMENT", "Verificação de ajuste"]]); kind.value = line.kind;
         const priority = selectField(row, "Prioridade", [["1", "Cliente"], ["2", "Urgência"], ["3", "Abastecimento"], ["4", "Rotina"]]); priority.value = String(line.priority);
-        const note = inputField(row, "Observação"); note.maxLength = 2000; note.value = line.observation || "";
-        [sku, quantity, kind, priority, note].forEach(field => field.addEventListener("input", () => {
+        const note = inputField(row, "Motivo da solicitação (obrigatório)"); note.maxLength = 2000; note.value = line.observation || "";
+        const verification = selectField(row, "Precisa de verificação?", [["", "Selecione"], ["NO", "Não — somente abastecimento"], ["YES", "Sim — registrar verificação"]]); verification.value = line.verificationChoice || "";
+        [sku, quantity, kind, priority, note, verification].forEach(field => field.addEventListener("input", () => {
           if (submitted) return;
-          Object.assign(line, { sku: sku.value.trim(), quantity: quantity.value ? Number(quantity.value) : null, kind: kind.value, priority: kind.value === "ADJUSTMENT" ? 4 : Number(priority.value), client: priority.value === "1", observation: note.value });
+          Object.assign(line, { sku: sku.value.trim(), quantity: quantity.value ? Number(quantity.value) : null, kind: kind.value, priority: kind.value === "ADJUSTMENT" ? 4 : Number(priority.value), client: priority.value === "1", observation: note.value, verificationChoice: verification.value });
           acknowledge.checked = false;
         }));
+        element("p", "Sem saldo? Registre o motivo ou a verificação antes de retirar o item da aprovação. A verificação não cria abastecimento.", row);
+        const verificationButton = element("button", "Registrar motivo / verificar estoque", row); verificationButton.type = "button"; verificationButton.className = "secondary-button";
+        verificationButton.addEventListener("click", () => {
+          if (submitted || !active()) return;
+          try { if (!context.openVerification) throw new Error("Verificação indisponível."); context.openVerification(sku.value, note.value, () => {
+            if (!active() || submitted) return;
+            draft.lines = draft.lines.filter(item => item !== line); acknowledge.checked = false; renderDraft(); status.textContent = "Motivo/verificação registrado separadamente; item retirado do abastecimento.";
+          }); } catch (error) { status.textContent = error.message; }
+        });
         element("p", (line.warnings || []).join(" "), row);
       });
     };
@@ -235,6 +245,8 @@ export function renderWhatsAppAssistedLive(host, context) {
       if (!data.intakeEnabled && !pending) throw new Error("Novas importações estão pausadas. Retome a entrada antes de aprovar.");
       if (!draft || !acknowledge.checked) throw new Error("Revise e confirme todos os itens antes de aprovar.");
       if (!draft.lines.length || draft.lines.length > 100) throw new Error("Informe de 1 a 100 itens revisados.");
+      const missingReason = draft.lines.find(line => line.kind === "REPLENISHMENT" && (String(line.observation || "").trim().length < 3 || line.verificationChoice !== "NO"));
+      if (missingReason) throw new Error("SKU " + missingReason.sku + ": informe o motivo e se precisa de verificação. Caso sim, registre a verificação separadamente.");
       const invalid = draft.lines.find(line => !/^\d{4,8}$/.test(line.sku) || !Number.isSafeInteger(line.quantity) || line.quantity < 1 || line.quantity > 9999999);
       if (invalid) throw new Error(`Linha ${invalid.sourceLine}, SKU ${invalid.sku || "não informado"}: confira o código e preencha uma quantidade inteira positiva.`);
       pending ||= { draft: JSON.parse(JSON.stringify(draft)), duplicate: duplicate.checked };
