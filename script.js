@@ -19822,11 +19822,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         item.excessQty = Number(item.excessQty || 0) + sepExcess;
         item.divergenceType = "QUANTIDADE_EXCEDENTE";
       }
-      if (sepMissing > 0 && !item.isExtra) {
-        item.missingQty = Math.max(Number(item.missingQty || 0), sepMissing);
-        item.divergenceType = "FALTA_DE_ITEM";
-        // Quantidade parcial does not mean the operator has declared a loss.
-        // A reason is required only when deliberately ending the item with zero.
+      if (!item.isExtra) {
+        // An incomplete collection is still in progress. Recalculate missing
+        // from the new physical total instead of keeping a historical shortfall.
+        item.missingQty = sepMissing;
+        item.divergenceType = sepExcess > 0 ? "QUANTIDADE_EXCEDENTE" : sepMissing > 0 ? "FALTA_DE_ITEM" : "";
         item.pendingReason = pendingInfo ? pendingInfo.reason : "";
         item.pendingObservation = pendingInfo ? pendingInfo.observation : "";
       }
@@ -19842,9 +19842,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       await saveTransferItemChecked(item, sepUpdate);
       itemSaved = true;
       if (sepExcess > 0) await registerTransferDivergence(transfer, item, "QUANTIDADE_EXCEDENTE", sepExpected, item.separatedQty, sepExcess, inputType, "Excesso registrado na separacao.");
-      if (sepMissing > 0 && !item.isExtra) await registerTransferDivergence(transfer, item, "FALTA_DE_ITEM", sepExpected, item.separatedQty, -sepMissing, inputType, "Pendencia registrada: " + (item.pendingReason || "Sem motivo informado") + (item.pendingObservation ? " - " + item.pendingObservation : ""));
+      // A missing-unit event is issued by registerMissingTransferItems only if
+      // the operator explicitly finishes the separation with units pending.
     }
-    if (Number(item.excessQty || 0) > 0 || Number(item.missingQty || 0) > 0 || item.divergenceType) await markTransferHasDivergence(transfer);
+    if (Number(item.excessQty || 0) > 0 || (mode === "MONTAGEM" && (Number(item.missingQty || 0) > 0 || item.divergenceType))) await markTransferHasDivergence(transfer);
     invalidateTransferStatsCache();
     await persistTransferLightSummary(transfer, mode === "MONTAGEM" ? "ITEM_PACKED" : "ITEM_SEPARATED", { sku: item.sku });
     clearTransferInputs();
