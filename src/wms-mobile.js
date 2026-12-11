@@ -86,16 +86,6 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
     const body=document.createElement("div");body.className="mobile-record-body";body.append(...children);details.append(summary,body);node.append(details);
     records.set(node,()=>{node.append(...children);details.remove();});
   }
-  function searchList(input,list,empty){
-    if(!list)return;
-    const query=input.value.trim().toLocaleLowerCase("pt-BR");let matches=0;
-    for(const row of list.querySelectorAll(":scope>.replenishment-card")){const match=!query||row.textContent.toLocaleLowerCase("pt-BR").includes(query);row.hidden=!match;if(match)matches++;}
-    empty.hidden=!query||matches>0;
-  }
-  const replenishmentSearch=document.createElement("label");replenishmentSearch.className="mobile-search";replenishmentSearch.append(icon(Search));
-  const query=document.createElement("input");query.type="search";query.placeholder="SKU, produto ou responsável";query.setAttribute("aria-label","Pesquisar pedidos carregados");replenishmentSearch.append(query);
-  const noResults=document.createElement("p");noResults.className="empty-state mobile-search-empty";noResults.textContent="Nenhum pedido encontrado.";noResults.hidden=true;
-  query.addEventListener("input",()=>searchList(query,$("replenishmentList"),noResults));
   const skuTabs=document.createElement("div");skuTabs.className="mobile-tabs";skuTabs.setAttribute("role","tablist");skuTabs.setAttribute("aria-label","Informações do SKU");
   for(const [key,label] of [["stock","Estoque"],["addresses","Endereços"]]){const tab=document.createElement("button");tab.type="button";tab.textContent=label;tab.dataset.mobileSkuTab=key;tab.setAttribute("role","tab");tab.addEventListener("click",()=>{skuTab=key;updateSkuTab();});skuTabs.append(tab);}
   function updateSkuTab(){
@@ -128,8 +118,6 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
     wrapPanel($("replenishmentSuggestionsPanel"),"Sugestões de abastecimento",Box,"mobile-secondary-disclosure");
     const skuActions=document.querySelector("#consultaSku .operational-actions");
     if(skuActions){move(skuActions,$("skuResultActions").parentNode);wrapPanel(skuActions,"Ações",Menu,"mobile-secondary-disclosure");}
-    const list=$("replenishmentList");list.before(replenishmentSearch);list.after(noResults);
-    restores.push(()=>{replenishmentSearch.remove();noResults.remove();query.value="";list.querySelectorAll(".replenishment-card").forEach(row=>row.hidden=false);});
     const filters=document.querySelector("#transferPanelSection .transfer-filters>.panel:first-child");wrapPanel(filters,"Filtrar transferências",SlidersHorizontal,"mobile-filter-disclosure");
     const search=$("transferCodeFilter")?.closest("label");if(search){search.classList.add("mobile-search-field");restores.push(()=>search.classList.remove("mobile-search-field"));}
     const transferTitle=$("transferencias").querySelector(".page-title");transferTitle.after(transferCreate);restores.push(()=>transferCreate.remove());
@@ -155,7 +143,7 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
       for(const [node] of records)if(!node.isConnected)records.delete(node);
       $("replenishmentList")?.querySelectorAll(":scope>.replenishment-card").forEach(node=>compactRecord(node,"replenishment"));
       $("transferPanelRows")?.querySelectorAll(":scope>.transfer-board-card").forEach(node=>compactRecord(node,"transfer"));
-      searchList(query,$("replenishmentList"),noResults);updateSkuTab();
+      updateSkuTab();
       const newSource=document.querySelector('[data-transfer-tab="newTransferSection"]');transferCreate.hidden=!newSource||newSource.hidden||window.getComputedStyle(newSource).display==="none";
     }
     screens.forEach(screen=>observer.observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class"],characterData:true}));

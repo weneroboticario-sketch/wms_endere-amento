@@ -16,6 +16,14 @@ export function matchesReplenishmentQueueFilter(request, filter) {
   return request.status === filter;
 }
 
+export function matchesReplenishmentQueueSearch(request, query) {
+  const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  if (!terms.length) return true;
+  const searchable = normalize([request.codigoMaterial, request.nomeMaterial, request.solicitadoPorNome, request.responsavelNome, request.id, request.status].join(" "));
+  return terms.every(term => searchable.includes(term));
+}
+
 export function compareReplenishmentQueueItems(left, right) {
   if (left.status === right.status) {
     const priorityDifference = Number(right.prioridade === "CLIENTE") - Number(left.prioridade === "CLIENTE");

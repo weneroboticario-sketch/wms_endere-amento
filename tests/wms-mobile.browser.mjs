@@ -21,9 +21,9 @@ try{
       await page.locator("#replenishmentSkuInput").fill("84210");await page.locator("#replenishmentRequestQtyInput").fill("12");await page.locator("#createReplenishmentButton").click();
       assert.ok(await page.evaluate(()=>window.mobileFixture.calls.some(call=>call.submit)));
       await page.locator('.mobile-compose>summary').click();
-      await page.getByRole("searchbox",{name:"Pesquisar pedidos carregados"}).fill("Lily");
+      await page.getByRole("searchbox",{name:"Pesquisar toda a fila"}).fill("Lily");
       assert.equal(await page.locator("#replenishmentList>.replenishment-card:visible").count(),1);
-      await page.getByRole("searchbox",{name:"Pesquisar pedidos carregados"}).fill("");
+      await page.getByRole("searchbox",{name:"Pesquisar toda a fila"}).fill("");
       if(width===390){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:"outputs/mobile-replenishment-390.png",fullPage:true});}
       await page.locator('[data-mobile-nav="more"]').click();
       await page.locator('.mobile-more-menu>nav').getByRole("button",{name:"Transferencias",exact:true}).click();

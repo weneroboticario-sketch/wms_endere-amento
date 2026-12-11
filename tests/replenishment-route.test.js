@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
-import { buildReplenishmentRoute, isReplenishmentVisibleInActiveQueue, loadActiveReplenishmentPages, matchesReplenishmentQueueFilter, replenishmentRouteAddress } from "../src/replenishment.js";
+import { buildReplenishmentRoute, isReplenishmentVisibleInActiveQueue, loadActiveReplenishmentPages, matchesReplenishmentQueueFilter, matchesReplenishmentQueueSearch, replenishmentRouteAddress } from "../src/replenishment.js";
 
 const source = fs.readFileSync(new URL("../script.js", import.meta.url), "utf8");
 const functionSource = (name, next) => source.slice(source.indexOf("  function " + name + "("), source.indexOf("  function " + next + "("));
@@ -61,4 +61,21 @@ test("global order is applied after fetching pages, then filters and visible lim
   assert.deepEqual(ids([...filtered, request("new", "R02-RK01-L01-A")]), ["b", "new", "a"]);
   let current = true;
   assert.equal(await loadActiveReplenishmentPages(async () => { current = false; return { data: [a] }; }, () => current, 1), null);
+});
+
+
+test("SKU 49765 is searchable before the 30-card limit, even without an address", () => {
+  const rows = Array.from({ length: 48 }, (_, i) => request("located-"+i, "R01-RK01-L01-A", { codigoMaterial: String(10000+i) }));
+  const missing = request("missing", "", { codigoMaterial: "49765", nomeMaterial: "UOMINI DES COL V6 100ml", solicitadoPorNome: "Edivan", requestedQty: 30 });
+  rows.push(missing);
+  assert.equal(route(rows).slice(0, 30).some(entry => entry.item === missing), false);
+  const filtered = rows.filter(item => matchesReplenishmentQueueSearch(item, "49765"));
+  assert.deepEqual(route(filtered).slice(0, 30).map(entry => entry.item), [missing]);
+  assert.equal(route(filtered)[0].address, null);
+  assert.equal(matchesReplenishmentQueueSearch(missing, "uomini EDIVAN"), true);
+  assert.equal(matchesReplenishmentQueueSearch(missing, "99999"), false);
+  assert.equal(matchesReplenishmentQueueSearch({ nomeMaterial: "Colônia" }, "colonia"), true);
+  const render = functionSource("renderReplenishment", "usesReplenishmentRoute");
+  assert.ok(render.indexOf("matchesReplenishmentQueueSearch(item, search)") < render.indexOf(".slice(0, replenishmentState.renderLimit)"));
+  assert.ok(render.includes("visible.length + \" pedido(s) encontrado(s) na pesquisa.\""));
 });

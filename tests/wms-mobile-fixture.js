@@ -1,5 +1,6 @@
 import { installHtmlSecurity } from "/src/utils.js";
 import { initializeWmsMobile } from "/src/wms-mobile.js";
+import { matchesReplenishmentQueueSearch } from "/src/replenishment.js";
 
 installHtmlSecurity();
 const html=await(await fetch("/index.html")).text();
@@ -18,7 +19,14 @@ $("transferMetricTotal").textContent="3";$("transferMetricSeparating").textConte
 const transfer=(code,status,stage)=>`<article class="transfer-board-card ${stage}"><div class="transfer-board-main"><div class="transfer-board-title"><strong>VDCG → VDAR</strong><small>${code}</small></div><div class="transfer-route-flow"><div><strong>VDCG - CD MATRIZ</strong></div><div><strong>VDAR - Estoque VDAR</strong></div></div></div><div class="transfer-board-status"><div class="transfer-stage-line"><strong>Separação</strong><span>${status}</span></div><div class="transfer-board-meta"><span><small>SKUs</small><strong>24</strong></span><span><small>Criada</small><strong>20/10/2026 10:20</strong></span></div></div><div class="transfer-board-actions"><button type="button" data-transfer-view="${code}">Visualizar</button><button type="button" data-transfer-cancel="${code}">Cancelar</button></div></article>`;
 $("transferPanelRows").innerHTML=transfer("TRF-2026-1042","Em separação","stage-separation")+transfer("TRF-2026-1041","Pronta para nota","stage-note");
 const request=(sku,name,status)=>`<article class="replenishment-card status-${status.toLowerCase()}"><div class="replenishment-card-main"><div><span>Produto</span><strong>SKU ${sku}</strong><p>${name}</p></div></div><div class="replenishment-card-metrics"><span><strong>10</strong></span><span><strong>12</strong></span></div><div class="replenishment-card-footer"><span class="status-badge">${status}</span></div><div class="replenishment-actions"><button type="button" data-replenishment-work="${sku}">Iniciar separação</button></div></article>`;
-$("replenishmentList").innerHTML=request("84210","Malbec Desodorante Colônia 100ml","PENDENTE")+request("83757","Lily Eau de Parfum 75ml","EM_SEPARACAO");
+const fixtureRequests=[{codigoMaterial:"84210",nomeMaterial:"Malbec Desodorante Colônia 100ml",status:"PENDENTE"},{codigoMaterial:"83757",nomeMaterial:"Lily Eau de Parfum 75ml",status:"EM_SEPARACAO"}];
+function renderFixtureQueue(){
+  const rows=fixtureRequests.filter(item=>matchesReplenishmentQueueSearch(item,$("replenishmentQueueSearch").value));
+  $("replenishmentList").innerHTML=rows.map(item=>request(item.codigoMaterial,item.nomeMaterial,item.status)).join("");
+  $("replenishmentQueueStatus").textContent=String(rows.length)+" pedido(s)";
+}
+$("replenishmentQueueSearch").addEventListener("input",renderFixtureQueue);
+renderFixtureQueue();
 $("skuOperationalHub").hidden=false;$("skuOperationalHub").innerHTML='<section class="sku-hub-card"><div class="sku-hub-title"><span>Produto</span><strong>84210</strong><p>Malbec Desodorante Colônia 100ml</p></div><div class="sku-hub-grid"><span><small>Saldo Loja</small><strong>28</strong></span><span><small>CAPTAÇÃO disponível</small><strong>120</strong></span><span><small>Localização CAPTAÇÃO</small><strong>R01-RK01-L01-A</strong></span></div><div class="sku-replenishment-box"><strong>Reposição</strong><button class="primary-button" type="button" data-sku-create-replenishment="84210">Criar pedido de reposição</button></div></section>';
 $("skuResultCards").innerHTML='<article class="sku-location-card"><div class="sku-card-head"><strong>84210</strong></div><div class="sku-location-code">R01-RK01-L01-A</div><div class="result-actions"><button type="button" data-edit="binding-1">Editar</button><button type="button" data-remove="binding-1">Remover</button></div></article>';
 $("skuResultActions").hidden=false;

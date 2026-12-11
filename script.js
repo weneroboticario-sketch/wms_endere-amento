@@ -53,7 +53,7 @@ import {
 } from "./src/addressing-bindings.js";
 import { isStoreStaffRole, normalizeAccessRequestRole } from "./src/access-control.js";
 import { normalizePresenceMap } from "./src/schema-diagnostics.js";
-import { buildReplenishmentRoute, loadActiveReplenishmentPages, replenishmentRouteAddress, compareReplenishmentQueueItems, isReplenishmentVisibleInActiveQueue, matchesReplenishmentQueueFilter, normalizeReplenishmentPriority } from "./src/replenishment.js";
+import { buildReplenishmentRoute, loadActiveReplenishmentPages, replenishmentRouteAddress, compareReplenishmentQueueItems, isReplenishmentVisibleInActiveQueue, matchesReplenishmentQueueFilter, matchesReplenishmentQueueSearch, normalizeReplenishmentPriority } from "./src/replenishment.js";
 import { findPendingOwnDuplicate, summarizeOpenReplenishment } from "./src/replenishment-duplicates.js";
 import { isGlobalAdministrator, isGlobalView } from "./src/global-dashboard-service.js";
 import { mountGlobalDashboard } from "./src/global-dashboard-view.js";
@@ -123,7 +123,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       await showScreen("consultaSku"); $("skuSearchInput").value = process.sku || process.id; await renderSkuSearch(); return;
     }
     if (process.type === "REPLENISHMENT") {
-      await showScreen("reposicao"); await refreshReplenishmentData(); replenishmentState.activeFilter = ""; replenishmentState.renderLimit = Math.max(replenishmentState.requests.length, replenishmentState.renderLimit); renderReplenishment();
+      await showScreen("reposicao"); await refreshReplenishmentData(); resetReplenishmentQueueFilters(); replenishmentState.renderLimit = Math.max(replenishmentState.requests.length, replenishmentState.renderLimit); renderReplenishment();
       var row = Array.from($("replenishmentList").querySelectorAll("[data-replenishment-id]")).find(function (node) { return node.dataset.replenishmentId === process.id; });
       if (row) row.scrollIntoView({ block: "center", behavior: "smooth" }); else showToast("Pedido não está na fila ativa. Consulte o histórico do módulo.", "warning");
       return;
@@ -5885,6 +5885,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (samePending) {
       var repeated = new Error("Já existe pedido idêntico para o SKU " + sku + ": " + formatQty(requestedQty) + " un. por " + (samePending.solicitado_por_nome || actor.name || "este colaborador") + " (" + displayReplenishmentStatus(samePending.status) + "). O pedido original foi mantido.");
       repeated.code = "DUPLICATE_PENDING_REPLENISHMENT";
+      repeated.requestId = samePending.id;
       throw repeated;
     }
     var openRequest = openRequests[0] || null;
@@ -5967,9 +5968,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var duplicated = await findReplenishmentByIdempotencyKey(idempotencyKey);
       if (duplicated) return duplicated;
       var freshOpen = await getOpenReplenishmentRequestsForSku(sku);
-      if (findPendingOwnDuplicate(freshOpen, { warehouse: warehouse, actorId: actor.id, sku: sku, quantity: requestedQty })) {
+      var existingPending = findPendingOwnDuplicate(freshOpen, { warehouse: warehouse, actorId: actor.id, sku: sku, quantity: requestedQty });
+      if (existingPending) {
         var collision = new Error("Pedido idêntico já foi registrado. O pedido existente foi mantido.");
         collision.code = "DUPLICATE_PENDING_REPLENISHMENT";
+        collision.requestId = existingPending.id;
         throw collision;
       }
     }
@@ -9099,6 +9102,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         refreshReplenishmentSuggestions(true);
       });
     });
+    if ($("replenishmentQueueSearch")) $("replenishmentQueueSearch").addEventListener("input", function () {
+      replenishmentState.renderLimit = REPLENISHMENT_RENDER_PAGE_SIZE;
+      renderReplenishment();
+    });
     if ($("loadMoreReplenishmentButton")) $("loadMoreReplenishmentButton").addEventListener("click", function () {
       replenishmentState.renderLimit += REPLENISHMENT_RENDER_PAGE_SIZE;
       renderReplenishment();
@@ -10057,7 +10064,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!authState.currentUser || authState.currentUser.id !== actor || activeWarehouseCode() !== warehouse) throw new Error("Usuário ou estoque mudou.");
         await showScreen("reposicao");
         if (!authState.currentUser || authState.currentUser.id !== actor || activeWarehouseCode() !== warehouse) throw new Error("Usuário ou estoque mudou.");
-        replenishmentState.activeFilter = "";
+        resetReplenishmentQueueFilters();
         replenishmentState.renderLimit = Math.max(replenishmentState.renderLimit, replenishmentState.requests.length);
         renderReplenishment();
         var row = Array.from($("replenishmentList").querySelectorAll("[data-replenishment-id]")).find(function (element) { return element.dataset.replenishmentId === id; });
@@ -10213,6 +10220,46 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (details.open) renderWhatsAppAssistedReview(root, whatsappAssistedContext());
   }
 
+  function resetReplenishmentQueueFilters() {
+    replenishmentState.activeFilter = "";
+    if ($("replenishmentQueueSearch")) $("replenishmentQueueSearch").value = "";
+    document.querySelectorAll("[data-replenishment-filter]").forEach(function (entry) {
+      entry.classList.toggle("active", !entry.dataset.replenishmentFilter);
+    });
+  }
+
+  function showReplenishmentDuplicateLink(statusId, error) {
+    setStatus(statusId, error.message, "warning");
+    var status = $(statusId);
+    if (!status || !error.requestId || !canAccessScreen("reposicao")) return;
+    var actor = authState.currentUser, warehouse = activeWarehouseCode();
+    var link = document.createElement("button");
+    link.type = "button";
+    link.className = "secondary-button";
+    link.textContent = "Localizar pedido original";
+    status.append(document.createElement("br"), link);
+    link.addEventListener("click", async function () {
+      if (authState.currentUser !== actor || activeWarehouseCode() !== warehouse) return;
+      link.disabled = true;
+      try {
+        closeReplenishmentSuggestionModal();
+        await showScreen("reposicao");
+        if (authState.currentUser !== actor || activeWarehouseCode() !== warehouse) return;
+        await refreshReplenishmentData();
+        if (authState.currentUser !== actor || activeWarehouseCode() !== warehouse) return;
+        resetReplenishmentQueueFilters();
+        $("replenishmentQueueSearch").value = error.requestId;
+        replenishmentState.renderLimit = REPLENISHMENT_RENDER_PAGE_SIZE;
+        renderReplenishment();
+        $("replenishmentList").scrollIntoView({ block: "start", behavior: "smooth" });
+      } catch (openError) {
+        showToast("Não foi possível localizar o pedido: " + formatSupabaseError(openError), "warning");
+      } finally {
+        link.disabled = false;
+      }
+    });
+  }
+
   function renderReplenishment() {
     if (!$("replenishmentList")) return;
     updateReplenishmentScheduleUi();
@@ -10235,15 +10282,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (replenishmentState.activeFilter) {
       visible = visible.filter(function (item) { return matchesReplenishmentQueueFilter(item, replenishmentState.activeFilter); });
     }
+    var search = ($("replenishmentQueueSearch")?.value || "").trim();
+    if (search) visible = visible.filter(function (item) { return matchesReplenishmentQueueSearch(item, search); });
     var useRoute = usesReplenishmentRoute();
     var route = useRoute ? buildReplenishmentRoute(visible, activeWarehouseCode(), operationalReplenishmentAddress, vdMaisColumnLabelToNumber) : null;
     var limited = (route || visible).slice(0, replenishmentState.renderLimit);
     if (useRoute) loadMissingReplenishmentRouteAddresses(visible);
     $("replenishmentList").innerHTML = limited.length
       ? useRoute ? replenishmentRouteHtml(limited) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
-      : "<div class=\"empty-state\">" + (attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
+      : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
     if ($("loadMoreReplenishmentButton")) $("loadMoreReplenishmentButton").hidden = visible.length <= limited.length;
-    setStatus("replenishmentQueueStatus", visible.length ? visible.length + " pedido(s) no filtro atual." : "", visible.length ? "success" : "");
+    setStatus("replenishmentQueueStatus", search ? visible.length + " pedido(s) encontrado(s) na pesquisa." : visible.length + " pedido(s) no filtro atual.", visible.length ? "success" : "");
   }
 
   function usesReplenishmentRoute() {
@@ -10777,7 +10826,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if ($("replenishmentSkuInput")) $("replenishmentSkuInput").focus();
     } catch (error) {
       if (error && error.code === "DUPLICATE_PENDING_REPLENISHMENT") {
-        setStatus("replenishmentCreateStatus", error.message, "warning");
+        showReplenishmentDuplicateLink("replenishmentCreateStatus", error);
         showToast("Reposição já solicitada. Confira a fila.", "warning");
         return;
       }
@@ -11000,7 +11049,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
     } catch (error) {
       if (error && error.code === "DUPLICATE_PENDING_REPLENISHMENT") {
-        setStatus("replenishmentSuggestionModalStatus", error.message, "warning");
+        showReplenishmentDuplicateLink("replenishmentSuggestionModalStatus", error);
         return;
       }
       recordPerformanceError("reposicao-create", error);
