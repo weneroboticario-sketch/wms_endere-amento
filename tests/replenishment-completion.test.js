@@ -14,10 +14,15 @@ test("partial completion closes the request and exports only the attended quanti
     getReplenishmentById: () => request,
     nowIso: () => "2026-10-20T20:00:00.000Z",
     updateReplenishmentRow: async (id, patch) => Object.assign(request, patch),
+    IS_CP_ALAMO: false,
     authState: { currentUser: { id: "op", name: "Operador" } }
   });
   vm.runInContext(completionSource, context);
-  await context.completeReplenishmentRequest(request.id);
+  await assert.rejects(context.completeReplenishmentRequest(request.id), /motivo/);
+  await context.completeReplenishmentRequest(request.id, "Falta física confirmada");
+  assert.equal(request.partialCompletionReason, "Falta física confirmada");
+  assert.equal(request.__expectedStatus, "ATENDIDO_PARCIAL");
+  assert.equal(request.__expectedAttended, 10);
   assert.equal(request.status, "CONCLUIDO");
   assert.equal(request.pendingQty, 0);
   assert.equal(request.requestedQty, 31);
@@ -35,6 +40,7 @@ test("partial completion closes the request and exports only the attended quanti
 
 test("completion is visible for authorized partial attendants and hidden without attendance or permission", () => {
   const context = vm.createContext({
+    replenishmentIsScheduledForFuture: () => false,
     canClaimReplenishmentRequest: () => false,
     canReturnReplenishmentRequest: () => false,
     isGlobalAdminUser: () => false,

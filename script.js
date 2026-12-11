@@ -5605,7 +5605,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function replenishmentRequestSelectColumns() {
-    return "id,created_at,updated_at,warehouse_code,codigo_material,nome_material,quantidade_disponivel_loja_informada,quantidade_solicitada,quantidade_atendida,quantidade_pendente,localizacao_wms,localizacao_estacao,localizacao_rack,localizacao_linha,localizacao_coluna,captacao_estacao,captacao_rack,captacao_linha,captacao_coluna,solicitado_por_id,solicitado_por_nome,responsavel_id,responsavel_nome,claimed_by_id,claimed_by_name,claimed_at,last_attended_by_id,last_attended_by_name,no_stock_by_id,no_stock_by_name,completed_by_id,completed_by_name,returned_to_queue_at,returned_to_queue_by_id,returned_to_queue_by_name,return_reason,status,prioridade,observacao,motivo_cancelamento,cancellation_requested_at,cancellation_requested_by_id,cancellation_requested_by_name,cancellation_request_reason,overdelivery_confirmed_qty,overdelivery_reason,overdelivery_confirmed_by_id,overdelivery_confirmed_at,started_at,finished_at,duration_seconds,atendimento_tipo,atendimento_previsto_em,atendimento_prazo_em,is_deleted,is_test,deleted_at,deleted_by_id,deleted_by_name";
+    return "id,created_at,updated_at,warehouse_code,codigo_material,nome_material,quantidade_disponivel_loja_informada,quantidade_solicitada,quantidade_atendida,quantidade_pendente,localizacao_wms,localizacao_estacao,localizacao_rack,localizacao_linha,localizacao_coluna,captacao_estacao,captacao_rack,captacao_linha,captacao_coluna,solicitado_por_id,solicitado_por_nome,responsavel_id,responsavel_nome,claimed_by_id,claimed_by_name,claimed_at,last_attended_by_id,last_attended_by_name,no_stock_by_id,no_stock_by_name,completed_by_id,completed_by_name,returned_to_queue_at,returned_to_queue_by_id,returned_to_queue_by_name,return_reason,status,prioridade,observacao,motivo_cancelamento,cancellation_requested_at,cancellation_requested_by_id,cancellation_requested_by_name,cancellation_request_reason,overdelivery_confirmed_qty,overdelivery_reason,overdelivery_confirmed_by_id,overdelivery_confirmed_at,started_at,finished_at,duration_seconds,atendimento_tipo,atendimento_previsto_em,atendimento_prazo_em,is_deleted,is_test,deleted_at,deleted_by_id,deleted_by_name" + (IS_CP_ALAMO ? "" : ",partial_completion_reason");
   }
 
   function fromDbReplenishmentRequest(row) {
@@ -5656,6 +5656,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       prioridade: normalizeReplenishmentPriority(row.prioridade),
       observacao: row.observacao || "",
       motivoCancelamento: row.motivo_cancelamento || "",
+      partialCompletionReason: row.partial_completion_reason || "",
       cancellationRequestedAt: row.cancellation_requested_at || "",
       cancellationRequestedById: row.cancellation_requested_by_id || "",
       cancellationRequestedByName: row.cancellation_requested_by_name || "",
@@ -6137,12 +6138,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var updated = Object.assign({}, existing, patch, { updatedAt: nowIso() });
     var query = supabaseDb
       .from("wms_replenishment_requests")
-      .update(toDbReplenishmentRequest(updated))
+      .update(Object.assign(toDbReplenishmentRequest(updated), !IS_CP_ALAMO && patch.partialCompletionReason !== undefined ? { partial_completion_reason: patch.partialCompletionReason } : {}))
       .eq("id", id)
       .eq("warehouse_code", activeWarehouseCode());
     // Reject stale quantity-sensitive writes from other tabs or devices.
     if (patch.__expectedStatus !== undefined) query = query.eq("status", patch.__expectedStatus);
     if (patch.__expectedAttended !== undefined) query = query.eq("quantidade_atendida", patch.__expectedAttended);
+    if (patch.__expectedUpdatedAt) query = query.eq("updated_at", patch.__expectedUpdatedAt);
     var response = await query.select(replenishmentRequestSelectColumns()).maybeSingle();
     if (response.error) throw response.error;
     if (!response.data) throw new Error("Pedido alterado por outra sessão. Atualize a fila e confira a quantidade antes de continuar.");
@@ -6303,11 +6305,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return updateReplenishmentQuantity(id, 0, reason);
   }
 
-  async function completeReplenishmentRequest(id) {
+  async function completeReplenishmentRequest(id, partialReason) {
     var request = getReplenishmentById(id);
     if (!request) throw new Error("Pedido de reposicao nao encontrado.");
     if (!authState.currentUser) throw new Error("Usuario logado obrigatorio.");
     if (Number(request.attendedQty || 0) <= 0) throw new Error("Informe o motivo em Sem estoque quando nada foi atendido.");
+    if (["ATRIBUIDO","EM_SEPARACAO","ATENDIDO_PARCIAL","SEPARADO"].indexOf(request.status) < 0) throw new Error("Pedido já encerrado ou não iniciado. Atualize a fila.");
+    var reason = String(partialReason || "").trim();
+    if (!IS_CP_ALAMO && Number(request.attendedQty) < Number(request.requestedQty) && reason.length < 3) throw new Error("Conclusão parcial exige motivo da quantidade não atendida.");
     var now = nowIso();
     var started = request.startedAt || request.createdAt || now;
     return updateReplenishmentRow(id, {
@@ -6316,6 +6321,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       finishedAt: now,
       completedById: authState.currentUser.id,
       completedByName: authState.currentUser.name || authState.currentUser.username || "",
+      partialCompletionReason: reason,
+      __expectedStatus: request.status,
+      __expectedAttended: Number(request.attendedQty || 0),
+      __expectedUpdatedAt: request.updatedAt,
       durationSeconds: Math.max(0, Math.round((new Date(now).getTime() - new Date(started).getTime()) / 1000))
     });
   }
@@ -10338,7 +10347,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var useRoute = usesReplenishmentRoute();
     var route = useRoute ? buildReplenishmentRoute(visible, activeWarehouseCode(), operationalReplenishmentAddress, vdMaisColumnLabelToNumber) : null;
     var limited = (route || visible).slice(0, replenishmentState.renderLimit);
-    if (useRoute) loadMissingReplenishmentRouteAddresses(visible);
+    if (useRoute) {
+      // Keep unlocated work visible even when it lies after the initial route page.
+      var selected = new Set(limited.map(function (entry) { return entry.item.id; }));
+      limited = route.filter(function (entry) { return !entry.address || selected.has(entry.item.id); });
+      loadMissingReplenishmentRouteAddresses(visible);
+    }
     $("replenishmentList").innerHTML = limited.length
       ? useRoute ? replenishmentRouteHtml(limited) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
       : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
@@ -10953,7 +10967,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var newTotal = Number((request && request.attendedQty) || 0) + Number(qty || 0);
         var originallyRequested = Number((request && request.requestedQty) || 0);
         if (newTotal > originallyRequested) {
-          if (!window.confirm("ATENÇÃO: foram solicitadas " + formatQty(originallyRequested) + " un., mas você informou " + formatQty(newTotal) + " un. no total (" + formatQty(newTotal - originallyRequested) + " un. extras). Confirma a conferência física e o atendimento excedente? A movimentação de estoque ocorrerá somente na conclusão.")) return;
+          if (!window.confirm("ATENÇÃO: foram solicitadas " + formatQty(originallyRequested) + " un., mas você informou " + formatQty(newTotal) + " un. no total (" + formatQty(newTotal - originallyRequested) + " un. extras). Confirma a conferência física e o atendimento excedente? O arquivo VD+ considerará a quantidade efetivamente atendida.")) return;
           var enteredReason = window.prompt("Informe o motivo da quantidade excedente (obrigatório):", "");
           if (enteredReason === null) return;
           overdeliveryReason = normalizeText(enteredReason);
@@ -10967,7 +10981,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (reason === null) return;
         await markReplenishmentNoStock(id, reason);
       }
-      if (target.dataset.replenishmentComplete) await completeReplenishmentRequest(id);
+      if (target.dataset.replenishmentComplete) {
+        var completing = getReplenishmentById(id);
+        var partialReason = "";
+        if (!IS_CP_ALAMO && completing && Number(completing.attendedQty) < Number(completing.requestedQty)) {
+          partialReason = window.prompt("Conclusão parcial: solicitadas " + formatQty(completing.requestedQty) + " un.; atendidas " + formatQty(completing.attendedQty) + " un. Informe por que as demais unidades não foram atendidas:", "");
+          if (partialReason === null) return;
+        }
+        await completeReplenishmentRequest(id, partialReason);
+      }
       if (target.dataset.replenishmentCancel) {
         var cancellationRequest = getReplenishmentById(id);
         var cancelReason = window.prompt("Motivo do cancelamento:", cancellationRequest ? cancellationRequest.cancellationRequestReason || "" : "");

@@ -619,6 +619,13 @@
 
         <section class="panel" id="replenishmentExportPanel" hidden>
           <h3 id="replenishmentExportTitle">Exportar reposições concluídas</h3>
+          <details class="muted">
+            <summary>Diretrizes de abastecimento e exportação</summary>
+            <p>Solicite somente com saldo disponível na Captação. Se estiver zerado, registre o motivo ou solicite verificação na fila de acuracidade.</p>
+            <p>Assuma o pedido antes de separar. Registre somente as unidades fisicamente separadas nesta etapa. Excedentes exigem confirmação e motivo. A conclusão parcial exige motivo da falta; pedidos sem atendimento devem ser marcados Sem estoque.</p>
+            <p>Operadores exportam somente suas próprias conclusões ainda não exportadas. Liderança pode exportar o saldo de pedidos da unidade. O arquivo contém apenas quantidades efetivamente atendidas; gerar arquivo não confirma lançamento no VD+.</p>
+            <p>Não importe novamente um lote já lançado. Consulte a liderança para recuperar lotes históricos que possam misturar colaboradores.</p>
+          </details>
           <p id="replenishmentExportHelp" class="muted"></p>
           <form id="replenishmentExportForm">
             <div class="button-row"><button class="secondary-button" id="exportCompletedReplenishmentButton" type="submit">Exportar materiais (.xlsx)</button></div>
