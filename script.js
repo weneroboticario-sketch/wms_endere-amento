@@ -15119,7 +15119,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var done = items.filter(function (item) { return !isTransferItemPendingForMode(item, mode); });
     $("transferProductList").innerHTML = [
       transferWorkSectionHtml(mode === "MONTAGEM" ? "Itens faltando colocar na caixa" : "Itens pendentes", pending, mode, false),
-      transferWorkSectionHtml(mode === "MONTAGEM" ? "Itens já colocados na caixa" : "Itens separados", done, mode, true)
+      transferWorkSectionHtml(mode === "MONTAGEM" ? "Itens já colocados na caixa" : "Itens já coletados — continuam disponíveis para consulta", done, mode, true)
     ].join("");
   }
 
@@ -15271,19 +15271,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function isTransferItemSeparationClosed(item) {
+    if (!item || item.isExtra) return true;
     if (isTransferItemNotSent(item)) return true;
-    var status = normalizeText(item && (item.statusOperational || item.status)).toUpperCase();
-    var requested = Math.max(0, Number(item && item.requestedQty || 0));
-    var separated = Math.max(0, Number(item && item.separatedQty || 0));
-    var missing = Math.max(0, Number(item && item.missingQty || 0));
-    var hasOperationalMissingReason = Boolean(item && (item.pendingReason || item.pendingObservation));
-    if (requested <= 0) return true;
-    if (separated >= requested) return true;
-    if (["SEPARADO", "SEPARADO_COM_DIVERGENCIA", "ENVIADO", "ENVIADO_PARCIAL", "ENVIADO_COM_DIVERGENCIA", "CONCLUIDO"].indexOf(status) >= 0) {
-      return separated > 0 || (missing >= requested && hasOperationalMissingReason);
-    }
-    if (item && item.divergenceType) return separated > 0 || (missing >= requested && hasOperationalMissingReason);
-    return false;
+    var requested = Math.max(0, Number(item.requestedQty || 0));
+    var separated = Math.max(0, Number(item.separatedQty || 0));
+    if (requested <= 0 || separated >= requested) return true;
+    // A partial physical collection is not a finished collection, regardless
+    // of legacy "SEPARADO" status or automatic divergence flags. Keep remaining
+    // units visible until they are collected or the item is explicitly closed.
+    var status = normalizeText(item.status || "").toUpperCase();
+    var explicitClosure = ["SEPARADO_COM_DIVERGENCIA", "ENVIADO_COM_DIVERGENCIA", "CONCLUIDO"].indexOf(status) >= 0;
+    return explicitClosure && Boolean(item.pendingReason || item.pendingObservation);
   }
 
   function isBoxQuantityItem(item) {
@@ -15449,6 +15447,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       { label: "Retirar da Loja", value: formatQty(item.suggestedStoreQty || 0) }
     ];
     if (mode !== "MONTAGEM" && qty.separated > 0) qtyCells.push({ label: "Já separado", value: formatQty(qty.separated) });
+    if (mode === "SEPARACAO" && qty.separated > 0 && qty.pendingSeparation > 0 && !isTransferItemSeparationClosed(item)) {
+      qtyCells.push({ label: "Falta coletar", value: formatQty(qty.pendingSeparation) + " " + (item.unit || "UN") });
+    }
     if (mode !== "MONTAGEM" && Number(item.quantityShortage || 0) > 0) qtyCells.push({ label: "Faltante", value: formatQty(item.quantityShortage) });
     var qtyRows = qtyCells.map(function (entry) {
       return "<span class=\"transfer-item-metric\"><small>" + escapeHtml(entry.label) + "</small><b>" + escapeHtml(entry.value) + "</b></span>";
@@ -19824,10 +19825,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (sepMissing > 0 && !item.isExtra) {
         item.missingQty = Math.max(Number(item.missingQty || 0), sepMissing);
         item.divergenceType = "FALTA_DE_ITEM";
-        item.pendingReason = pendingInfo ? pendingInfo.reason : item.pendingReason || "Separacao parcial autorizada";
-        item.pendingObservation = pendingInfo ? pendingInfo.observation : item.pendingObservation || "";
+        // Quantidade parcial does not mean the operator has declared a loss.
+        // A reason is required only when deliberately ending the item with zero.
+        item.pendingReason = pendingInfo ? pendingInfo.reason : "";
+        item.pendingObservation = pendingInfo ? pendingInfo.observation : "";
       }
-      item.status = "SEPARADO";
+      item.status = sepNewQty >= sepExpected ? "SEPARADO" : "PARCIAL";
       var sepUpdate = Object.assign({
         quantidade_separada: item.separatedQty,
         quantidade_faltante: item.missingQty || 0,
