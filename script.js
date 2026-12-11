@@ -9280,7 +9280,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   // extracting digits from a URL could otherwise yield a false EAN/SKU.
   function isInvalidAddressingProductScan(raw) {
     var value = String(raw == null ? "" : raw).trim();
-    return /https?|www\\.|:\\/\\/|%3a%2f%2f/i.test(value);
+    return /https?|www\.|:\/\/|%3a%2f%2f/i.test(value);
   }
 
   function rejectInvalidAddressingProductScan(raw) {
