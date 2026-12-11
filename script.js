@@ -9276,8 +9276,30 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     renderUserWarehouseInputs({ defaultWarehouseCode: activeWarehouseCode(), allowedWarehouseCodes: [activeWarehouseCode()], isGlobalAdmin: false });
   }
 
+  // QR codes can contain HTTP links. Never normalize them as product SKUs:
+  // extracting digits from a URL could otherwise yield a false EAN/SKU.
+  function isInvalidAddressingProductScan(raw) {
+    var value = String(raw == null ? "" : raw).trim();
+    return /https?|www\\.|:\\/\\/|%3a%2f%2f/i.test(value);
+  }
+
+  function rejectInvalidAddressingProductScan(raw) {
+    if (!isInvalidAddressingProductScan(raw)) return false;
+    var input = $("skuInput");
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+    currentSku = "";
+    currentLocation = null;
+    setLocationScanEnabled(false);
+    setScanMessage("QR Code de link detectado. Leitura ignorada. Bipe o código de barras do produto ou digite o SKU.", "warning");
+    return true;
+  }
+
   function handleSkuRead() {
     if (!ensureActiveWarehouse()) return;
+    if (rejectInvalidAddressingProductScan($("skuInput").value)) return;
     var sku = firstSkuValue($("skuInput").value);
     if (!sku) {
       setScanMessage("Informe ou bipe o SKU do produto.", "error");
@@ -9304,6 +9326,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   async function handleLocationRead() {
     if (!ensureActiveWarehouse()) return;
     if (!currentSku) {
+      if (rejectInvalidAddressingProductScan($("skuInput").value)) return;
       var sku = firstSkuValue($("skuInput").value);
       if (!sku) {
         setScanMessage("Bipe o SKU antes da prateleira.", "error");
@@ -9326,10 +9349,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function saveManualScan() {
     if (!ensureActiveWarehouse()) return;
+    if (rejectInvalidAddressingProductScan($("skuInput").value)) return;
     var actionButton = $("saveManualButton");
     if (!beginTransferAction("save-manual-scan", actionButton, "Salvando...")) return;
     try {
     var sku = firstSkuValue($("skuInput").value || currentSku);
+    if (isInvalidAddressingProductScan(sku)) {
+      rejectInvalidAddressingProductScan(sku);
+      return;
+    }
     var parsed = normalizeLocation($("locationInput").value);
     var existingBinding = editingId ? state.bindings.find(function (binding) { return binding.id === editingId; }) : null;
     var areaCode = existingBinding ? existingBinding.areaCode : Number($("areaSelect").value || 1);
@@ -9374,6 +9402,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function allocateSkuToLocation(sku, parsed, areaCode, sourceBindingId) {
+    if (isInvalidAddressingProductScan(sku)) {
+      rejectInvalidAddressingProductScan(sku);
+      return { ok: false, message: "Link HTTP não é um SKU válido. Endereçamento cancelado.", type: "warning" };
+    }
     var occupancyCheck = await fetchLocationOccupantsForAllocation(parsed.code);
     if (!occupancyCheck.ok) {
       return {
