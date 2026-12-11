@@ -76,6 +76,16 @@ test("formatted quantity goes through the real UI approval handler as two separa
     await click("Interpretar mensagem");
     host.querySelectorAll("input").find(node => node.type === "checkbox").checked = true;
     await click("Aprovar e criar tarefas");
+    assert.equal(calls.length,0);
+    assert.match(host.querySelectorAll("[data-assisted-feedback]").find(node => !node.hidden).textContent,/informe o motivo/);
+    for(const row of host.querySelectorAll("fieldset")){
+      const note=row.querySelectorAll("input").at(-1);
+      const verification=row.querySelectorAll("select").at(-1);
+      note.value="Falta na exposição";verification.value="NO";
+      note.listeners.input();verification.listeners.input();
+    }
+    host.querySelectorAll("input").find(node => node.type === "checkbox").checked = true;
+    await click("Aprovar e criar tarefas");
     assert.equal(calls.length,1);
     assert.equal(calls[0].name,"approve_whatsapp_assisted_request");
     assert.deepEqual(calls[0].payload.reviewed_items.map(line => line.quantity),[1,1]);

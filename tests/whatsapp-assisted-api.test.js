@@ -6,11 +6,13 @@ test("RPC approval sends reviewed items, no self-assigned authority or warehouse
   const calls = [];
   const client = { rpc: async (name, payload) => { calls.push({ name, payload }); return { data: "request" }; } };
   const gateway = createAssistedGateway(client, { isCurrent: () => true, warehouse: "VDCG" });
-  await gateway.approve({ id: "request", original: "Texto sintético", actor: "FORGED", lines: [{ sku: "54150", quantity: 2, sourceLine: 1, kind: "REPLENISHMENT", client: true, priority: 1 }] }, false);
+  await gateway.approve({ id: "request", original: "Texto sintético", actor: "FORGED", lines: [{ sku: "54150", quantity: 2, sourceLine: 1, kind: "REPLENISHMENT", client: true, priority: 1, observation: "Falta na exposição", verificationChoice: "NO" }] }, false);
   assert.equal(calls[0].name, "approve_whatsapp_assisted_request");
   assert.equal(calls[0].payload.actor, undefined);
   assert.equal(calls[0].payload.warehouse, undefined);
   assert.equal(calls[0].payload.reviewed_items[0].quantity, 2);
+  assert.equal(calls[0].payload.reviewed_items[0].verificationChoice, "NO");
+  assert.equal(calls[0].payload.reviewed_items[0].observation, "Falta na exposição");
 });
 
 test("scope changes before or during a request prevent stale results", async () => {

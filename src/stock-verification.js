@@ -32,6 +32,7 @@ function check(ctx){if(!ctx?.client||!ctx.isCurrent())throw new Error("Usuário 
 async function result(ctx,query){check(ctx);const r=await query;check(ctx);if(r.error){if(r.error.code==="23505")throw new Error("Já existe uma verificação aberta deste SKU na unidade. Consulte a fila.");throw new Error(r.error.message||"Falha na comunicação com o WMS.");}return r.data;}
 function safeImage(row,sku){try{const u=new URL(row.image_url),s=new URL(row.source_url);return u.protocol==="https:"&&u.hostname==="cdn.gbmedia.com.br"&&!u.username&&!u.password&&new RegExp("/imagens/product/[A-Z]?"+sku+"/").test(u.pathname)&&s.protocol==="https:"&&/^www\.(boticario|eudora|quemdisseberenice|ouiparis|belezanaweb|vult|truss)\.com\.br$/.test(s.hostname);}catch{return false;}}
 const photoCache=new Map();
+const queueListeners=new WeakMap();
 export function mountProductPhoto(host,ctx,rawSku,{editable=false}={}){
   if(!ctx?.client||!ctx.isCurrent())return;
   let sku;try{sku=normalizeVerificationSku(rawSku);}catch{return;}
@@ -119,9 +120,11 @@ export function mountVerificationAction(host,ctx,sku,source,blocked=false){
 }
 export function mountVerificationQueue(host,ctx){
   if(!host)return;
-  if(!ctx?.client||!ctx.isCurrent()){host.replaceChildren();delete host.dataset.scope;return;}
+  const previous=queueListeners.get(host);
+  if(!ctx?.client||!ctx.isCurrent()){if(previous)host.removeEventListener("wms-verification-refresh",previous);queueListeners.delete(host);host.replaceChildren();delete host.dataset.scope;return;}
   const scope=ctx.actor+":"+ctx.warehouse+":"+ctx.role;
   if(host.dataset.scope===scope)return;
+  if(previous)host.removeEventListener("wms-verification-refresh",previous);
   host.replaceChildren();host.dataset.scope=scope;
   const panel=el("details",null,host,"panel wms-verification-queue");
   const summary=el("summary","Verificação de estoque e acuracidade",panel);
@@ -190,5 +193,5 @@ export function mountVerificationQueue(host,ctx){
   search.addEventListener("input",render);view.addEventListener("change",render);
   button(panel,"Atualizar verificações",refresh);
   panel.addEventListener("toggle",()=>{if(panel.open&&!loaded)refresh();});
-  host.addEventListener("wms-verification-refresh",()=>{if(active()&&panel.open)refresh();});
+  const onRefresh=()=>{if(active()&&panel.open)refresh();};queueListeners.set(host,onRefresh);host.addEventListener("wms-verification-refresh",onRefresh);
 }

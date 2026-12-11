@@ -10267,7 +10267,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (IS_CP_ALAMO || !actor || !["ADMINISTRADOR","SUPERVISOR","OPERADOR","ATENDENTE"].includes(actor.role)) return null;
     return { client: supabaseDb, actor: actor.id, role: actor.role, warehouse: warehouse,
       supervisor: isAdminOrSupervisor(), canCount: actor.role !== "ATENDENTE",
-      isCurrent: function () { return authState.currentUser === actor && activeWarehouseCode() === warehouse; },
+      isCurrent: function () { return !!authState.currentUser && authState.currentUser.id === actor.id && authState.currentUser.role === actor.role && activeWarehouseCode() === warehouse; },
       productName: findProductName,
       userName: function (id) { var person = getAssignableUsersByWarehouse(warehouse).find(function (u) { return u.id === id; }); return person ? person.name : id; },
       notify: function (message) { showToast(message, "success"); }
