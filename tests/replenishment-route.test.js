@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
-import { buildReplenishmentRoute, isReplenishmentVisibleInActiveQueue, loadActiveReplenishmentPages, matchesReplenishmentQueueFilter, matchesReplenishmentQueueSearch, replenishmentRouteAddress } from "../src/replenishment.js";
+import { buildReplenishmentRoute, isReplenishmentVisibleInActiveQueue, loadActiveReplenishmentPages, matchesReplenishmentQueueFilter, matchesReplenishmentQueueSearch, replenishmentHasNoAvailableStock, replenishmentRouteAddress } from "../src/replenishment.js";
 
 const source = fs.readFileSync(new URL("../script.js", import.meta.url), "utf8");
 const functionSource = (name, next) => source.slice(source.indexOf("  function " + name + "("), source.indexOf("  function " + next + "("));
@@ -78,4 +78,10 @@ test("SKU 49765 is searchable before the 30-card limit, even without an address"
   const render = functionSource("renderReplenishment", "usesReplenishmentRoute");
   assert.ok(render.indexOf("matchesReplenishmentQueueSearch(item, search)") < render.indexOf(".slice(0, replenishmentState.renderLimit)"));
   assert.ok(render.includes("visible.length + \" pedido(s) encontrado(s) na pesquisa.\""));
+});
+
+
+test("zero and negative available balances block new replenishment, but missing data is distinct", () => {
+  for (const saldo of [0, "0", -1, "-2"]) assert.equal(replenishmentHasNoAvailableStock(saldo), true);
+  for (const saldo of [1, "38", null, undefined, "", NaN]) assert.equal(replenishmentHasNoAvailableStock(saldo), false);
 });

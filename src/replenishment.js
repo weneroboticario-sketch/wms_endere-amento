@@ -16,6 +16,10 @@ export function matchesReplenishmentQueueFilter(request, filter) {
   return request.status === filter;
 }
 
+export function replenishmentHasNoAvailableStock(value) {
+  return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) <= 0;
+}
+
 export function matchesReplenishmentQueueSearch(request, query) {
   const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const terms = normalize(query).split(/\s+/).filter(Boolean);

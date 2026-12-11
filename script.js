@@ -53,7 +53,7 @@ import {
 } from "./src/addressing-bindings.js";
 import { isStoreStaffRole, normalizeAccessRequestRole } from "./src/access-control.js";
 import { normalizePresenceMap } from "./src/schema-diagnostics.js";
-import { buildReplenishmentRoute, loadActiveReplenishmentPages, replenishmentRouteAddress, compareReplenishmentQueueItems, isReplenishmentVisibleInActiveQueue, matchesReplenishmentQueueFilter, matchesReplenishmentQueueSearch, normalizeReplenishmentPriority } from "./src/replenishment.js";
+import { buildReplenishmentRoute, loadActiveReplenishmentPages, replenishmentRouteAddress, compareReplenishmentQueueItems, isReplenishmentVisibleInActiveQueue, matchesReplenishmentQueueFilter, matchesReplenishmentQueueSearch, replenishmentHasNoAvailableStock, normalizeReplenishmentPriority } from "./src/replenishment.js";
 import { findPendingOwnDuplicate, summarizeOpenReplenishment } from "./src/replenishment-duplicates.js";
 import { isGlobalAdministrator, isGlobalView } from "./src/global-dashboard-service.js";
 import { mountGlobalDashboard } from "./src/global-dashboard-view.js";
@@ -10650,10 +10650,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function renderReplenishmentProductCard(product) {
+    var blocked = !IS_CP_ALAMO && !!product && replenishmentHasNoAvailableStock(product.captureBalance);
+    var submit = $("createReplenishmentButton");
+    if (submit && !IS_CP_ALAMO) submit.disabled = replenishmentState.saving || blocked;
     var available = $("replenishmentAvailableQty");
     if (available) {
       available.hidden = !product || !product.sku;
-      available.textContent = product && product.captureBalance !== null && product.captureBalance !== undefined
+      available.textContent = blocked ? "Reposição bloqueada: produto sem saldo disponível na Captação. Atualize a consulta quando houver saldo." : product && product.captureBalance !== null && product.captureBalance !== undefined
         ? "Disponível para repor: " + formatQty(product.captureBalance) + " un."
         : "Consultando quantidade disponível…";
     }
@@ -10837,7 +10840,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     } finally {
       replenishmentState.saving = false;
       if (button) {
-        button.disabled = false;
+        button.disabled = !IS_CP_ALAMO && !!replenishmentState.currentProduct && replenishmentHasNoAvailableStock(replenishmentState.currentProduct.captureBalance);
         button.textContent = originalText || "Criar pedido";
         delete button.dataset.idempotencyKey;
       }
@@ -10988,8 +10991,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (programOption) programOption.checked = true;
     updateReplenishmentScheduleUi();
     setStatus("replenishmentSuggestionModalStatus", suggestion.hasOpenRequest ? "Já solicitado por " + (suggestion.openRequestRequester || "colaborador não identificado") + " | " + formatQty(suggestion.openRequestPending || 0) + " un. pendentes | " + displayReplenishmentStatus(suggestion.openRequestStatus) + ". Confira antes de criar outro." : "", suggestion.hasOpenRequest ? "warning" : "");
+    var noAvailableStock = !IS_CP_ALAMO && replenishmentHasNoAvailableStock(suggestion.captureAvailable);
+    var confirmButton = $("replenishmentSuggestionModal").querySelector("button[type='submit']");
+    if (confirmButton && !IS_CP_ALAMO) confirmButton.disabled = noAvailableStock;
+    if (noAvailableStock) setStatus("replenishmentSuggestionModalStatus", "Reposição bloqueada: produto sem saldo disponível na Captação. Atualize a consulta quando houver saldo.", "warning");
     $("replenishmentSuggestionModal").hidden = false;
-    if ($("suggestionRequestQtyInput")) $("suggestionRequestQtyInput").focus();
+    if ($("suggestionRequestQtyInput") && !noAvailableStock) $("suggestionRequestQtyInput").focus();
   }
 
   function closeReplenishmentSuggestionModal() {
@@ -11002,6 +11009,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     event.preventDefault();
     var suggestion = replenishmentState.activeSuggestion;
     if (!suggestion) return;
+    if (!IS_CP_ALAMO && replenishmentHasNoAvailableStock(suggestion.captureAvailable)) {
+      setStatus("replenishmentSuggestionModalStatus", "Reposição bloqueada: produto sem saldo disponível na Captação.", "warning");
+      return;
+    }
     var button = event.target.querySelector("button[type='submit']");
     var originalText = button ? button.textContent : "";
     try {
@@ -17309,9 +17320,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     replenishment.className = "sku-replenishment-box tone-" + tone;
     var replenishmentText = document.createElement("div");
     replenishmentText.appendChild(skuHubTextElement("span", attendantView ? "Solicitacao" : "Reposicao"));
-    replenishmentText.appendChild(skuHubTextElement("strong", attendantView ? "Solicite este produto quando precisar." : suggestion.alertMessage || "Pedido manual disponivel para este SKU."));
+    var noAvailableStock = !IS_CP_ALAMO && replenishmentHasNoAvailableStock(suggestion.captureAvailable);
+    var stockUnverified = !IS_CP_ALAMO && (!!stockError || !stockSuggestion);
+    replenishmentText.appendChild(skuHubTextElement("strong", stockUnverified ? "Não foi possível confirmar o saldo. Atualize a consulta." : noAvailableStock ? "Reposição bloqueada: produto sem saldo disponível na Captação." : attendantView ? "Solicite este produto quando precisar." : suggestion.alertMessage || "Pedido manual disponivel para este SKU."));
     if (!attendantView) {
-      replenishmentText.appendChild(skuHubTextElement("p", suggestionQty > 0 ? "Quantidade sugerida: " + formatQty(suggestionQty) : "Informe a quantidade no pedido, se precisar repor."));
+      if (!noAvailableStock && !stockUnverified) replenishmentText.appendChild(skuHubTextElement("p", suggestionQty > 0 ? "Quantidade sugerida: " + formatQty(suggestionQty) : "Informe a quantidade no pedido, se precisar repor."));
       if (stockError) replenishmentText.appendChild(skuHubTextElement("p", stockError, "sku-stock-error"));
     }
     replenishment.appendChild(replenishmentText);
@@ -17319,6 +17332,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var createButton = skuHubTextElement("button", attendantView ? "Solicitar produto" : "Criar pedido de reposicao", "primary-button");
     createButton.type = "button";
     createButton.dataset.skuCreateReplenishment = sku;
+    if (noAvailableStock || stockUnverified) {
+      createButton.disabled = true;
+      createButton.textContent = stockUnverified ? "Saldo não confirmado" : "Sem saldo para repor";
+    }
     replenishment.appendChild(createButton);
     card.appendChild(replenishment);
 
@@ -17386,7 +17403,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function handleSkuOperationalHubClick(event) {
     var button = event.target.closest("[data-sku-create-replenishment]");
-    if (!button) return;
+    if (!button || button.disabled) return;
     var sku = normalizeSku(button.dataset.skuCreateReplenishment || skuSearchState.currentSku || "");
     if (!sku) return;
     var suggestion = skuSearchState.stockSuggestion || buildSkuReplenishmentSuggestion(sku, skuSearchState.locations || [], null);
