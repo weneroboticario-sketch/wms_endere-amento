@@ -130,6 +130,4 @@
 #consultaSku .sku-unified-header .wms-product-photo-compact:not([hidden]){display:block;flex:0 0 86px;width:86px;max-width:86px;min-width:0;height:auto;min-height:0;align-self:center}
 #consultaSku .sku-unified-header .wms-product-photo-visual{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-width:0;height:auto;min-height:0}
 #consultaSku .sku-unified-header .wms-product-photo-visual img{display:block;flex:none;max-width:100%;height:72px;object-fit:contain}
-#consultaSku .sku-unified-header .wms-product-catalog-reference{display:block;max-width:100%;font-size:10px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;text-align:center}
-#consultaSku .sku-unified-header .wms-product-photo-visual small{display:none}
 #consultaSku .sku-unified-header .sku-unified-identity{flex:1 1 0%;min-width:0}

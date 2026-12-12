@@ -21730,8 +21730,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           var next = input.value === "" ? 1 : Math.max(1, Math.trunc(current || 1) + delta);
           if (input.max !== "" && Number.isFinite(Number(input.max))) next = Math.min(next, Number(input.max));
           input.value = String(next);
-          input.dispatchEvent(new Event("input", {bubbles:true}));
-          input.dispatchEvent(new Event("change", {bubbles:true}));
+          input.dispatchEvent(new window.Event("input", {bubbles:true}));
+          input.dispatchEvent(new window.Event("change", {bubbles:true}));
         });
         return button;
       }
