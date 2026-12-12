@@ -1,5 +1,5 @@
 
-import { getCatalogProductImage, isAllowedProductImage } from './catalog-product-images.js';
+import { getCatalogProductReference, getCatalogPageReference, isAllowedProductImage } from './catalog-product-images.js';
 
 const ACTIVE = ["PENDENTE", "EM_CONTAGEM", "AGUARDANDO_VALIDACAO"];
 const REASONS = ["Falta na exposição","Suspeita de divergência","Cliente aguardando","Produto não localizado","Produto totalmente alocado","Outro motivo"];
@@ -48,11 +48,18 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
     if(!active())return;
     visual.replaceChildren();
     if(row&&safeImage(row,sku)){
-      const img=el("img",null,visual);img.alt="Foto de referência do SKU "+sku;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
-      if(row.source_document)img.title="Revista "+row.brand+" • página "+row.source_page+" • ciclo 2026-17";
-      img.addEventListener("error",()=>{const fallback=getCatalogProductImage(sku);if(fallback&&row!==fallback){draw(fallback);return;}visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
+      const img=el("img",null,visual);img.alt=(row.reference_type==="PAGE_REFERENCE"?"Página da revista com o código ":"Foto de referência do SKU ")+sku;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
+      if(row.source_document)img.title="Revista "+row.brand+" • página "+row.source_page+" do PDF • ciclo 2026-17";
+      img.addEventListener("error",()=>{const fallback=getCatalogProductReference(sku);if(fallback&&row!==fallback){draw(fallback);return;}visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
       if(compact)box.hidden=false;
       img.src=row.image_url;
+      const page=getCatalogPageReference(sku);
+      if(page){
+        const ref=el("a","Revista: "+page.printed_code+" • "+page.brand+" • PDF, pág. "+page.source_page,visual,"wms-product-catalog-reference");
+        ref.href=page.image_url;ref.target="_blank";ref.rel="noopener noreferrer";
+        ref.title="Ampliar a página completa do PDF e conferir o código "+page.printed_code;
+        if(row.reference_type==="PAGE_REFERENCE")el("small","Página completa; pode conter outros produtos. Confira o código "+page.printed_code+".",visual,"muted");
+      }
     }else if(compact)box.hidden=true;
     else el("span","Sem foto validada para este SKU",visual,"muted");
   };
@@ -64,8 +71,8 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
         cached={at:Date.now(),promise};photoCache.set(key,cached);
       }
       const saved=await cached.promise;
-      draw(safeImage(saved,sku)?saved:getCatalogProductImage(sku));
-    }catch{photoCache.delete(key);if(active()){const fallback=getCatalogProductImage(sku);if(fallback)draw(fallback);else if(compact)box.hidden=true;else status.textContent="Foto indisponível. Confira pelo SKU.";}}
+      draw(safeImage(saved,sku)?saved:getCatalogProductReference(sku));
+    }catch{photoCache.delete(key);if(active()){const fallback=getCatalogProductReference(sku);if(fallback)draw(fallback);else if(compact)box.hidden=true;else status.textContent="Foto indisponível. Confira pelo SKU.";}}
   };
   // Host may be appended immediately after this call.
   window.queueMicrotask(load);
