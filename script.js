@@ -8831,10 +8831,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (screenId === "manutencao") renderMaintenance();
     if (screenId === "saudeSistema") renderSystemHealth(true);
     if (screenId === "bipagem") focusSkuInput();
-    if (screenId === "consultaSku") $("skuSearchInput").focus();
+    if (screenId === "consultaSku") if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("skuSearchInput").focus();
     if (screenId === "consultaPrateleira") $("shelfSearchInput").focus();
     if (screenId === "reposicao" && authState.currentUser.role !== "CAIXA" && $("replenishmentSkuInput")) {
-      $("replenishmentSkuInput").focus();
+      if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("replenishmentSkuInput").focus();
       if (!isAttendant() && !replenishmentState.suggestionsLoaded) refreshReplenishmentSuggestions(true);
     }
     if (screenId === "transferencias" && authState.currentUser.role === "OPERADOR") activateTransferTab("myTransfersSection");
@@ -9113,7 +9113,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (event.key === "Enter") {
           event.preventDefault();
           handleReplenishmentSkuInput();
-          $("replenishmentRequestQtyInput").focus();
+          if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("replenishmentRequestQtyInput").focus();
         }
       });
     }
@@ -10900,7 +10900,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         : "Reposição imediata registrada com sucesso.";
       setStatus("replenishmentCreateStatus", createdMessage, "success");
       showToast(createdMessage, "success");
-      if ($("replenishmentSkuInput")) $("replenishmentSkuInput").focus();
+      if ($("replenishmentSkuInput")) if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("replenishmentSkuInput").focus();
     } catch (error) {
       if (error && error.code === "DUPLICATE_PENDING_REPLENISHMENT") {
         showReplenishmentDuplicateLink("replenishmentCreateStatus", error);
@@ -11079,7 +11079,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (confirmButton && !IS_CP_ALAMO) confirmButton.disabled = noAvailableStock;
     if (noAvailableStock) setStatus("replenishmentSuggestionModalStatus", "Reposição bloqueada: produto sem saldo disponível na Captação. Atualize a consulta quando houver saldo.", "warning");
     $("replenishmentSuggestionModal").hidden = false;
-    if ($("suggestionRequestQtyInput") && !noAvailableStock) $("suggestionRequestQtyInput").focus();
+    if ($("suggestionRequestQtyInput") && !noAvailableStock && !window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("suggestionRequestQtyInput").focus();
   }
 
   function closeReplenishmentSuggestionModal() {
@@ -17329,7 +17329,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   function clearSkuSearchInput() {
     $("skuSearchInput").value = "";
     window.setTimeout(function () {
-      $("skuSearchInput").focus();
+      if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("skuSearchInput").focus();
     }, 60);
   }
 
@@ -17341,7 +17341,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     renderSkuOperationalHub("", [], null, "");
     $("skuResultActions").hidden = true;
     setStatus("skuSearchStatus", "", "");
-    window.setTimeout(function () { $("skuSearchInput").focus(); }, 60);
+    window.setTimeout(function () { if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("skuSearchInput").focus(); }, 60);
   }
 
   function allocateLastSkuSearch() {
@@ -21700,4 +21700,48 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return [pad2(date.getDate()), pad2(date.getMonth() + 1), date.getFullYear()].join("-");
   }
 
+})();
+
+/* Touch-friendly quantity controls; keep native number input validation. */
+(function installReplenishmentQuantitySteppers() {
+  function mount() {
+    ["replenishmentRequestQtyInput", "suggestionRequestQtyInput"].forEach(function(id) {
+      var input = document.getElementById(id);
+      if (!input || input.dataset.quantityStepper) return;
+      input.dataset.quantityStepper = "true";
+      var wrapper = document.createElement("div");
+      wrapper.style.cssText = "display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;width:100%";
+      input.parentNode.insertBefore(wrapper, input);
+      function control(delta, label, symbol) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary-button";
+        button.textContent = symbol;
+        button.setAttribute("aria-label", label);
+        button.style.cssText = "width:44px;min-width:0;min-height:44px;padding:0;font-size:22px";
+        button.addEventListener("click", function() {
+          if (input.disabled) return;
+          var current = Number(input.value);
+          var next = input.value === "" ? 1 : Math.max(1, Math.trunc(current || 1) + delta);
+          if (input.max !== "" && Number.isFinite(Number(input.max))) next = Math.min(next, Number(input.max));
+          input.value = String(next);
+          input.dispatchEvent(new Event("input", {bubbles:true}));
+          input.dispatchEvent(new Event("change", {bubbles:true}));
+        });
+        return button;
+      }
+      wrapper.appendChild(control(-1, "Diminuir quantidade", "−"));
+      wrapper.appendChild(input);
+      input.style.minWidth = "0";
+      input.style.width = "100%";
+      input.style.textAlign = "center";
+      wrapper.appendChild(control(1, "Aumentar quantidade", "+"));
+      var media = window.matchMedia("(max-width: 767px), (pointer: coarse)");
+      function sync() { input.inputMode = media.matches ? "none" : "numeric"; }
+      sync();
+      if (media.addEventListener) media.addEventListener("change", sync);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
+  else mount();
 })();
