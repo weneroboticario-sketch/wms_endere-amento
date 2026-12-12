@@ -3794,6 +3794,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         else duplicateActiveIds[position.id] = true;
       });
       var incomingKeys = {};
+      var incomingSkuKeys = new Set(parsed.rows.map(function(row) { return normalizeSkuKey(row.codigoMaterial); }));
+      var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && parsed.ignored === 0;
+      function obsoleteCaptureAddress(position) {
+        return completeCapture && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
+      }
       var upsertRows = [];
       var unlocatedSkuKeys = sourceType === "CAPTACAO" ? stockImportSkuKeysWithoutLocation(parsed.rows) : [];
       var unlocatedSkuKeySet = {};
@@ -3853,7 +3858,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (importMode !== "CARGA_COMPLETA") return false;
         var operationalKey = stockPositionOperationalKey(sourceType, position, warehouseCode);
         if (!operationalKey || incomingKeys[operationalKey]) return false;
-        if (duplicateActiveIds[position.id]) return false;
+        if (duplicateActiveIds[position.id] || obsoleteCaptureAddress(position)) return false;
         var skuKey = normalizeSkuKey(position.codigoMaterial);
         var becameUnlocated = unlocatedSkuKeySet[skuKey] && stockPositionLocation(position);
         if (becameUnlocated) return false;
@@ -3893,7 +3898,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var deactivatedPositions = currentRows.filter(function (position) {
         var skuKey = normalizeSkuKey(position.codigoMaterial);
         var becameUnlocated = unlocatedSkuKeySet[skuKey] && stockPositionLocation(position);
-        return duplicateActiveIds[position.id] || becameUnlocated;
+        return duplicateActiveIds[position.id] || obsoleteCaptureAddress(position) || (completeCapture && becameUnlocated);
       });
       deactivatedPositions.forEach(function (position) { metrics.changedSkus.push(normalizeSku(position.codigoMaterial)); });
       var deactivatedIds = deactivatedPositions.map(function (position) { return position.id; }).filter(Boolean);
@@ -3903,13 +3908,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         await updateStockRowsByIds(deactivatedIds, { active: false, updated_at: now, batch_id: batchId });
       }
       setStatus("stockImportStatus", "Conferindo enderecos da base importada...", "warning");
-      var bindingSync = await syncBindingsFromLocatedStockImport(sourceType, parsed.rows, warehouseCode, now);
+      var bindingSync = await syncBindingsFromLocatedStockImport(sourceType === "CAPTACAO" && !completeCapture ? "" : sourceType, parsed.rows, warehouseCode, now);
       metrics.locationBindingsSynced = bindingSync.synced;
       metrics.locationBindingsCreated = bindingSync.created;
       metrics.locationBindingDuplicatesRemoved = bindingSync.duplicatesRemoved;
       metrics.changedSkus = metrics.changedSkus.concat(bindingSync.changedSkus);
       setStatus("stockImportStatus", "Conferindo vinculos sem localizacao...", "warning");
-      metrics.unlocatedBindingsRemoved = await clearBindingsForUnlocatedStockImport(sourceType, parsed.rows, warehouseCode, batchId, now);
+      metrics.unlocatedBindingsRemoved = completeCapture ? await clearBindingsForUnlocatedStockImport(sourceType, parsed.rows, warehouseCode, batchId, now) : 0;
       setStatus("stockImportStatus", "Atualizando alertas de saldo negativo...", "warning");
       metrics.alertRows = await generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now);
       setStatus("stockImportStatus", "Finalizando lote da importacao...", "warning");
