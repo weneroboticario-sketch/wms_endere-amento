@@ -10,7 +10,7 @@ test('official photos keep source SKU, reviewed identity and a verified small lo
   for (const [sku, row] of Object.entries(official.products)) {
     assert.match(sku, /^\d{1,8}$/);
     assert.equal(row.review_status, 'VERIFIED');
-    assert.match(row.source_url, /^https:\/\/www\.(boticario|quemdisseberenice|eudora)\.com\.br\/produto\//);
+    assert.match(row.source_url, /^https:\/\/www\.(boticario|quemdisseberenice|eudora)\.com\.br\/(?:produto\/)?[^/?]+\/$/);
     assert.match(row.source_sku, /^[BQE]\d+$/);
     assert.match(row.source_image_url, new RegExp('/imagens/products?/' + row.source_sku + '/'));
     assert.ok(row.wms_product_name && row.source_product_name);
@@ -36,4 +36,14 @@ test('a reviewed name match preserves the WMS SKU and cannot authorize arbitrary
   assert.equal(getOfficialProductImage('../52493'), null);
   assert.equal(isAllowedProductImage(row, '01004'), false);
   assert.equal(isAllowedProductImage({ image_url: row.source_image_url, source_url: row.source_url }, '52493'), false);
+});
+
+test('prefix lookup adds Q57826 as an individual Roselelê photo without changing the numeric WMS SKU', () => {
+  const row=getOfficialProductImage('057826');
+  assert.equal(row.source_sku,'Q57826');
+  assert.match(row.source_product_name,/Roselelê/);
+  assert.match(row.source_product_name,/3,4g/);
+  assert.equal(row.image_url,'/images/products/57826.webp');
+  assert.equal(row.match_type,'EXACT_SKU');
+  assert.equal(getOfficialProductImage('Q57826'),null);
 });
