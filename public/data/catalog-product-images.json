@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "cycle": "2026-17",
+  "products": {
+    "95166": {
+      "image_url": "/images/catalogs/2026-17/95166.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 9,
+      "crop": [
+        68,
+        243,
+        176,
+        447
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "87951": {
+      "image_url": "/images/catalogs/2026-17/87951.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 9,
+      "crop": [
+        168,
+        160,
+        290,
+        398
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "97183": {
+      "image_url": "/images/catalogs/2026-17/97183.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 9,
+      "crop": [
+        269,
+        300,
+        474,
+        450
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "88295": {
+      "image_url": "/images/catalogs/2026-17/88295.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 80,
+      "crop": [
+        139,
+        178,
+        339,
+        538
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "47950": {
+      "image_url": "/images/catalogs/2026-17/47950.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 81,
+      "crop": [
+        165,
+        19,
+        245,
+        158
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "54457": {
+      "image_url": "/images/catalogs/2026-17/54457.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 81,
+      "crop": [
+        249,
+        19,
+        329,
+        159
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "46898": {
+      "image_url": "/images/catalogs/2026-17/46898.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 81,
+      "crop": [
+        165,
+        162,
+        245,
+        300
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "51874": {
+      "image_url": "/images/catalogs/2026-17/51874.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 81,
+      "crop": [
+        248,
+        162,
+        330,
+        301
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "58348": {
+      "image_url": "/images/catalogs/2026-17/58348.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 81,
+      "crop": [
+        165,
+        303,
+        245,
+        443
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "58644": {
+      "image_url": "/images/catalogs/2026-17/58644.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 81,
+      "crop": [
+        248,
+        303,
+        332,
+        445
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "81330": {
+      "image_url": "/images/catalogs/2026-17/81330.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 86,
+      "crop": [
+        207,
+        288,
+        428,
+        587
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "50732": {
+      "image_url": "/images/catalogs/2026-17/50732.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 88,
+      "crop": [
+        89,
+        121,
+        246,
+        370
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "49766": {
+      "image_url": "/images/catalogs/2026-17/49766.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 88,
+      "crop": [
+        271,
+        46,
+        376,
+        206
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "50418": {
+      "image_url": "/images/catalogs/2026-17/50418.webp",
+      "brand": "boticario",
+      "source_document": "catalogo_boticario_202617-1_261111_100359_compressed (1).pdf",
+      "source_sha256": "7649e2d63c0cca38ec89c600538f13b9bce0cbe7a2e586f54fa254b99ccdfd5d",
+      "source_page": 88,
+      "crop": [
+        269,
+        402,
+        379,
+        565
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "90703": {
+      "image_url": "/images/catalogs/2026-17/90703.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 77,
+      "crop": [
+        76,
+        632,
+        448,
+        1425
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "90702": {
+      "image_url": "/images/catalogs/2026-17/90702.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 77,
+      "crop": [
+        439,
+        432,
+        733,
+        1425
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "87223": {
+      "image_url": "/images/catalogs/2026-17/87223.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 77,
+      "crop": [
+        713,
+        784,
+        947,
+        1425
+      ],
+      "review_status": "VERIFIED",
+      "kind": "REFILL"
+    },
+    "83965": {
+      "image_url": "/images/catalogs/2026-17/83965.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 77,
+      "crop": [
+        708,
+        1463,
+        871,
+        1827
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "79484": {
+      "image_url": "/images/catalogs/2026-17/79484.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 78,
+      "crop": [
+        76,
+        347,
+        479,
+        990
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "79489": {
+      "image_url": "/images/catalogs/2026-17/79489.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 78,
+      "crop": [
+        355,
+        323,
+        974,
+        1418
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "50568": {
+      "image_url": "/images/catalogs/2026-17/50568.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 79,
+      "crop": [
+        199,
+        351,
+        430,
+        1081
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "87480": {
+      "image_url": "/images/catalogs/2026-17/87480.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 79,
+      "crop": [
+        410,
+        901,
+        1054,
+        1409
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "56052": {
+      "image_url": "/images/catalogs/2026-17/56052.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 80,
+      "crop": [
+        113,
+        795,
+        340,
+        1425
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "50016": {
+      "image_url": "/images/catalogs/2026-17/50016.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 80,
+      "crop": [
+        311,
+        426,
+        680,
+        1427
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "59766": {
+      "image_url": "/images/catalogs/2026-17/59766.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 80,
+      "crop": [
+        578,
+        621,
+        966,
+        1427
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "56470": {
+      "image_url": "/images/catalogs/2026-17/56470.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 81,
+      "crop": [
+        582,
+        1515,
+        828,
+        1805
+      ],
+      "review_status": "VERIFIED",
+      "kind": "KIT"
+    },
+    "51888": {
+      "image_url": "/images/catalogs/2026-17/51888.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 91,
+      "crop": [
+        120,
+        367,
+        563,
+        1289
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "51892": {
+      "image_url": "/images/catalogs/2026-17/51892.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 91,
+      "crop": [
+        588,
+        701,
+        960,
+        1382
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "53422": {
+      "image_url": "/images/catalogs/2026-17/53422.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 92,
+      "crop": [
+        73,
+        832,
+        657,
+        1278
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    },
+    "74186": {
+      "image_url": "/images/catalogs/2026-17/74186.webp",
+      "brand": "qdb",
+      "source_document": "QDB 17.pdf",
+      "source_sha256": "359015b3081474adaa7ce761cdd5d91af8d1d526b6bf5b75f3c48aef3d62c4ae",
+      "source_page": 92,
+      "crop": [
+        430,
+        418,
+        960,
+        830
+      ],
+      "review_status": "VERIFIED",
+      "kind": "PRODUCT"
+    }
+  }
+}

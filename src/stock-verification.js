@@ -1,4 +1,6 @@
 
+import { getCatalogProductImage, isAllowedProductImage } from './catalog-product-images.js';
+
 const ACTIVE = ["PENDENTE", "EM_CONTAGEM", "AGUARDANDO_VALIDACAO"];
 const REASONS = ["Falta na exposição","Suspeita de divergência","Cliente aguardando","Produto não localizado","Produto totalmente alocado","Outro motivo"];
 const LABELS = { PENDENTE:"Aguardando contagem", EM_CONTAGEM:"Em contagem", AGUARDANDO_VALIDACAO:"Aguardando validação", CONCLUIDA:"Concluída", SEM_VERIFICACAO:"Motivo registrado, sem verificação" };
@@ -30,7 +32,7 @@ const fmt=v=>v==null?"Não importado":String(v)+" un.";
 const stamp=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
 function check(ctx){if(!ctx?.client||!ctx.isCurrent())throw new Error("Usuário ou estoque mudou. Abra novamente.");}
 async function result(ctx,query){check(ctx);const r=await query;check(ctx);if(r.error){if(r.error.code==="23505")throw new Error("Já existe uma verificação aberta deste SKU na unidade. Consulte a fila.");throw new Error(r.error.message||"Falha na comunicação com o WMS.");}return r.data;}
-function safeImage(row,sku){try{const u=new URL(row.image_url),s=new URL(row.source_url);return u.protocol==="https:"&&u.hostname==="cdn.gbmedia.com.br"&&!u.username&&!u.password&&new RegExp("/imagens/products?/[A-Z]?0*"+sku+"/").test(u.pathname)&&s.protocol==="https:"&&/^www\.(boticario|eudora|quemdisseberenice|ouiparis|belezanaweb|vult|truss)\.com\.br$/.test(s.hostname);}catch{return false;}}
+const safeImage = isAllowedProductImage;
 const photoCache=new Map();
 const queueListeners=new WeakMap();
 export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,editorHost=null}={}){
@@ -47,7 +49,8 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
     visual.replaceChildren();
     if(row&&safeImage(row,sku)){
       const img=el("img",null,visual);img.alt="Foto de referência do SKU "+sku;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
-      img.addEventListener("error",()=>{visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
+      if(row.source_document)img.title="Revista "+row.brand+" • página "+row.source_page+" • ciclo 2026-17";
+      img.addEventListener("error",()=>{const fallback=getCatalogProductImage(sku);if(fallback&&row!==fallback){draw(fallback);return;}visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
       if(compact)box.hidden=false;
       img.src=row.image_url;
     }else if(compact)box.hidden=true;
@@ -60,11 +63,12 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
         const promise=result(ctx,ctx.client.from("wms_product_images").select("sku,image_url,source_url").eq("sku",sku).maybeSingle());
         cached={at:Date.now(),promise};photoCache.set(key,cached);
       }
-      draw(await cached.promise);
-    }catch{photoCache.delete(key);if(active()){if(compact)box.hidden=true;else status.textContent="Foto indisponível. Confira pelo SKU.";}}
+      const saved=await cached.promise;
+      draw(safeImage(saved,sku)?saved:getCatalogProductImage(sku));
+    }catch{photoCache.delete(key);if(active()){const fallback=getCatalogProductImage(sku);if(fallback)draw(fallback);else if(compact)box.hidden=true;else status.textContent="Foto indisponível. Confira pelo SKU.";}}
   };
   // Host may be appended immediately after this call.
-  queueMicrotask(load);
+  window.queueMicrotask(load);
   if(editable&&ctx.supervisor){
     const details=el("details",null,editorHost||box,"wms-product-photo-editor");el("summary",compact?"Gerenciar foto":"Cadastrar / atualizar foto oficial",details);
     const url=field(details,"URL da imagem oficial (CDN GB)","url"),source=field(details,"Página oficial do produto","url");
@@ -109,7 +113,7 @@ export function openStockVerification(ctx,{sku:rawSku,source="CONSULTA_SKU",reas
       const payload=buildVerificationPayload({warehouse:ctx.warehouse,sku,source,reason:reason.value,note:notes.value,choice:choice.value,area:area.value,location:location.value,quantity:qty.value});
       busy=true;submit.disabled=true;close.disabled=true;
       const row=await result(ctx,ctx.client.from("wms_stock_verifications").insert(payload).select("id,status").single());
-      document.getElementById("stockVerificationPanel")?.dispatchEvent(new Event("wms-verification-refresh"));
+      document.getElementById("stockVerificationPanel")?.dispatchEvent(new window.Event("wms-verification-refresh"));
       dialog.close();onSaved?.(row);ctx.notify?.(payload.wants_verification?"Verificação registrada na fila de acuracidade.":"Motivo registrado, sem reposição.");
     }catch(e){showStatus(status,e.message,true);}finally{busy=false;submit.disabled=false;close.disabled=false;}
   });
