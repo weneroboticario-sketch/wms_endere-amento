@@ -70,3 +70,12 @@ test('unavailable image service can display reviewed photo without changing any 
 test('a response from a previous user or warehouse never updates the component',async t=>{
   let resolve;const wait=new Promise(r=>{resolve=r;});const f=domFixture(t,()=>wait);mountProductPhoto(f.host,f.ctx,'95166');await nextTurn();f.invalidate();resolve({data:null});await nextTurn();assert.equal(f.image(),undefined);
 });
+test('a catalog page is labeled as a complete page and offers an exact printed-code enlargement link',async t=>{
+  const f=domFixture(t,async()=>({data:null}));mountProductPhoto(f.host,f.ctx,'1314');await nextTurn();
+  assert.match(f.image().alt,/Página da revista/);
+  const children=f.host.children[0].children[0].children;
+  const link=children.find(c=>c.tagName==='a');
+  assert.match(link.textContent,/01314/);assert.equal(link.target,'_blank');assert.equal(link.rel,'noopener noreferrer');
+  assert.match(link.href,/^\/images\/catalogs\/2026-17\/pages\/(boticario|qdb)\/\d+\.webp$/);
+  assert.match(children.find(c=>c.tagName==='small').textContent,/Página completa/);
+});
