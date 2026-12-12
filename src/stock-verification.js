@@ -30,7 +30,7 @@ const fmt=v=>v==null?"Não importado":String(v)+" un.";
 const stamp=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
 function check(ctx){if(!ctx?.client||!ctx.isCurrent())throw new Error("Usuário ou estoque mudou. Abra novamente.");}
 async function result(ctx,query){check(ctx);const r=await query;check(ctx);if(r.error){if(r.error.code==="23505")throw new Error("Já existe uma verificação aberta deste SKU na unidade. Consulte a fila.");throw new Error(r.error.message||"Falha na comunicação com o WMS.");}return r.data;}
-function safeImage(row,sku){try{const u=new URL(row.image_url),s=new URL(row.source_url);return u.protocol==="https:"&&u.hostname==="cdn.gbmedia.com.br"&&!u.username&&!u.password&&new RegExp("/imagens/product/[A-Z]?"+sku+"/").test(u.pathname)&&s.protocol==="https:"&&/^www\.(boticario|eudora|quemdisseberenice|ouiparis|belezanaweb|vult|truss)\.com\.br$/.test(s.hostname);}catch{return false;}}
+function safeImage(row,sku){try{const u=new URL(row.image_url),s=new URL(row.source_url);return u.protocol==="https:"&&u.hostname==="cdn.gbmedia.com.br"&&!u.username&&!u.password&&new RegExp("/imagens/products?/[A-Z]?0*"+sku+"/").test(u.pathname)&&s.protocol==="https:"&&/^www\.(boticario|eudora|quemdisseberenice|ouiparis|belezanaweb|vult|truss)\.com\.br$/.test(s.hostname);}catch{return false;}}
 const photoCache=new Map();
 const queueListeners=new WeakMap();
 export function mountProductPhoto(host,ctx,rawSku,{editable=false}={}){
