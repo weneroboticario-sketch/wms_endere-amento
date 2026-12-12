@@ -47,3 +47,13 @@ test('prefix lookup adds Q57826 as an individual Roselelê photo without changin
   assert.equal(row.match_type,'EXACT_SKU');
   assert.equal(getOfficialProductImage('Q57826'),null);
 });
+
+test('zero-stock legacy SKU keeps its own photo reference after an official product code changes', () => {
+  const row=getOfficialProductImage('014175');
+  assert.equal(row.source_sku,'E49577');
+  assert.equal(row.match_type,'REVIEWED_NAME');
+  assert.equal(row.image_url,'/images/products/14175.webp');
+  assert.match(row.source_product_name,/Impression/);
+  assert.match(row.wms_product_name,/IMPRESSION/);
+  assert.equal(getCatalogProductReference('14175'),row);
+});
