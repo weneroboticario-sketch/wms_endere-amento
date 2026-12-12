@@ -33,12 +33,13 @@ async function result(ctx,query){check(ctx);const r=await query;check(ctx);if(r.
 function safeImage(row,sku){try{const u=new URL(row.image_url),s=new URL(row.source_url);return u.protocol==="https:"&&u.hostname==="cdn.gbmedia.com.br"&&!u.username&&!u.password&&new RegExp("/imagens/products?/[A-Z]?0*"+sku+"/").test(u.pathname)&&s.protocol==="https:"&&/^www\.(boticario|eudora|quemdisseberenice|ouiparis|belezanaweb|vult|truss)\.com\.br$/.test(s.hostname);}catch{return false;}}
 const photoCache=new Map();
 const queueListeners=new WeakMap();
-export function mountProductPhoto(host,ctx,rawSku,{editable=false}={}){
+export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,editorHost=null}={}){
   if(!ctx?.client||!ctx.isCurrent())return;
   let sku;try{sku=normalizeVerificationSku(rawSku);}catch{return;}
   const box=el("div",null,host,"wms-product-photo");
   const visual=el("div",null,box,"wms-product-photo-visual");
   const status=el("span","Consultando foto do produto…",visual,"muted");
+  if(compact){box.classList.add("wms-product-photo-compact");box.hidden=true;}
   const active=()=>box.isConnected&&ctx.isCurrent();
   const key=ctx.actor+":"+sku;
   const draw=row=>{
@@ -46,10 +47,11 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false}={}){
     visual.replaceChildren();
     if(row&&safeImage(row,sku)){
       const img=el("img",null,visual);img.alt="Foto de referência do SKU "+sku;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
-      img.addEventListener("error",()=>{visual.replaceChildren();el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
+      img.addEventListener("error",()=>{visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
+      if(compact)box.hidden=false;
       img.src=row.image_url;
-      const link=el("a","Foto de referência • catálogo oficial",visual);link.href=row.source_url;link.target="_blank";link.rel="noopener noreferrer";
-    }else el("span","Sem foto validada para este SKU",visual,"muted");
+    }else if(compact)box.hidden=true;
+    else el("span","Sem foto validada para este SKU",visual,"muted");
   };
   const load=async()=>{
     try{
@@ -59,12 +61,12 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false}={}){
         cached={at:Date.now(),promise};photoCache.set(key,cached);
       }
       draw(await cached.promise);
-    }catch{photoCache.delete(key);if(active())status.textContent="Foto indisponível. Confira pelo SKU.";}
+    }catch{photoCache.delete(key);if(active()){if(compact)box.hidden=true;else status.textContent="Foto indisponível. Confira pelo SKU.";}}
   };
   // Host may be appended immediately after this call.
   queueMicrotask(load);
   if(editable&&ctx.supervisor){
-    const details=el("details",null,box);el("summary","Cadastrar / atualizar foto oficial",details);
+    const details=el("details",null,editorHost||box,"wms-product-photo-editor");el("summary",compact?"Gerenciar foto":"Cadastrar / atualizar foto oficial",details);
     const url=field(details,"URL da imagem oficial (CDN GB)","url"),source=field(details,"Página oficial do produto","url");
     const confirm=field(details,"Conferi o código e a versão da embalagem","checkbox");
     const message=feedback(details);

@@ -17380,12 +17380,21 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
     var title = document.createElement("div");
     title.className = "sku-hub-title";
-    title.appendChild(skuHubTextElement("span", "Produto"));
-    title.appendChild(skuHubTextElement("strong", sku));
-    title.appendChild(skuHubTextElement("p", suggestion.name || "Produto sem nome"));
-    card.appendChild(title);
     var photoContext = stockVerificationContext();
-    if (photoContext) mountProductPhoto(card, photoContext, sku, { editable: true });
+    if (!IS_CP_ALAMO) {
+      card.classList.add("sku-hub-compact");
+      var header = document.createElement("div");
+      header.className = "sku-hub-compact-header";
+      title.appendChild(skuHubTextElement("strong", sku + " — " + (suggestion.name || "Produto sem nome")));
+      header.appendChild(title);
+      card.appendChild(header);
+      if (photoContext) mountProductPhoto(header, photoContext, sku, { editable: true, compact: true, editorHost: card });
+    } else {
+      title.appendChild(skuHubTextElement("span", "Produto"));
+      title.appendChild(skuHubTextElement("strong", sku));
+      title.appendChild(skuHubTextElement("p", suggestion.name || "Produto sem nome"));
+      card.appendChild(title);
+    }
 
     var grid = document.createElement("div");
     grid.className = "sku-hub-grid";
@@ -17405,17 +17414,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var replenishment = document.createElement("div");
     replenishment.className = "sku-replenishment-box tone-" + tone;
     var replenishmentText = document.createElement("div");
-    replenishmentText.appendChild(skuHubTextElement("span", attendantView ? "Solicitacao" : "Reposicao"));
+    replenishmentText.appendChild(skuHubTextElement("span", IS_CP_ALAMO ? (attendantView ? "Solicitacao" : "Reposicao") : "Reposição"));
     var noAvailableStock = !IS_CP_ALAMO && replenishmentHasNoAvailableStock(suggestion.captureAvailable);
     var stockUnverified = !IS_CP_ALAMO && (!!stockError || !stockSuggestion);
-    replenishmentText.appendChild(skuHubTextElement("strong", stockUnverified ? "Não foi possível confirmar o saldo. Atualize a consulta." : noAvailableStock ? "Reposição bloqueada: produto sem saldo disponível na Captação." : attendantView ? "Solicite este produto quando precisar." : suggestion.alertMessage || "Pedido manual disponivel para este SKU."));
-    if (!attendantView) {
+    if (stockUnverified || noAvailableStock || IS_CP_ALAMO) {
+      replenishmentText.appendChild(skuHubTextElement("strong", stockUnverified ? "Saldo não confirmado. Atualize a consulta." : noAvailableStock ? "Sem saldo disponível na Captação." : attendantView ? "Solicite este produto quando precisar." : suggestion.alertMessage || "Pedido manual disponivel para este SKU."));
+    }
+    if (!attendantView && IS_CP_ALAMO) {
       if (!noAvailableStock && !stockUnverified) replenishmentText.appendChild(skuHubTextElement("p", suggestionQty > 0 ? "Quantidade sugerida: " + formatQty(suggestionQty) : "Informe a quantidade no pedido, se precisar repor."));
       if (stockError) replenishmentText.appendChild(skuHubTextElement("p", stockError, "sku-stock-error"));
     }
     replenishment.appendChild(replenishmentText);
 
-    var createButton = skuHubTextElement("button", attendantView ? "Solicitar produto" : "Criar pedido de reposicao", "primary-button");
+    var createButton = skuHubTextElement("button", IS_CP_ALAMO ? (attendantView ? "Solicitar produto" : "Criar pedido de reposicao") : "Solicitar reposição", "primary-button");
     createButton.type = "button";
     createButton.dataset.skuCreateReplenishment = sku;
     if (noAvailableStock || stockUnverified) {
