@@ -63,3 +63,28 @@
 #consultaSku .sku-unified-actions button{font-size:13px;padding:8px 5px}
 }
 @media(max-width:340px){#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Keep the unified SKU address readable when global mobile buttons are full width. */
+#consultaSku .sku-unified-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+#consultaSku .sku-unified-address-value {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+#consultaSku .sku-unified-address-value small {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+#consultaSku .sku-unified-address button.sku-unified-copy {
+  width: auto !important;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  padding-inline: 12px;
+  justify-self: end;
+}
