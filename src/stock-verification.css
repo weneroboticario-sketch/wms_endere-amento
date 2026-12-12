@@ -19,14 +19,14 @@
 .sku-hub-compact .wms-product-photo-editor input:not([type=checkbox]){width:100%;min-width:0}
 
 /* Unified SKU result, preserving the WMS theme and responsive action sizes. */
-#consultaSku .sku-hub-card.sku-unified-card{display:grid;gap:0;padding:14px}
+#consultaSku .sku-hub-card.sku-unified-card.sku-hub-compact{display:grid;gap:0;padding:14px}
 #consultaSku .sku-unified-header{display:flex;align-items:center;gap:12px;min-width:0;padding-bottom:14px}
 #consultaSku .sku-unified-header .wms-product-photo{flex:0 0 auto}
 #consultaSku .sku-unified-header .wms-product-photo-visual img{width:86px;height:86px;object-fit:contain}
 #consultaSku .sku-unified-identity{min-width:0;flex:1}
 #consultaSku .sku-unified-identity h3{font-size:18px;line-height:1.3;margin:0;overflow-wrap:anywhere;color:var(--ink)}
 #consultaSku .sku-unified-identity p{font-size:12px;margin:4px 0 0;color:var(--muted)}
-#consultaSku .sku-unified-addresses,#consultaSku .sku-unified-balances,#consultaSku .sku-unified-replenishment,#consultaSku .sku-unified-management{border-top:1px solid var(--border);padding:12px 0}
+#consultaSku .sku-unified-addresses,#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid,#consultaSku .sku-unified-replenishment,#consultaSku .sku-unified-management{border-top:1px solid var(--border);padding:12px 0}
 #consultaSku .sku-unified-addresses{display:grid;gap:8px}
 #consultaSku .sku-unified-address{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #consultaSku .sku-unified-address-value{min-width:0}
@@ -34,10 +34,10 @@
 #consultaSku .sku-unified-address-value strong{color:#0866f5;font-size:20px;overflow-wrap:anywhere}
 #consultaSku .sku-unified-copy{flex:none;min-height:36px;font-size:12px}
 #consultaSku .sku-unified-warning{margin:0;color:#a15c00;font-weight:600;font-size:12px}
-#consultaSku .sku-unified-balances{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#consultaSku .sku-unified-balances>span{padding:8px;gap:3px}
-#consultaSku .sku-unified-balances small{text-transform:none;font-size:12px;line-height:1.2}
-#consultaSku .sku-unified-balances strong{font-size:21px;line-height:1.2;margin-top:3px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid>span{padding:8px;gap:3px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid small{text-transform:none;font-size:12px;line-height:1.2}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid strong{font-size:21px;line-height:1.2;margin-top:3px}
 #consultaSku .sku-unified-available strong{color:#16794d}
 #consultaSku .sku-unified-unavailable strong{color:#b42318}
 #consultaSku .sku-unified-replenishment{display:grid;gap:8px}
@@ -49,17 +49,17 @@
 #consultaSku .sku-unified-management[open]>*:not(summary){margin-top:10px}
 #consultaSku .sku-unified-location-details{display:grid;gap:8px}
 @media(max-width:760px){
-#consultaSku .sku-hub-card.sku-unified-card{padding:10px;gap:0}
+#consultaSku .sku-hub-card.sku-unified-card.sku-hub-compact{padding:10px;gap:0}
 #consultaSku .sku-unified-header{gap:9px;padding-bottom:10px}
 #consultaSku .sku-unified-header .wms-product-photo-visual img{width:72px;height:72px}
 #consultaSku .sku-unified-identity h3{font-size:16px}
-#consultaSku .sku-unified-addresses,#consultaSku .sku-unified-balances,#consultaSku .sku-unified-replenishment,#consultaSku .sku-unified-management{padding:10px 0}
+#consultaSku .sku-unified-addresses,#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid,#consultaSku .sku-unified-replenishment,#consultaSku .sku-unified-management{padding:10px 0}
 #consultaSku .sku-unified-address-value strong{font-size:18px}
-#consultaSku .sku-unified-balances{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#consultaSku .sku-unified-balances>span{padding:6px;gap:2px}
-#consultaSku .sku-unified-balances small{font-size:10px}
-#consultaSku .sku-unified-balances strong{font-size:16px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid>span{padding:6px;gap:2px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid small{font-size:10px}
+#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid strong{font-size:16px}
 #consultaSku .sku-unified-actions{gap:6px}
 #consultaSku .sku-unified-actions button{font-size:13px;padding:8px 5px}
 }
-@media(max-width:340px){#consultaSku .sku-unified-balances{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){#consultaSku .sku-hub-card.sku-unified-card .sku-unified-balances.sku-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
