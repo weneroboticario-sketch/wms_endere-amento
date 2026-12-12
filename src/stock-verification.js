@@ -50,6 +50,7 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
     if(row&&safeImage(row,sku)){
       const img=el("img",null,visual);img.alt="Foto de referência do SKU "+sku;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
       if(row.source_document)img.title="Revista "+row.brand+" • página "+row.source_page+" do PDF • ciclo 2026-17";
+      else if(row.source_product_name)img.title="Foto oficial: "+row.source_product_name+(row.match_type==='REVIEWED_NAME'?" • referência associada por nome e características":"");
       img.addEventListener("error",()=>{const fallback=getCatalogProductReference(sku);if(fallback&&row!==fallback){draw(fallback);return;}visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
       if(compact)box.hidden=false;
       img.src=row.image_url;

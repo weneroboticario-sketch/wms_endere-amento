@@ -1,0 +1,4919 @@
+{
+  "verified_at": "2026-12-12",
+  "approved": [
+    {
+      "wms_sku": "2483",
+      "content_sha256": "bcad1dbf86e6269b26a0fc4557b667838576b0eab957bdfd04f0a9f9e99a0101",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "4431",
+      "content_sha256": "1e3872e168b203125877520632a9cf35dd0a408310eb7b3d38b5cf16670b0caf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "4438",
+      "content_sha256": "3795b540cc94fcfd12722aa77dd08fd20e6ddaedf0eba55a8e6db8bb580b7c49",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "27858",
+      "content_sha256": "915d5ec065812aaf4404e881d3c80e35b66e709991827a7cbaeeefdb171d3800",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "30181",
+      "content_sha256": "89fc30c32e96416b35c0c973949d1f246d28b08d76345651867c3efcdb1dccac",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "44803",
+      "content_sha256": "5ed488413569d23f27eba435c5b2e1b48e6ccb101d497fb84214088987641856",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "46931",
+      "content_sha256": "0902ecf8be62359fc2ef234845cb88f15df69555fb861fa693cd26824a96d70d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47196",
+      "content_sha256": "15991a6b9df1b944d5a299a7da8423b52fd6485d5fbc9d97662c3020fe400feb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47339",
+      "content_sha256": "482ccb8f3fdb2059281408e670a0a69a022df37d4c2c5448526880b87031b60e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47411",
+      "content_sha256": "aef693f354eedbec352502c5cd965cf4fd2abd85ae8d226a5850c51a492b50ef",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47553",
+      "content_sha256": "ae0b525561d5af1f1cec17bffb78e237b1e08389a3a4e902b3793be378bab577",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47598",
+      "content_sha256": "faffb593366d5f649e285df3f221f3af407e14674133442d38fdd0e2f4be88fd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47629",
+      "content_sha256": "f474d21949fc7349118f0718b4be3053618d8e66f562a7b5e170f4e4918bf05e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "47851",
+      "content_sha256": "f24da098db7d9e76f997e68197402d2d0d70ae2955872bf3511524d2a20c4047",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47905",
+      "content_sha256": "e18a6cc948cca6345b8ddfadcbef947eae1583fbf659e876f5e0163ba1a66444",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "47949",
+      "content_sha256": "7447f002081606a7d2ec0d92b12cf9c717070d2dd45bdbe9db1f2c24fdb19b6e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "47963",
+      "content_sha256": "2424ed3957ea951fc5391283d2af2cb460cffa72d60660f19359e73fdfaccc28",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48143",
+      "content_sha256": "05003525baa137e6aac5a6048a46ac844e32d33b2773f6daad9727d33709de09",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48146",
+      "content_sha256": "cbda6d4d6ca4ff4817c329e109b4c8b149f7685e6f9388135b4170cb2042812b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48296",
+      "content_sha256": "67b4ef3b85c421c3f2e8307ce40339e329630f69f51c7778b51b57577405524e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48303",
+      "content_sha256": "a5962587de4d8cf74ea8efb4406ca4bc5a738c606129b7d68c7eb05b62b6623b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48307",
+      "content_sha256": "b43bf407860c7641efe56874f07bd57cb2d61a3328170ccb41c843ef22bf3731",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48310",
+      "content_sha256": "b298efbeb93993a2910dca9f6051de89048e1870dc6dd1f6785645585e990961",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48313",
+      "content_sha256": "ad5e056a51cf0fa0f71ab67de191e5970bc2a9bdbedc088508390b60c73cd317",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48315",
+      "content_sha256": "61370b7b0425d2a3ff92783913fb87bc8662cc59fbc189ec9d392254f3b236ef",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48375",
+      "content_sha256": "7535ccac73e06f572c59365282ff9180c86dafee28a178f25762a3f4fd787e19",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48634",
+      "content_sha256": "8c3e31c7a6ead3a01f159c473489b66ffbbb30059a5b866a795fb0bbca38c0e1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48645",
+      "content_sha256": "ca45cebf0f831fd7869ff7d168990fabc0176a907315f63500ccc6cfca7253fd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "48790",
+      "content_sha256": "8fdd827b132166742927403d4f1806ec7820c21cf8a2a5e1eaf5cd31d1c1f9ae",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49091",
+      "content_sha256": "d56815fe8f4cea01a6d9eed0bd472677f1db7a1728e1a06c879bac4a423fe88f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "49154",
+      "content_sha256": "7cc3bc7fc975650388bee4d7bfa9cc4a954017ba28cbc318ac540c11fc6fd9c2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49193",
+      "content_sha256": "a8f66365c32efdd3c2f0ff25ed1eefbffaa3278e503a9251b00b90a523c144f0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49244",
+      "content_sha256": "c76c9165e80e2f32ef972ffe4bec21aabe47ddf280ef553cb487a7168c23a4f4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49245",
+      "content_sha256": "8ac8ee7c3d72d61ec3ec81536ef71f916eb1979ae9227cef7e68239b8a9996e7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49247",
+      "content_sha256": "c2111b3ebf536778e94da61a1fe376ccc1d33e024687215bfffc40824ec4b9fc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49252",
+      "content_sha256": "efef669da06a2778d7bd60b0b4352d091bf575659739184a9f656fd7fc53e9e9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49264",
+      "content_sha256": "b2b114ef991e4e2ebcda0424fa93d98904e7c5e8705f183e8a626aab8058882a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49265",
+      "content_sha256": "6dd2fc75d2026bc9e9b69a9d1f006393dc4b6d198b1c5fc983fc39e86e2d505b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49577",
+      "content_sha256": "068dab912deeb1a89086c8d86dbf00ec8311c9016a2a5eb8f98485ae20b02662",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49680",
+      "content_sha256": "5805e2828ad4c5d77e48ea36dd40d95083b867064ffd5686148c332e7408a7e5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49812",
+      "content_sha256": "4554d3e2023f1152f30d6fbbf36824c9e70ddbd345e64e9afa196edcbff58d09",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49909",
+      "content_sha256": "129bd90fe68f5a4b42bee22dba406f8d0ede57a3be41c2412caf6af4364ac021",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "49914",
+      "content_sha256": "5337cc0109d77255a29784c231ee0fb1cc110cb9cc37e52d964e119e80147290",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50250",
+      "content_sha256": "8ebc11e39802ada627c590d021bbc2c0b82b08a9541f0ce52102100756021d48",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50251",
+      "content_sha256": "6d3bede2190998e8df643ff6e5d0330b76b6495b7785e28162ec10a51e298cc8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50252",
+      "content_sha256": "37e4f01ae5c17251387482b6ad4fe86e70e5c1f86ddfb7a87ebce22003757db3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50253",
+      "content_sha256": "0a4d47b6b6a1dfc1728bb4b8059664c6f3a63daab3c0a1c69635c30656758c89",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50258",
+      "content_sha256": "bb1018d3fda8bb41f2af4a294d64bd8732041f04391dba670bba9beca70fb15b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50395",
+      "content_sha256": "3c85b0143f6b144716a53387c7e61c469c26d1836e14f5136783a159185592ac",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50446",
+      "content_sha256": "7440b7f7062f3e2b62834753c0b90ea3d6371649102c394f90e603cdd2b66f6f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50447",
+      "content_sha256": "3f2703a386a4303621253236fb72406794bac0787e036af5f9d1bacbf7105506",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50448",
+      "content_sha256": "44c8057a4863585bca6a7e11217bf9ccf5d16b79c6bba609dd76a6cb9697acc4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50449",
+      "content_sha256": "2948a4d9f1c2295d1965ae39cc7cca3c464685ca876d6e42d22e811ec877bafd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50651",
+      "content_sha256": "a157a38340fc8676e6710fb23eadd0a24bf9509b38c74ebda30a6d858c529665",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50662",
+      "content_sha256": "f09eacf82ef365046b5b10a83d995e4c1128758a78465a040a94e89954b7f5a9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50705",
+      "content_sha256": "e72ccf4695eecf0e08e1200edd17c6d061dcadaa16c6b214f880e14483d8cc78",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50706",
+      "content_sha256": "428f8b1b2280d4e07ff799efa7e22135d461b24de19f6316d01645d8b6d1c2cf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50756",
+      "content_sha256": "98fa6ebc2adcf62a588d3de9a6024efa9d98013ac451f37faedb2206d78886cc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "50831",
+      "content_sha256": "19b178dd08c1759b494e686bea2bfb5a85d6bd1f17f5d620c05e73307b304323",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "50931",
+      "content_sha256": "e3b6fac53aa0487806c15f81c34c809f200b15173157ac995c7e5d5090d13200",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51130",
+      "content_sha256": "cf981c2af3cd37b716129dedd0b0b3964f513a3061b04a18bbc0325ae4b45bf3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51165",
+      "content_sha256": "00cc72aaf213ecea8757f2b930c040edcf70b47946c202ded119652cadc8225a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51166",
+      "content_sha256": "1557802fa20be032360f6c43701d5fef4ca57625ecdd7af3dad80b3e70e59bc6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51173",
+      "content_sha256": "f3e74e55bd29376bc3b4ea7d719f7f86d1390e7402b906d195d05c950285ba45",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51179",
+      "content_sha256": "93c0dc696d07c40812508bc3b0102ba490c8de206e8b28d7a24760468224d2b2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51180",
+      "content_sha256": "65f59b0b85935411bcf9f1747b84e73ca3c4d2c929357d4921324007059a1837",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51183",
+      "content_sha256": "2694a1a647e13f756742fdd7bb224242f0e8b734584b01dc7a440ae051724396",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51231",
+      "content_sha256": "075bec3b7a4d6a5b4cb015856e7c547e0c58840109bc1f1cbe37e1c4e16f57e1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51242",
+      "content_sha256": "7fe7ef06283e6f328ce92f89436063ff0e9d726a35a5c5b7c28ce83b1a1f2612",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51243",
+      "content_sha256": "f17873139b9a289ef91e203fbef2b1366f7e06f47580fcb256e07847574c92b2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "51387",
+      "content_sha256": "76c09e1cd6616d7b865cc86e5ec47050c2f7313fa1af8a6ce50247b3e5c1b5b2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51436",
+      "content_sha256": "0a61206d3f673d4002c19145b3097ae001b06ac1d6fc36099183455e50ff5733",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51500",
+      "content_sha256": "ffd9eb683f97c2d67a4302efb484b16d3f4cba10ec09ae2ff1c7aeb7cb07cbed",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51704",
+      "content_sha256": "33e9acbe374c7e80d4fe0761fe4c6bfabcacfc05710c2f5ab26308b11d520fd1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51801",
+      "content_sha256": "51b6099d9ae2cbd21bfd54c780e04c6307a88096f43cfb3987a22393f3c3d50d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51802",
+      "content_sha256": "946bd63e1055ace4be644efb4df68533f41388f1b5831c930aeed5033cdc0b78",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51803",
+      "content_sha256": "f584ab585a82e63a01dc1765cfb1f7d75aa3fe682e14a2c44a7886cf0c2bdcf6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "51808",
+      "content_sha256": "98407e9c0c575034bf9d36700cbe0895992049fb2ed34b6c925433361dde2475",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52018",
+      "content_sha256": "d7ded91edfa66a5146876e4883a688c74c4d61227009ef79bdae1284608e91ba",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52019",
+      "content_sha256": "88546a8805f4f477cf095113e42343cfad64eaccbec303669b1cf3303c5e9a21",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52022",
+      "content_sha256": "e55f2791005f9eada4c11ef3b0947d24cb4817b4ec2f0efbf74fb0a45a27ed23",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52025",
+      "content_sha256": "57f70046d43512258866852aaf087445ab65cdf967a47b7780aa4e27bc004b2b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52029",
+      "content_sha256": "3c8669664292e682947eab156cf6a6b24df3a3e72a31deebb5bae053c2e426a4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52044",
+      "content_sha256": "864405b2b512d2e1da1eacebc75d6d90e7ab247e86ad277b4d1939bc5651db73",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52051",
+      "content_sha256": "eb45b93bf794232f9b3fa90d0fc85e5523e5d32e10acf81c65b3cf43d56039a1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52052",
+      "content_sha256": "b2615a98c5d6d4aa3b0bf565dfb53e143ad8f4788674162cc3c0396d25c8bf1a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52075",
+      "content_sha256": "4daf92877d0430d9b8e516a990ae35013ac530d513fa606d87db3dc8373fc437",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52086",
+      "content_sha256": "ddcc5436b99b86e7a53dd9b8017b77389f23930ff7b84b792c5ac1531239234a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52095",
+      "content_sha256": "0d4cacfe85cede9271b32e08cb71393bdbd3794080023489f3efd1862fe3d892",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52110",
+      "content_sha256": "fe336fdde435cb5f5ff08df75cfae12bbb5ef5d588af03605d63917082ca02bf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52136",
+      "content_sha256": "6c97f661b55b903ab934ba25b749b2e3b1ae36b87c7c68800cacd4a748c68b8f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52146",
+      "content_sha256": "d0320f16c42de455f76a77ee2e599d3070476bf8c402534e17824b67703fd123",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52147",
+      "content_sha256": "7770cd700c4b9015c149cd2c68a2ddcecfefe11e7784c48eb5d476e63ec937af",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52148",
+      "content_sha256": "da1d098f630b4e2b7b9b1cc5c68a6ddd8cf5501a4fa1ffbbf302f3be89436230",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52154",
+      "content_sha256": "f24525c02ee114067e1fb8fa62223c3e279df4b8c4b5653df2a14b90b90632a1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52155",
+      "content_sha256": "67d4cf89e044bf98ec166bbb9c10ab282687df42b0c6383bf3c2e1229ce2e305",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52156",
+      "content_sha256": "c4e3e2b0d529020b979b1d763b9ee8454f5c8418f2a67bfe4da9bb3cea9e8821",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52159",
+      "content_sha256": "9cd98c4aa1249918f2f75ad3a782f1940d59630385271088833f1a43253e6506",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52161",
+      "content_sha256": "794b6a829c6ebb4342084bc4a57ad834f77910856b5c13de1f27ec618113a88b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52163",
+      "content_sha256": "56d6a750c803d5837a30363992a26e7b0fb088576e67629adc2bfcb5f92ede8a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52493",
+      "content_sha256": "33df3621e145df16abd98cae7c289fef1b4f93ccde6b6151883670d5fdef23ba",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "52507",
+      "content_sha256": "641ac90bdad484d44ce65b70106e001cd6dc134a3c869ce35f1d98c4d125ece7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52589",
+      "content_sha256": "333930fedb168ab93f201564360b7ac5ba5568c6e608ab621a26a2849c7a6a82",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52618",
+      "content_sha256": "c2d8ffe37d4a1213a0bbc6deb9cc4ae096d0ecf9287cfcfc26d0384d395859e9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52619",
+      "content_sha256": "d0d1fb7bfed16efae54a5271bcbb0e20b2ebec3d6620f6e6b7451ee4ac1d218b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52620",
+      "content_sha256": "ca73cba70ff5f8887aa026bd6c59ede22299d1701e78884b883dad5202869d12",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52638",
+      "content_sha256": "68091d974be2b2ba31b2c11818419f15c86cb5e127f7bed2d1af6181faf5e53f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52752",
+      "content_sha256": "c46c9827bb93464cbadfdef522eb41c38134f5bfb5e15ee9b8269fec534b99f4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52794",
+      "content_sha256": "072f5520e6e21b4f216c978eaa999fc356bc809a2f64ab09e363059e7a9f9e2b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52795",
+      "content_sha256": "10cccffbf6c713c2b43f6c50ce6fbf6f3b77b95a18fab7051f628573272bf110",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52798",
+      "content_sha256": "d5631ccc9e3ba495c661b34d8042fd6838ec1a56759b76ad0bc6ab26f5b3b13c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52867",
+      "content_sha256": "e67260d79b8fa48d8e42cf8442196ca043ab63e70ba3f1350ea66b4b902bfdb0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52898",
+      "content_sha256": "9eebccb6d5a6b7894324423c4c70dcc4d9304038358e96ba398f667643ccedfe",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "52934",
+      "content_sha256": "c01fbe2d613ebdfd982bb9ae16ce9c4af56bda0d42b8a971220e069f8a5fd388",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53186",
+      "content_sha256": "eb97cf091d3f8ab0de9f1d11e438286cf545302353cb2c5518a459abe78f9d3f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53346",
+      "content_sha256": "f3896dd529cacb79c4fd210b5066fdf330b23de6bd96e55ecdc9f7c0d8a0a510",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53347",
+      "content_sha256": "f867344f7e52783a3985df26e4ca52f5a979ff583f53c11ee1f1f8a7b3ee82a8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53353",
+      "content_sha256": "40c1088fa5c2b933b52c4c6a72e110c12875a0157d9cc8af0d597cd9d7a0c0fa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53415",
+      "content_sha256": "1338129c0d9e0eb4078dc3099fcde9df8aa73d4b1997b3d2a81e5094834f17f6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53509",
+      "content_sha256": "ed9f825161fe02727c3e43912d803733b082c7e69db93ea32b58dec878181391",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53518",
+      "content_sha256": "71b5ea06ced19da50c520b8c9fea239d3527bd06bed7a022a2fbdae045e7df17",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "53838",
+      "content_sha256": "fa1544e8af5edb878ee8e1ce6e23cca1a10dc4ed32bdf64ce946de47853a718b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "54101",
+      "content_sha256": "02d93656cb7b9d337df84184e0c549a37576db6f1a744f1df27d27685fd133c2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "54150",
+      "content_sha256": "8253809773641a2b767604272dd3da102e029431a51afb08a5b829e3b2306f6c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "54169",
+      "content_sha256": "6dd2fc75d2026bc9e9b69a9d1f006393dc4b6d198b1c5fc983fc39e86e2d505b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "54231",
+      "content_sha256": "c79909e5d5600d1115f5b2feb69ae8b1bcdf8e80f9f37a396d9ae9fbe839cfd4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "54325",
+      "content_sha256": "9c24156b90a6be3b0bd457f8bcf050146e68c4f264d45f3afd232fc1b29bcfe0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "54483",
+      "content_sha256": "e44d3d1b8486d1a55486d8d8e7df03f986125dde4dce52fb6dac256f66b0aba7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "54657",
+      "content_sha256": "d5bab001f51c4ebc6763b9389271e67cfebb52b9283a0287d9352863cd07409c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "54658",
+      "content_sha256": "7cf355450bfb55447b3a5a291d75b1c8d2f39c3ca42616a6db1db86a3fc59f70",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "54805",
+      "content_sha256": "bea81ac7b6934653173d0edb19c4deb13152aaceb6d2067ecafcbe4e80864846",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55083",
+      "content_sha256": "1513b38336f45e3709aa0e0829546059b4ba4342053c80327d8cc8fe1badb2a7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55207",
+      "content_sha256": "bd530de9a56545dca78d21c4dec7ff4134db1ccf93db343ae1949b651d9b4348",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55229",
+      "content_sha256": "ee826c781e812e239100c9390098983e4e68b156c50043080e188e0fbc159981",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55230",
+      "content_sha256": "6340ba78f912ef5e53a4f8d568371f5b250fcb13750dd198a0053f5a36f4d5dd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55231",
+      "content_sha256": "7c2891de7330594aab124032b21f71069861ec7970a214f9a389ccb706353366",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55232",
+      "content_sha256": "a274dc8de72ba8e1d024af7ce1593a0969307e9ad0f02a7815df3e630cabc008",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55235",
+      "content_sha256": "355e3cfb763790afda8a47124fafee27d7b365b53c83674f4501fd9404231b16",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55236",
+      "content_sha256": "2573fe0777050ecd03130bf59560cd205100e0a57c85588b98d30fceba358a0b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55237",
+      "content_sha256": "111ce95cb32d80dc4a822a7a3bb8348094629269a2915878c47ac4ef86be3b9a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55239",
+      "content_sha256": "4353c05dbf67bda6071b0cbb7f78ba8ccfc168ce7f9f22c6bad4f9e64ffc7b99",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55240",
+      "content_sha256": "6fd2bf0f49af3bdc1f452d2bee84fa0c3a88ddd50f0ab6d8bcbbb5e30ddc49cb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55243",
+      "content_sha256": "b680d7719d83f4f9992c0864fb57bf4feb9b49a24eb447a6e49ef5ed3fc20956",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55245",
+      "content_sha256": "43cdab18fc47d3942719786299b85f7fad1d463768b11060a62a0a1838bf6e9e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55366",
+      "content_sha256": "dceb5e1288c58f579ef7d0191df0660801775c0026264b525bc6ecf5a48e8c97",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55502",
+      "content_sha256": "c79f57ee646aaec18eb03e133606546f20b56dfe85929c8664d691883fba6051",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55505",
+      "content_sha256": "20bf7ff356e33d157a837db82ae82acd1c0dcbdcd9ae0b85c627a49f26aa508f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55588",
+      "content_sha256": "84e366d7dbe550265188e48a74934da510718b6023d81bca9070c284377d5569",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55592",
+      "content_sha256": "21ce7a7da6696056b6b691ad949989f279dec22bc1700c5b8ed653e5fcccecfb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55595",
+      "content_sha256": "e9b3e4dd17387d5ccafb1e3433368442963d78f8e315c82e6b41e2bdbd506cfd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55596",
+      "content_sha256": "b55ee73067288ee154c51d52998f5ea35d7d2ab8735183c29d9134e627fc8bb5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55930",
+      "content_sha256": "52cac5891a7c9ea78e8886652f2ea6a5e75d84a81ec66ea0265f92e1dce62a6b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "55968",
+      "content_sha256": "46aca468d3479ab792a9ff24a60afdf5ab6fbbb0d3cfc6a80d835cb06de75fce",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56047",
+      "content_sha256": "8113c42bda79f5115546bb39a24dd20922f9892d242bdf8f6ee9d0b29e15132e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56181",
+      "content_sha256": "5540ed2abed4d3d79cd2eeda2f16cd51d94e6d044af5fa628f6e8cf3e0828dd0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56209",
+      "content_sha256": "1f56640cec0d0a184cdc50673a5ac2aa1eda09071ac4e5f842e2c72c582a61f9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56578",
+      "content_sha256": "65cfff8d4e2cecf95855998bd9cfd4498c6db030e5529d3ff7f9087b144aa3ae",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56579",
+      "content_sha256": "8e6483cd42de838e54fdf3d826ed2645ef1659873b6053c91aace7d4be0f092f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56592",
+      "content_sha256": "fb436426c59be7079e4d15f4f503a9d6b202d875603f102bd578a249c9f0d584",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56687",
+      "content_sha256": "62dbe815ccf585cb9732a594f6b195a9905540ff2bcc4f2263c8e18b0b24d128",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56688",
+      "content_sha256": "cf2263bf42c88f76e46ce85e32d64a6ac81aa1a2e916691af432bf80c0961cd1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56720",
+      "content_sha256": "13f7da3e3981dd8887ef01c9e2d0ce58829035db79796939a9568652110997fd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56723",
+      "content_sha256": "008879e0d9fd168e682e3d65d28d0a69f172a33ea77984f0f41fe61e65760f5a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56724",
+      "content_sha256": "f1ed58a5893d132249afad3dc29cdab9c2d6517960f31b857a749a8e492b2163",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56725",
+      "content_sha256": "e626ece6ffbe654a5ce4719933d573eadb2e2d6d1b3fe01937f7c605384f2b2d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56726",
+      "content_sha256": "f6bdcc65384b7334e016f93afd6fa73af4b4060e4a916d43875bbcaf2a4ad2c7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56727",
+      "content_sha256": "bb5077d4d3e7c7d76a32d3223ce06984d8cba7cb80798d20abc55bcbc5594fda",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56728",
+      "content_sha256": "5a852c74a1144b8cc4abece06e07500a77aa8d082ded41b7daa1b2cf4952b0fd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56729",
+      "content_sha256": "b8350b20da178f4dad88ce125f5963e609985f460f68a4dd12bc2cc0e94a10f2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56732",
+      "content_sha256": "40ea94896cff9eddc5c6ee139c8b12f242b938c5c8913c2a6e6a950bc9bff43d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56733",
+      "content_sha256": "442e44abe954f858454343b1cd1261f707ef82299c112ae8132087ac1b304b8e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56796",
+      "content_sha256": "d31224e48175247b71d915e2c9574b9a97471425dc2bb51374aab7d3a7cb2e60",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56798",
+      "content_sha256": "5cf2039f1dc4261734772aaa4f37de82b0f7210ff23e6208d3f8e8615347d6f6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "56806",
+      "content_sha256": "f0d19e452937141a22a2526d2c417649ab11e490e78292530cccf255a7ff6f6d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56807",
+      "content_sha256": "c77b6b25ff591ebeadaa6832cc79603175953ad0dbe954118eaf0a02281883cc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56808",
+      "content_sha256": "5947a7bb738797bc61c2a503c6eef6879a63526ca6f22949d6a4ca17c7372768",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56811",
+      "content_sha256": "09ba7c4909b052fa3cc563b5ccc2fdc4150f3958ba81a18321f2fc193ccfab83",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56837",
+      "content_sha256": "875b471770b4c7b2b2d62de893f06275d8c217f8cd69d6d2c60323cf22e9ae37",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56844",
+      "content_sha256": "7a766532fac117605790441871d85fa65d02f767053596c2fb7e553ff9f7c0cf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56846",
+      "content_sha256": "175e148a232f5f392be88ef539b1694add96ad6dc85d8cf5a0cc65b583f75d0e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56848",
+      "content_sha256": "7e0ffae081cee7ed5ea0a4b8e8479d68c8402d1a24160955f4522dfdd2a3fb59",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56849",
+      "content_sha256": "7d99521e86573b3a112c0f77731e6d015c72329c0f709768fd72dcb15ffbbced",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56850",
+      "content_sha256": "5a96929ee40dc52ef2137f393ff054ba8e7a6e0616f0465ba5b7e7ab9fd064f0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56851",
+      "content_sha256": "fa88642659e41e70c35b0cf039306f243dc1bf62da3489297ac42bc1881c9ee5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56852",
+      "content_sha256": "2460fe775ed789905719009fbe41b73d5860876874598d644feadc17f3a7863a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56853",
+      "content_sha256": "a437acbaef8d076472fcf9df1a5cfb9e8262a2efc90186c64cf70064d96322ea",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56854",
+      "content_sha256": "d7a1d2f58a4078ba01a42a3aa9d90ec755c0749edc5377be219123688f678a5f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56855",
+      "content_sha256": "67e530648eb4608716db4b4d384600395e7b7ef76834262d174c41bd7f0d0fed",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56858",
+      "content_sha256": "fcf35db6f1434b7e0600e0620435e6586cbd3ba45bff0586de0e9392fa75a849",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56859",
+      "content_sha256": "847740be56c32831d07b44ffaa22edcdcb9ee74c4c7ad195bbf8c285ab6b9707",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56860",
+      "content_sha256": "60502a84a93618279501659002ebebb83d16e2c8c50b22d4decfa4f1e78b92f3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56865",
+      "content_sha256": "0008025089830906afa984fbb1f4e68634cbcd0c29aa34d9040eabf51425cfd6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56868",
+      "content_sha256": "d23d59297f1592d96a4cc6258515be7d00b3a8daf91b7d03ba4b04445ffb1f73",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56870",
+      "content_sha256": "2048eed5b23e5ca5f1bf991ff11189705d3c9b90692511aa4e206908f098b77f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56872",
+      "content_sha256": "eb969b64a8a7527535887231d244d0303287bbfb5105bea1b3b1101933d80918",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56873",
+      "content_sha256": "49fa5aba26bdcbe5f00edefb59a008a69ac30d1edd0037f2b930932376f7924b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56874",
+      "content_sha256": "fd686d7b71d47622792e92fe3438ce2403f51e6fc624313c5ea244ee06a1e664",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56875",
+      "content_sha256": "5846908ec3197d152f232e2093ad7ab5e89d0cc0f98eac2fbcb626352cf847a6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56877",
+      "content_sha256": "97e525f5af6f6ed69c64a88ae8c6184bf966d34703b4ac0e5bbb5d7074e32f9e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56905",
+      "content_sha256": "fb0d55f29c348c833d37114ec5d5139425befd351832839fd1a398edbd49093c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56906",
+      "content_sha256": "6be14ed4a3dd88dda60f1423098e0bae08d8e8d7de140b1b7b6c4a5677e4818b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56907",
+      "content_sha256": "8a07e993afd1ccf86f26e07d8c418a07221c26130112ec231c009f611f0ff259",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56909",
+      "content_sha256": "a1f066202688a30983ff8b27ff185832e5d3d00ca43561bbf3c5327100627b3d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56910",
+      "content_sha256": "1326a0a5a9e19f4b820a91520713bf8a0d5a058337c6260ae8881688ea118c0c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56911",
+      "content_sha256": "3d9bf3cb303eb6c7579022919d0c571dec09842aad2e8c241f5f8f6878ef4952",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56912",
+      "content_sha256": "e6d30405441cf319f848ebb1150a0d15b94aeab8102e8e13bb129befb2394fc1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56913",
+      "content_sha256": "faa2b574e04d6b42e2d21f29d548e4b884e238405123197d3deb03f1b20be0be",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56923",
+      "content_sha256": "66905657931c2c441c1e633b5a9283581cd886f5128c91ffa36e79c9ffe025a9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56924",
+      "content_sha256": "b281f30e28926a719153e0ecfaea88934a5d647592d4a7a0739e398869d34db7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56925",
+      "content_sha256": "0d6c7b652f628374b5a0f37274f8c9969e774fcb0639f1fba513e5b9339800b2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56926",
+      "content_sha256": "80df93c2b100565b897d45b51b795657375b6120f0d1a9f79a76bad9395ae3ec",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56927",
+      "content_sha256": "2d1a32ee06594d72db889bbfb888147b7f34608e09073acd0d9b2e71e5d15710",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56928",
+      "content_sha256": "b947e1462f4375e263472350759d1d9f3b3059664c8e44336797c69141184ba8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56929",
+      "content_sha256": "7531419ceaa0b651dd68b27d5a9c4839f027425158fce41f6188a061bf8a6453",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56930",
+      "content_sha256": "8b443a248ee11262eea7f14cded743d9a9e48e499e12a23032551b5c91d8132c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56931",
+      "content_sha256": "6c7f54213fceba09c19b3edf66860b0ac85186b815b2bd5de9baa2336ab2e02f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56941",
+      "content_sha256": "01499858aa45fc213292c3042ffc79b4af7ac94fba8edeb488f1a9555ad8dab7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56942",
+      "content_sha256": "67fedca12cfdfaf2c8a457be2210a00effefbffc8ffb7960fcae4cbd049ca8ba",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56943",
+      "content_sha256": "024a9338bf48a3d453559758e7b1510aef1ca8b97340da87517f72b8191a92cc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56944",
+      "content_sha256": "5afbd29ba3f719729bb97dbedd04c43b04de059001c9acbf229c0370e7f8783b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56945",
+      "content_sha256": "bfab38b45dc2892d6439426ac803e35bae8f048a3491f36f2dda97e5dd2262f7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56946",
+      "content_sha256": "847740be56c32831d07b44ffaa22edcdcb9ee74c4c7ad195bbf8c285ab6b9707",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56947",
+      "content_sha256": "8470a138f51fe7f6921c3932bc77355dac78df37d409d620f0fc01621151edde",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56948",
+      "content_sha256": "6c331386c45cf1f29e846f5321ad0fd33e6ce1ce60f7e55de6d2f9c0683b3c0f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56961",
+      "content_sha256": "9a44c1857795c7b28c1ecceaadd6a70077c665241ed88327701132db06378437",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56962",
+      "content_sha256": "b8c4ef6ff186cd976cecdaf94cd8768bd25cba8d2b2ae1242fdf4fbc8445f189",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56973",
+      "content_sha256": "8a00f3eddd1bfc95b187547d2bc91d9b1a7846529c357f5b60b284913adb12c9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56974",
+      "content_sha256": "37ad82a02bb98d9c89c8a1c10ac3af9366d11affc023f4655e02bfdb9308d45c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56978",
+      "content_sha256": "d25e4a1c57887f36e11d59f9efc4b577310ad10d657b429c27c3d8216f6aa5e9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56979",
+      "content_sha256": "5f6d6decdac693a19431fd856fab58f160806d28fde64e62bf4cf9a11ebdce20",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56983",
+      "content_sha256": "418d1aae1f778fca1fa567b4f162a1dceee4303fccfb549bd79dd0290fce01d6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56984",
+      "content_sha256": "ef110720310b348aed5cca500604b8a2b901cb6da1f5547766d7dd74259502e7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "56985",
+      "content_sha256": "dc322111b20ddee3f7c232b428e31d9228797c4b0136fe1010ea5303facb28ab",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57042",
+      "content_sha256": "d49cfcab004c5ef9ee2c984fe5388b6ecc6d179e8d5ed38b5bee37c2d4b458a9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57595",
+      "content_sha256": "3687e117a1e8321fa8cbb822bc0c4c925d1981a26c4cc7de248a9420c58c2ca8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57606",
+      "content_sha256": "6d8792d9f2c1099cd896d6d04badea1fb97c56381562bc553dd07f6e2a1be5fc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57607",
+      "content_sha256": "3176d00b19980c1f20f43cb7c9d51010cf3e8569486f40721dcb1532484eb8db",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57608",
+      "content_sha256": "86863dd49c2c243afe7be2edb09c5b14b8edac7fa9041e8ae60700f7911016a2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57639",
+      "content_sha256": "3acbf3300c03fd88345c5c31ad79083fdb500470b42f01d0bfdfca50db0cfc8c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57640",
+      "content_sha256": "31ab0c9722e869e8fd061118123196fe61432631686590bb38aefd6b468d7378",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57749",
+      "content_sha256": "01eb1787db876a758bbe6ccea228c1eb0db45f590fb6d9c6ae2cc3e96e112dfb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57750",
+      "content_sha256": "edcf83d8e38bd50c28aa16f1e6f31f7a6412642b0bbc8f73440abcdf6e3d2826",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57758",
+      "content_sha256": "70bd8f978af042c2384e8f68ecd0bb1723da14abd7ba0636b00725bc6901681d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57759",
+      "content_sha256": "b4ac62662b523e7c050abb105f88b00dd5cbbaa34e042c532b2c8b838630cd66",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57761",
+      "content_sha256": "c3e1e6f06eb482ce385a5a0eeb089a184192385d244ccd43efbc7757c6f42ca9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57763",
+      "content_sha256": "fbd72ddfd4bc10fa9111c6afa673a35f708b13d4d66b7ecc7421f427905ef2ad",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57764",
+      "content_sha256": "02fbad9fc216ef65e664369366341c689e28a725a997c132144ffdfa96fa31ae",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57810",
+      "content_sha256": "fd9328aac50193eeda34d4859ccf0f9895f60fd06ad7ac524ae592bd6b345faa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57811",
+      "content_sha256": "fc80f6bfbd2566658c74c49cad487977d236b2391271bb0d522cf1417a8ecb34",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57820",
+      "content_sha256": "efa10dcd210441c0d6ef11cdf0de3b9ed7d0afb495038c9e75ca601e64c5a268",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57822",
+      "content_sha256": "93e91ed59a77af76106f72199a19e2a2753c6ae601eb908f072f26a4e6c25724",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57825",
+      "content_sha256": "1d7b4f6dca2d0cb12a00d1d663186eb6f80dffa8009fa5152b689176a6eb7063",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57828",
+      "content_sha256": "9a915f5b720a2c33914a48b6e6139fbafe27aa5edb62afc4a23eab04dfa34ee1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57830",
+      "content_sha256": "2518312676570e3ee84ce96118eefd1557d766a5f8bb123b1f5f21e95905690f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "57850",
+      "content_sha256": "1cc2e139dc27643f9716890d41d93d1d1811d1682631b73a7268f20e762a59b2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58123",
+      "content_sha256": "f36f8b53fb34cb8152535386c7503db2a0a1cae0896adaadcced0484528b8ab6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58132",
+      "content_sha256": "593942572905f8aa124a103f1f06514d2a86ac9d59c5f3dbc6086d7eb511bdf1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58159",
+      "content_sha256": "f57fd68ce6c9d371c99adc510d8cd3d2cf71d40b5875c31913eeb5c160a4eeff",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58180",
+      "content_sha256": "62e6fa6ee03371603b09833b9736e0f83f92078bb208aba00d5a7d236fe65b1a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58185",
+      "content_sha256": "82e2acc8e4810739d44922c32f1c74cfc118b0a34947aac0dd8f786fe23c35c1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58186",
+      "content_sha256": "62ffd7e4d7d63e6799a807491319b4e751a246a87c99dacada16be2a2eb2edd3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58187",
+      "content_sha256": "dfd6f9980d87a48e5a7036fa4b8f45b412ad8bfcce6bb4c7c4f022bc6cc09b65",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58188",
+      "content_sha256": "a6edc6f4c5a14f44b8eae42771d01299e9ace7604f391c1f8a85f56bd51b9587",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58189",
+      "content_sha256": "2a9ff64eeb51f530b461bc6d647b988025f3ac650943c033657b85333ac637fb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58190",
+      "content_sha256": "e9a45f8aabb7e036f67d38f6054c8169aa30f136e257554491941b165cb23374",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58191",
+      "content_sha256": "4887aa123e0b9ce2fe6fb01d92f80d64921f10927e25515558a231d74f7ee2ce",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58192",
+      "content_sha256": "3cba43bc2b28654c9b78bcfb56f6b470f00d16e551ec0b45cf8493d1cf8ef959",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58193",
+      "content_sha256": "d8509cec8a13dc1fa979bce6cc3869e6ba88bc658bdb3d1fa08d21c6f476c4ca",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58194",
+      "content_sha256": "392afb0961363cf53b484a57076ac14236cd976ab3db6981e352ec4970a44b1e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58286",
+      "content_sha256": "3649193c0a4a52864c596ade29e3dda2b78f77804377fdf07f1d399b37513414",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58287",
+      "content_sha256": "e11c9ee1e6928405bbb1a92aa64964692e4aaab2dca4813bca61c121e8c706cc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58288",
+      "content_sha256": "037a78efac7f5e5f6ffe395acd0dc5d7643a5f511207af0fd42c76f50207807a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58373",
+      "content_sha256": "afab2b57f353dd61bb46c6e5dbc899a5cab104c4fe10a0ffd0b6c0a9cc39cd46",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "58441",
+      "content_sha256": "942d08d0cb5877b26ddedce260c4b8f4f6066450499f13e5c3ec887765d84d66",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58506",
+      "content_sha256": "543c9fbab1abaf5812dfc39e9110750f0982719f4700de56b2fa1e2be0509850",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58526",
+      "content_sha256": "2ff2f7f3eee613c7e199f558c4ee5f1a280a5585dd25ade16da931fe3f8de0bc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58729",
+      "content_sha256": "a16368b34d7434ba64059d9b64eae6c109e7cb4432cfdda9858f5d047c50e3e5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58733",
+      "content_sha256": "3735f8054838f6bc29a3cc3f0435e30bae4311406c0ce0fe1dba67d797b9e8af",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58813",
+      "content_sha256": "025f7496eb4b012d7123e0eb6cfa0dfe514110f8c9c7105660ac47dd5910d230",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58978",
+      "content_sha256": "79c032cc4b488292e10241a42bd233a6d1392f4d212b50b6450e4133784add10",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58980",
+      "content_sha256": "675cb2bb5af9207cf2a3e25327f46930590b59fb899a52212a6072c8ab99a23d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58981",
+      "content_sha256": "c63ecc80001fb87819368a295470ec5c081e2eb6c3281121b370426dc3c1918f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58982",
+      "content_sha256": "2a9067302fa335745f41261959e0ae60f79b4c9e57a0db7c6aa80c4e06ed7a80",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58983",
+      "content_sha256": "1d33189a281e54c3ba2f649a77523542d77ec32503bd3194214f1ead9585f83b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58986",
+      "content_sha256": "77fd761592bd3503ecdb935723a7ae5b60f39f0520570a1992b624c7753d3917",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58990",
+      "content_sha256": "cdf84e1deda9fbf5363c2d1eed4371f82663aef007d77e221abd79e5501d151c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58991",
+      "content_sha256": "e2bc7fb4ace59e2f0bd3ce0bf92c8de43d8bfcf612b646c160e11767e59a62d3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58992",
+      "content_sha256": "e2cfaf837e74adfd98109c68cdd84c396edf9024e4835947d22ddfa0e4e07a4b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58993",
+      "content_sha256": "b023447cf62474f9b6dc7f2f2719ff4c5cfd4e29d8fe4389c39250e54be41a8a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58994",
+      "content_sha256": "81c91973c45e70e4d67fdd28853e4043f0bbbf91de8957593c967e30c2ba2850",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58996",
+      "content_sha256": "8137e8960caedd1ea010bed42b51af7558b448411d75adf8781ba635c38890e5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58997",
+      "content_sha256": "1069702cb6f47d377a328ce5a82cefe92f705f122ec5df70c72a72f6e25e17b5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "58998",
+      "content_sha256": "273d90c447e1f52e737c07500e0e931995950af5fe085fcbde159c41598c2e69",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59000",
+      "content_sha256": "c86969d201eebc63fb6ec3af24365ac28bea2653b9eaad5dc01fc2cf03f5342d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59002",
+      "content_sha256": "c86969d201eebc63fb6ec3af24365ac28bea2653b9eaad5dc01fc2cf03f5342d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59003",
+      "content_sha256": "ac6808fa752b9859e8050542dd805d105222c24bfbcd62aadc58cf45fb5164d2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59033",
+      "content_sha256": "603dabf4d3410ee518ed3269fb5c44430ac43c01034160a23096c3115d65634f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59039",
+      "content_sha256": "bf0877dc62facfc3b6e2f4e796ac107c48a40bf6993e5678bff4fd9a5df3bf98",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59040",
+      "content_sha256": "e380419032b2997e2eeb2bef36675f6dd880b4f5cbed7a97764c1a94a4c01d4f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59041",
+      "content_sha256": "4d08ff16294a25d2f3e85b556f2c210583d69a3403bff86e3082fbc18c91bd2d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59042",
+      "content_sha256": "760c476fad25d6d1e386ff1b1c4215a29ab44119893431d9a62fc1b832a6bf5f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59043",
+      "content_sha256": "0e6ca7b6fb91040043322586e51fbc2b731766ea4aa40cfa69abb14b04604a89",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59044",
+      "content_sha256": "d53057ec4a1e06d06280093938054fb1b8a1d4119a5d218c5a0ed2a6bd46107c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59045",
+      "content_sha256": "5ff4768110f9c5702077d643b16ad3237b1dddc573647efd19c8c19827912cfa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59046",
+      "content_sha256": "7d7b7a5b4d7555dfabc73150158c5e8a4b101e9b43dd4935a94701956eca4352",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59047",
+      "content_sha256": "bfca9f54aa3afde8c246b8326bc981ff7199077ab9819ad56382b356c1cfba0a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59048",
+      "content_sha256": "6ab79ff135984e281164cd8ff9079408ad67e34973bdeb642415bd9adb42cd8c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59049",
+      "content_sha256": "75b5e8a4fe49da0fd710ce0324d992ba38e47e199054188803359d94c3a3c438",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59050",
+      "content_sha256": "669ec1dcc606262da3322062e90036531af6a7d8b9df3ba86c6c8a2aba5b201a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59051",
+      "content_sha256": "b722ad3f8418afff6bf6a310a5e7ad8d1bd96977f5a07314da6f2b85eda58ae1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59053",
+      "content_sha256": "bc4272916d47dcb784af33bb84f59ddc7c3cf963b804b8eb76caf2820e8d7cef",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59138",
+      "content_sha256": "bafd97d9b12bba1a10804d6ae113462881d32247ef7dfae3e630e472c8642988",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59169",
+      "content_sha256": "b2b114ef991e4e2ebcda0424fa93d98904e7c5e8705f183e8a626aab8058882a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "59188",
+      "content_sha256": "526710ebc4acd125bb78a1fd1247fdb77dddb787d69584c5366c6d6b13ac413f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59197",
+      "content_sha256": "2bd66813db877d30e8b574e55d77ed8784540281d9baaf6ecb8eebfeeaf206fa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59354",
+      "content_sha256": "e6e8a529037a7f17d761bd35750a0feebd2fce11b24093e0791492e1d4209f76",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59355",
+      "content_sha256": "be6906528b6a7b38668d69bb60d53826049f4adbb201c850390765c4917cddd1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59356",
+      "content_sha256": "29cdb929052d73daba82bab91c27791e06f0b4792130ae5ae5efc6fa80170877",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59357",
+      "content_sha256": "93f98461fbd0d63ff13b925bb088f793c89adde897e64d19c54060a5e9bd2a1f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59358",
+      "content_sha256": "da34a10c6105cc5dd431d968e5bba5ec8ffc52d5180228724723a69329fb8b78",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59359",
+      "content_sha256": "93f319b8063770fe34ae4a3c85879fcf9e3505d33bead900573218c1146d89f5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59382",
+      "content_sha256": "d2ec04116b4663648bf8af8ef9f2b6e2dfe2bcc3399aa61191ea110faedc7cd8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59383",
+      "content_sha256": "d33bc17af431d8c0ccb4d8ca2f54d1342af196f93763f17e1cbf5b957316c981",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59384",
+      "content_sha256": "365a31234131c54880cd4d053f214c70b93a5b60167f68a30b6453880b847e85",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59385",
+      "content_sha256": "bb96284e0887779e92df9c3e6ff47fbae5722950d7ea3f1965b467dcb95ff7fa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59386",
+      "content_sha256": "77a1c495072de0818fb878775ff2f160b8d42e7b114aa9a11e2b3cb588121f76",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59387",
+      "content_sha256": "af239809e6278a0b57c73e16e0e72a970be021d3bb15c75071ff059c2510d217",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59388",
+      "content_sha256": "2a7b746f437186f61c4adabc6b514d416618b00e34fc2afe297d51d790a1f46b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59392",
+      "content_sha256": "78e292be1f2303740d195283fa1d2da925b45f2c7cc60c89873a53fe3363a46e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59393",
+      "content_sha256": "038d0f8a0ab295f59604c9d827aba929c14d9209ad8eeb2b54e971b5a38afbb2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59394",
+      "content_sha256": "462fc7f8a2c6363ee2f855331c2165544ad7ea4a9e0cd0f4bda5810f86f4cebc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59398",
+      "content_sha256": "e951d2d759595ff2b5495cce6629621c9de4d92f2414363dc1ad9006a0d9850b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59399",
+      "content_sha256": "4ac8cfbb79d3a6ab29a6af6edb0b5be9deef5e8a9a906afafe64b83c97a90825",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59400",
+      "content_sha256": "87253ef345856877951ad5227d2c4684fa87620657fa1e048b4f84f5e81dc2b8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59401",
+      "content_sha256": "98d0858feb363426ff1585a0280e3d7c4ffbafec999fe86fdf8cdaab6fadbb13",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59402",
+      "content_sha256": "9b221f6e34949e32fab55887f8b2e28e7dbdfa289151f80258eb3b8bb419199c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59409",
+      "content_sha256": "b586f6d7ab83dc9115a09ad194d6ca1d5b900f9040c131432cf56706ff61fe1e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59410",
+      "content_sha256": "e2f1ea7c2e79177f3c5f15b40c99db605354d6efd84e2bb806cec8698f8751f3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59411",
+      "content_sha256": "85546034932c405a2be2c7cfbd7f7c604d1cd453a1c649c4fb02519104960b39",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59412",
+      "content_sha256": "a146463d32f425e392581bc0b5cf0e65b943169d7ee1d79e19b40614cad62cda",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59413",
+      "content_sha256": "872fff7221dc969ea11d28ff232522ca6fe3e4e7491dfb2a4ab3a5b019e1c6f5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59417",
+      "content_sha256": "818bdbfcdd39b7b8dd8bfdba566accbdc0f1c15c7c4bbd165e4da643490fd329",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59436",
+      "content_sha256": "8958d3d62a00a13fe4c3fd93cad00c492a5c62d1c000b6e7d69be1333142287c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59466",
+      "content_sha256": "b6987794ba15082260925a5c85b48326b9521bf9587a7987759a36d9868576f5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59480",
+      "content_sha256": "59506fde1aac3ace54dcb9cebf7f156177f64505a7c350da08a5c2e0fd2f44cb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59486",
+      "content_sha256": "473fac746c8dbd0b9aac47f410ea4a863abed47d8ca4475acd9bde477a1a0262",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59516",
+      "content_sha256": "b919d359873da674ba201d6fb34ac7ae6cae6ba7d0b69a7ac06e4b046596ef6b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59517",
+      "content_sha256": "d8115c0d51f9d7363db171df8df90b9217cf2e625b465b496c94cd7ab6e08e33",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59555",
+      "content_sha256": "bce65c8bfb47172d559fe713c6142a909d401d763ea8e6149bf23a54d1c35af1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59701",
+      "content_sha256": "6c9272de4d2ecd8dad559c7467a863f81bdef53feef56a821926476dcb2bfd4d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59823",
+      "content_sha256": "99c5db507a4d4e01371e38ec9baa9e931b4c4267e73dfd2ce053170630fa6d41",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "59875",
+      "content_sha256": "3adeb1070620f4dd0e2a56b4f763925e0706d9237191234a1e27c3965f813c91",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "70668",
+      "content_sha256": "6be132058f51207405cedda9df18c68142ef64eac1baeaa66628884eed55ac8a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "71500",
+      "content_sha256": "8d65ecb53e02f3fb1901dc9d3a12616fccc4fcd0e56c8fe69cee8a2681413f80",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "74043",
+      "content_sha256": "d0a3555cc64e37c8ee9c7d735e5f053987194506aefda5b0d9afc50f703d037d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "74055",
+      "content_sha256": "ab90280bd73ce437d527d02ef18ba897738610f2a426e050fd3d29e46c8f9a88",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "74096",
+      "content_sha256": "fd43e74ace9a45ecd8fc45c9708647accac6581988ac355c37b092d1da59786d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "74438",
+      "content_sha256": "56d8cec41d42ecfa28adac2a9dc404b925911b05ee7cd2ca58a889ba5479289f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "74444",
+      "content_sha256": "bc87c2e1ea6fef3227817296cde975ba835d34031c460f7fe348bdb0f2ee82c6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75277",
+      "content_sha256": "56329c92c2e73b857029a4c8d929b70fadf8fe6d6d9bad64f8351ba74b3870f4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75281",
+      "content_sha256": "17328f8a8b7e50facd64f6f0f7944306e3e8e72c2da9cacc58f41d59045c10ae",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75285",
+      "content_sha256": "a93e7727b59225f611749126099d95091a4beb11419f2c183b98f2f69126e31f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75298",
+      "content_sha256": "0e596f35cda96c96b4942e6ff8b57775bcde2e0dfa9a1498e63c5e18a3897ba6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75313",
+      "content_sha256": "8dcb361b01a8f375cb0eef3b33e537bfe76ae62bd62f365061081afb1d98e9d9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75314",
+      "content_sha256": "d43797137a2a2a30a2eb334b5cfbcf1bb4d734d8c8cf73b74c1b7e2580349bd1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75319",
+      "content_sha256": "c2842bbe5e3a4d1ca86d8880a724000e36b6e62dfe91b3b5f93b92d3cf5839f8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75353",
+      "content_sha256": "de6540f76b139f2308582257cfe98f828df47fc49d29509af7bc6dda07803f28",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75354",
+      "content_sha256": "57605ffdc3007d55ad53fec3854f1755fc2193d9c3515840d763fa3d5b2f109a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75355",
+      "content_sha256": "020b50fa3c29c6adbe27dcc56478961c30e29941185b240fde781bf7d57a51be",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75356",
+      "content_sha256": "6a3cec62daa605b021e2607ad1238cb60d1625debb2f49f430865f874476ad2a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75357",
+      "content_sha256": "c3511bd0b61afd5ca63cbae0c5b4bdb26879846ee1af8a1fa0d6bcad478accc9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75358",
+      "content_sha256": "ab5266c91854db40d21b0f912f7c090b8b2b3136954c4c451e48874361b8ddbc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75369",
+      "content_sha256": "9576c44ceaea4bb2ae82deb7300924bfd0a5fbe1c649e2da45eb0b9504ac4813",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75370",
+      "content_sha256": "2b72b161ada7598f09ef0c5934b7f4ff39af4baa26ab38420d2672f6fadf6b48",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75371",
+      "content_sha256": "0158391108038a5879810a1dcc2c8892e2199745d7a4c597a539b9f027ffd7a4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75372",
+      "content_sha256": "7e04a3f40905bc3c24b70afce1b9d13b9d461e1f11015263d9b108dee1122e00",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75373",
+      "content_sha256": "8c838b25d7aa6122193c2c2b4d6b7ff439fd10499b14c8f1ea4864d19a43c4de",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75374",
+      "content_sha256": "9738df39be8fbc727efad3bec876db4152e8c2ca1f2cdd98320e37d688b00202",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75375",
+      "content_sha256": "671ba2194db0a5cf03370e4461fa6d7363e1c79eb346d7ffa912df20808d7e30",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75376",
+      "content_sha256": "62d4ce2ecb0ce08b7af90afda2927270d2ba65a01ccf7598b8d02ab607f672bf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75377",
+      "content_sha256": "8230dde03e49ee807a9b5f6b3a660ae71c5134dc2c4558fa10088d1d367d5d3f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75378",
+      "content_sha256": "288afb4ac7ec3cdf569c7344a65c889ca1428f68e7d542e2234175b127cdd326",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75379",
+      "content_sha256": "6d10266a5bd053ee3e9971a228e22933dcd39d8302791b481c69123c3b9516d3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "75383",
+      "content_sha256": "343657ae62c41a8c662b205a31f2316e1ef54d7613f135ed3ddac067e498ae3a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75386",
+      "content_sha256": "269597077387b4209c8a34b397ed8764289a6d3b4eca45a3067273f338ce7dba",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75389",
+      "content_sha256": "976c447289739d3e1109fd7a21a818a5e03a0eba6dd650f4fdaa4bb4795c3302",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75394",
+      "content_sha256": "9687218fa8352bba89516225dbd3a102af3b5fad6da9841eb06f896175497e7c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75592",
+      "content_sha256": "62be664a7d7c8ae298a12944f0d0e583be498a4741f383ae55c514f9465033a0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75626",
+      "content_sha256": "3e273aa4dd6579c4be20cb5c542dfabcd0deefe0e02cf01ff45f585fe6fa477e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75628",
+      "content_sha256": "0cb626eb71c904a2e5415cbf820287eb859a193c2b4883c4ff4978da706cb60f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75742",
+      "content_sha256": "7464a6d9a8ded900c3e1916f9f19dba8d87389410b38574c690ab5856f4ba3bd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75754",
+      "content_sha256": "6b8550903b0306143357572b2d9ee0902862ba8628f65925bb0f2ff659f762eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75755",
+      "content_sha256": "6b8550903b0306143357572b2d9ee0902862ba8628f65925bb0f2ff659f762eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75765",
+      "content_sha256": "6b8550903b0306143357572b2d9ee0902862ba8628f65925bb0f2ff659f762eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75766",
+      "content_sha256": "6b8550903b0306143357572b2d9ee0902862ba8628f65925bb0f2ff659f762eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "75767",
+      "content_sha256": "6b8550903b0306143357572b2d9ee0902862ba8628f65925bb0f2ff659f762eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "76621",
+      "content_sha256": "95f9690abdf5a4431c38a274ecc41055b077b433436fd9e191c9fbba822363b1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "76661",
+      "content_sha256": "e92e1bf1588c3d306dc668556e8bc9a3c8a68793b95d338897f93af66b844796",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "76700",
+      "content_sha256": "f78a14ce62ed1835e0451bfddb52845abb399eba9c1b3b9d2a2e7bb0aceece12",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "76824",
+      "content_sha256": "6b8550903b0306143357572b2d9ee0902862ba8628f65925bb0f2ff659f762eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "77834",
+      "content_sha256": "cc33712ddbe2df434c0311a698fce8f068352d75955144190cab1607f8ffd6fd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "77835",
+      "content_sha256": "d4c34b826b2e31fb4058c8232dbf7f39b57a50b4901ceb29eb48b26cb14695d8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "77989",
+      "content_sha256": "59756495f807ca9079ed1e74c929f8bfe32032493d98371d50390e8bcc2a8a13",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "78923",
+      "content_sha256": "c9d0551726d0fd6b4ee55a0e560074408aa773a6a735fd0040a88ba16ae5e704",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "78957",
+      "content_sha256": "7a67a919d4f3ef8b1a5327e37321b22897bf096ea05422197398228461a53846",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79133",
+      "content_sha256": "b6a23d4bae15598238636db276d4113db13c46a249d36b3b15286ac82b4077d6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79437",
+      "content_sha256": "721a5c764edf7743cb943cb8472f0ef52b9345de71273e51ce4629b355881c81",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79439",
+      "content_sha256": "4d930a1ac7065d80ac739c74b93e6ce713959e1b9c45829b42ceb0a91b86cd89",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79440",
+      "content_sha256": "66b86da7734a7c037364886ad4dde17e24d034b345da62949b5bb330258fd7c6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79451",
+      "content_sha256": "1eb12f70420222c0a213dea8b2477115a2389544b908449d4bec034adac85555",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79452",
+      "content_sha256": "b71fb32510cfade842bb2c53700d2b4f8586bce6a8e225f0ed6c5304ae25714d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79906",
+      "content_sha256": "9c6a03dd11ba18bfd76d5839399ac1e0568b7824b6a5eff1d8f191d66a734f7e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79907",
+      "content_sha256": "fca931d4dc5c7ec7bd39b30e9693661b719f91e914b5be3e51a9b7b70b3a1800",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79908",
+      "content_sha256": "b68c93df855c917f109865dbbae2dde5ebcd02e3870e89ed010999b48a35dd80",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "79909",
+      "content_sha256": "9eb75f4428b41871fd339b7fc89f7db1aae369ca43c76c315164a3d400c406e5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "80479",
+      "content_sha256": "c2f557eec1eaba7326cab4871664a502ff7d5ce247cdce4dfe2e2c5ee65013ea",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81054",
+      "content_sha256": "b9fde4b4a02869dea686415eccc50137329be9b2e4da3157f98400351f31f909",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81108",
+      "content_sha256": "97e4c863654a5020481d4d7ba5630e63b75e987d0cef45d5ff33a5647520c26c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81155",
+      "content_sha256": "91e6670d3a498205e5485214b1b1796af9f44467dc27a81f2ee4fe9824c4e908",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81156",
+      "content_sha256": "4f2c900c08cfaf465e27a8795781c94d78d8d6fa76e2abe53c6da2b5f17a0bd5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81331",
+      "content_sha256": "b272a270256a0417a07b59b61a5e96340eea2dd633aa71eb29679b78f0698052",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81423",
+      "content_sha256": "6791a204ca47933fd48d51863deb622706b54db38c4b9c78251eb7102b505216",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81554",
+      "content_sha256": "774501a63a9935e483241a4b1c1ee04047c6a6e9d68d24701e4e7e21c337642d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81557",
+      "content_sha256": "2590b942d859299e598281ab245953de64f31c3dcbdffcf1936707105d5f7853",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81618",
+      "content_sha256": "a51a9a1b36896fc64e4eca193a63fef1c26153ce66652c62eb6352196e451f77",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81621",
+      "content_sha256": "c585d0974c42a4048be7fdb67f5da87aa0d13159beda1fd9e2286b8c8e88c343",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81623",
+      "content_sha256": "6e1731f2b29cdc3d157c688834246506d232bae63e2785667cf9dd228c26abdd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81624",
+      "content_sha256": "b1310f22746bb5b32c8d7c2302b1ed566f0f630ba9603174818a6c65e78c4a65",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81626",
+      "content_sha256": "9823c490d89e729189eea8c4f60236a152fc22767a07967a2a92caf6342b57ee",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81756",
+      "content_sha256": "fc69a154ea2dc3808e3e672954036970eb5637965d9d02bdf121056f47a9deca",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "81849",
+      "content_sha256": "ea7a716f44f52b926b1c74f6d3a39135afd45b428638591c9183e38bb82146f2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "82052",
+      "content_sha256": "734995925eab817eaf6ee97b8b1e7a0947a3e9fd2da8616dc07d0585adec2552",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "82686",
+      "content_sha256": "bb738c6ad5303467b16ac9e0c9e782a606c7e8e30cdfe9ed3498c4970ebf9dd0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "82689",
+      "content_sha256": "a8acc5df3b3cb76d675c7792cdcb12ae4dec42820d314b1844c7a5577a9242c1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "83060",
+      "content_sha256": "cb9abfbd658ab7fd1401ceb913a90f48e3d1db893889cc340ae40262c072a202",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "83211",
+      "content_sha256": "8e6f376cc5eb5fe0b1ae6844895f991dbad1b25d806acf053ce5b6e9fbe171de",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "83684",
+      "content_sha256": "e48db473ef7cc58de978de38776fbe10b79de3737b31df94dac930dc08692976",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "83733",
+      "content_sha256": "bbf7ced8efe28d3f0996ab16769ba374c6b3c56c4259b475fb3838374cb561a8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "83735",
+      "content_sha256": "dea427c1c3f0120ece3e2dcfde247bc4dd493d055b69e9cfae7422b4664dbbac",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84213",
+      "content_sha256": "adedf69adcd6bf965460cd28bf17e2dac6bd4c4f332fd4ed54c7505818ec6b17",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84214",
+      "content_sha256": "f37fd5d4cf4a3be401b12d55e28781ad6de5ca7bea3194123651643d789afdd8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84224",
+      "content_sha256": "dbf949a745f3a0d8a4bc49dd6b2141912ea108bb11aa22268a67c25161d3f847",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84255",
+      "content_sha256": "83d255e2c71bf6dc1cac13b8172e666fa6c468c7ce375484580b01e866fcdce6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84260",
+      "content_sha256": "0c9c2f80cf01e08c7423644478f063d602592eea6b2e1b2dfeaf6f71157f20e5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84385",
+      "content_sha256": "04391df70b8760425ad13ea81b9c26b5431bde788482d96406f8bffad7721d82",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84387",
+      "content_sha256": "43845635f3d0b5e96a3261f76a6368a66a123005736b89e307437ac4c2c5b814",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "84388",
+      "content_sha256": "87e54dd4e7d30d0c1dd03fc45ee4423e13f281e005d4653b28dda6c3430810c1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84390",
+      "content_sha256": "f8c9be618776859fe2e78fe0d585eb30dc1a6b72c17079c2aa3e9dabe03449c6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84391",
+      "content_sha256": "381fb2b8f307bdb65a5e3a9991392aef69cae898f099460dc2266b981f0f5623",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84392",
+      "content_sha256": "f7f289d51f9f347f730ce8eca4d87a78dd2dfc80da5dfc5c8f436625314a751a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84399",
+      "content_sha256": "bdb52b1652de44d8cf6f513a008a0e081e2b96cc61b672d4425265992e8f6d3a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84400",
+      "content_sha256": "13d3b889938eeb1713335317ffdf7505c493edd8ad0377899f2e2293582552fd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "84752",
+      "content_sha256": "4d3ba5590b6c047a0c1fc08c49e040da2a7ccd4431d5c3455c216a1429747de7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84753",
+      "content_sha256": "7d097539010f6266d17d80f5f7ea9a09a994a4d2ac826d237ccf713941d75f26",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84754",
+      "content_sha256": "f53dea422f673441285b6e532f19357e685313139a112ae16ed898e0f02915a9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84895",
+      "content_sha256": "b2af17363f44c2c7990e6b616c9ce9defd5e4c7297f779b5483c1b9b09e735c0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "84974",
+      "content_sha256": "d656ca13f72f803de63d372b84b0d80c7b644ed9296fd16f8f8030fa05c36005",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85051",
+      "content_sha256": "7b7b4adf1d5f52657724235a93320a60bc7f382f76461ec755dae8b746428cdc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85052",
+      "content_sha256": "2131f8e149171e2eaa083bd0e6ff9db3ebd408f337bf7b19c1933286153eadd6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85054",
+      "content_sha256": "cae5bfef08d6910169f289b6e33f0a02356410a043682a8bb13a3ca7a28a5e05",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85058",
+      "content_sha256": "67be3aa461d922a18387b58b56c0c153f53141c04b18ba760226220d40a800b9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85105",
+      "content_sha256": "0135322b3951e862604d9c1f230167624f0069d5739a1217688fc161ccbc85c6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85533",
+      "content_sha256": "dfa13efbd2693ddd07ed60bc0d795a2a7427c87008cf7b065925713abdd0fa67",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85548",
+      "content_sha256": "cf9a785d461f890e18e00555106415c2352b61efcba1bbdf676e51dc382b7c66",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85564",
+      "content_sha256": "57ab415b164a4cc104a4d0737d23494d507f053824fa485077260c954aad1112",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85644",
+      "content_sha256": "8867a3ad06482cec0a06a44c6587cb56ae80ac6d99d275f50fb54036b864b52b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85645",
+      "content_sha256": "7e8544f2f29e31e3b859189831f1fe55b7f21a083fed1585da3e5b3604c02dcf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85699",
+      "content_sha256": "83550958f539f7f9fdace9bdc7a46ec50b69644a1cf0016f8bc363dd6dc007c0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85712",
+      "content_sha256": "3936e81af28d35a7400c61e5575555bf068d8397103e54930b818bec1514f1f9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85733",
+      "content_sha256": "ca208fb7c0b5d95dab038ac71d25454d50ce988233d8c70501308e5131e5627f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85846",
+      "content_sha256": "978821118860b36effbf0db3eccfdc2b574f60fe8a9f12a51b3d58baf2e2e038",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85847",
+      "content_sha256": "81a1200e41ddaea41778d5a2ba21c00ce727a9a2d13af8b7b17b0a63facce85c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85848",
+      "content_sha256": "32029c862954f694a0df52e8c11c881803f28612c18ae6b4e3f0b92b4b15b32d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85849",
+      "content_sha256": "87cf3df0b7099dfa5306c701a938a9243f4e3dbe9900a3d71e2ad65d1e642c58",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85850",
+      "content_sha256": "dd86fe5bb3176e0b2498b0d64e4a8108dd486e461059e083ff106fae1de005d1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85851",
+      "content_sha256": "e5b9484fd3715effe771a998db26f357f4146c3af3f911b177ee619da3e9ac30",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85852",
+      "content_sha256": "65db479fa86b19b5ec694833f0d8f86726610818e8cf208fafcb477a3851c154",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85853",
+      "content_sha256": "a3ad9f136e1022493f524175f0beac609a272f7a32697f0917d5a5f9355fb2c7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85855",
+      "content_sha256": "91c32e6af940a8190e93a2d1e3386193c938b1216de06058e794b45ab8bbbc00",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85856",
+      "content_sha256": "5c0c8f96fed4fe9dee926aca964762ef812e1109bc36b19b02ffbf30fe9c6ddc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85857",
+      "content_sha256": "80492b1c8a9d6dff1ff2771dd1f416e455770d7d81a2ef58a6dfebfa4b53ba38",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85864",
+      "content_sha256": "16f2ea08b48b17929b6da836693effd311a5e1a0527d3d59c40afba0f02062b2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85922",
+      "content_sha256": "14545e9a3aae36c3efde431460ee9e05a8f473a0e3f8ff853033f40a2510e934",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85923",
+      "content_sha256": "07227a24bb786b8d5ae144fe1e474b42906373003201c1555174abc551d18e5e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85924",
+      "content_sha256": "708ad0a46366707f183a8fb65829c0753a0ce940cad7a7624d12a85a456b56a3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85925",
+      "content_sha256": "b7c01d4d2fe3901e0e5d1938ea23587bd1181dc134a67c9cc32e50edc0984985",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85935",
+      "content_sha256": "5c96bcac2d307469cd57c36d9c6133b6b16190db9f674b60135ed78021b3b19c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "85956",
+      "content_sha256": "c70e7c7d6138d29ba9528e44716843b1a0ae31c8a983bcf543e279efec39ac7f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86028",
+      "content_sha256": "d5a09d06b2c9667ef347ad5986078f63fb465a6daa8e23fe9401cb092c0401ff",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86119",
+      "content_sha256": "e1a93fc5e2af2dc50b9800ece9d32f17496fdcbf3cf901947dda84b55701f8cc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86120",
+      "content_sha256": "1252626c17d9998b6c4eaab793db666161157ef2ccaed617778f92be1787aa56",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86121",
+      "content_sha256": "d4b66648f5b21bd18ab23e0878e58641fdda4d737b926a36e22011befb247615",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86122",
+      "content_sha256": "39a67b2cb72f65d9d7e08032719ba1993e81a6e22bf6003186d3acfe17b9746b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86123",
+      "content_sha256": "238a27ff0984ce24527abe72cee618dc1416a51db7a894b8a58118bcd8c8b0f8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86124",
+      "content_sha256": "ecc12210857019af81067a84015164ec00bc0dc03464e46b4d375301435e69dd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86125",
+      "content_sha256": "99b932391a38b977043490a0df7dfbabd6407d14bb9d51dad2e82f14f86fc3cc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86126",
+      "content_sha256": "b20ce9212347ffce7fcce5f3696ac0cf9a8f355642d0d3665b36fbf75129c9ed",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86127",
+      "content_sha256": "86598e5e4accbfe1080964080732d11fd63c88a04965d04873d116591e06bb18",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86128",
+      "content_sha256": "3b3ab588eeaec893b5b1bc16a154c70c4429c45408aa3c98578aeea834dae570",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86129",
+      "content_sha256": "2759542f641df840588eb7a26875953bb97ec1b7b5089e0d843951465d675e49",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86130",
+      "content_sha256": "a222985a279b208bf481b11caf469d0764fa3ade029f83bbaa953376f26e24a0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86131",
+      "content_sha256": "8a0cdf1caf8a78708764bf0c856d6689082c7e3321846be53767baaa762bde6f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86132",
+      "content_sha256": "c523103e5fa4f8eb8835869ec4f207960e248700e4c7e45695950881a1e1671c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86134",
+      "content_sha256": "966a43e50ca36895ad9fdd8cdf9805cd84169fb2f33e15f281c308d4640baf7f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86135",
+      "content_sha256": "023ae28972abb213abaff3e200259cd17815b12b50fbf29fe3b9a5957bec81ea",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86136",
+      "content_sha256": "0fb89661da0873372ba04c8ddf3487e4fca762521c000c33e1a5053adfd4d438",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86137",
+      "content_sha256": "59485560d6fb777c4be6f14c7c077ef75c8e022a00b0fa165dedd48399c0d6c4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86160",
+      "content_sha256": "e03f42a5d02ef74d0658e57883b40c8a02748b0ac2404618a1bb34c22ac40f20",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86166",
+      "content_sha256": "8ab88c85326df28d46e8bc62b09a80c9f2830ef6138279b889ed1387d6266808",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86366",
+      "content_sha256": "80a7ac15702eea12aa79ea342d78cb565fc3d138d8ea57cdffce05e2edebdf4c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86504",
+      "content_sha256": "a2b5e1a3201bcb8d36f8b4e15efdb74dfad593aa72d3eb47cc2db3bf93a49bf7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86505",
+      "content_sha256": "1dc709caa34ef3a319fae3748869a1901d7d0525c5365bf7dce7557a0c1e9b04",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86706",
+      "content_sha256": "cc44a72311f627ed09188de946e4c534b2ab99dc5c48896d093ff0723fe67ce8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86707",
+      "content_sha256": "31c69a814151f7e26b4e6bf81b593a6bf6b5b962d9f414a950a8aa454511a94a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86758",
+      "content_sha256": "226d295596ef17a7d1348efdba90058aa95b6dacab9cabf83ee88189ec616503",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86759",
+      "content_sha256": "b46884cc9c7341ff6d6699ddd0f962ffae30f5d5ca24953b93a8714151f07bea",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86765",
+      "content_sha256": "90da7585af87847881383ee1bc0b3a82e12932132decf933646d02a1f6500aac",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86798",
+      "content_sha256": "c49abfcb00c70812d53eec1bf9bc000f62eb2f92a7cf52eeb7de8a1bdd773c6c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86799",
+      "content_sha256": "4685c75ca04d142bc123eefd07a8d594a4efa274590cf69f58ea009996d85c7f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86869",
+      "content_sha256": "f14d2905c7e446e270206f23173a45607899d8c7537a7ad761fc054b5a5d3899",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86895",
+      "content_sha256": "90b7768c0ab5daefc8bb78a7a5503ff5da2f9c443a48d19be49750aa3b2dbd4a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86983",
+      "content_sha256": "a15c44cff7d51ec1be63019accb5b019a1d9e4f173508b41b2161a46b7c69dba",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "86990",
+      "content_sha256": "5a4dffdab4d4da41af3ba9040d1ca732898a938b10e8b188238a75f6ec9e18c3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87018",
+      "content_sha256": "95c26bac263426e580043eec1638ee681aaf464de5311e4ab69c2dd2cb2f255e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87020",
+      "content_sha256": "2780944a7c1c773d7544b667733d2d26c60e9660dd6fd434c379f82c9f5a4216",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87064",
+      "content_sha256": "06df172f2bea5b725e49e47854beccf509b6bd1a4082d69242a836b2e3087c41",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87066",
+      "content_sha256": "39ea46a23f5a0a9cfbce77bf502c59945469a0e9e7559f9be6bf92a36135a0a8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87073",
+      "content_sha256": "bcf0f3805606c149645725dd34dae9efee3fb93db249a8729eab7075cac38787",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87078",
+      "content_sha256": "2f64715622a9f96a2117a24e865b26039b3775a94f3403efca2615209de377f8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87101",
+      "content_sha256": "9f13e44571a424fc29e08d5778d6d319ab4136e72e84066fa68210cdf3457cc5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87272",
+      "content_sha256": "85399ffc8304e1a22f94dd78ac9548a99484226393d638d9ae856474d056b40d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87364",
+      "content_sha256": "eec30666063e49fe10a29b97b24939087059fd2bf840756ce907130b5204b91d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87425",
+      "content_sha256": "84648fa34060d0296eac10a40dad6dc0f1904e26c420f050d8f4a1f5381f74db",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87443",
+      "content_sha256": "8bd0fce8f18bbec99cc7bb50fea6f01a73189ba8fa25473b80825dce209bf8a0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87476",
+      "content_sha256": "b49006b405760613b962ab8dd21694626485892cad6ca92531f6f7a432ce4236",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87520",
+      "content_sha256": "03cf4f9e5f89dbac91b9858d193f9ad24f14fbdc0aa0b811db03cb6badebe4df",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87773",
+      "content_sha256": "e4bebe87858110e9c10005a33b59ebca35e591489427cddd630ca148447f20fa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87790",
+      "content_sha256": "91849564c641f41b4313cf8107b1cd4f91463292b222d26fa9bbec96d10d93e9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87791",
+      "content_sha256": "ce6bffeefb12124b2b1883121f73546657742eae016e52503126c38516100793",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87792",
+      "content_sha256": "38041700078090d06e76e0cefbb87329c5ae22d28644f1d2a211d046407651ce",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87793",
+      "content_sha256": "d28c8f1a670bd4e2c3e59cb94e94deb96e9d92ad53e17a1f3036456e9a84b1c0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87794",
+      "content_sha256": "95c077f1b3fc453c475bd3edcf3fe1d88abdf094011dcdb9ca573ae4d7b4ad12",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87795",
+      "content_sha256": "262c901f109888edae1d12c32cca8c81224a9cb9c128c6f74cfed1d6cd9a97f9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87796",
+      "content_sha256": "eab3c6af527b326b26ad559055de4258b662f51220efce6f02108a07d6c2eec6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87797",
+      "content_sha256": "4f6593c5ade45433aa81b55c66f435169ba20877f63dc366b515eda2749582e7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87799",
+      "content_sha256": "bc26677b001725cfb3a6a15fec59e67738dfdd8d779dde31a74ad3065d2ac2d7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87801",
+      "content_sha256": "75fece977a8c7cc58f084700bb98dd2e2a88d7aa213aed6aed0b5246628a9255",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87802",
+      "content_sha256": "86462912a336963c10a8916c5cb98f95c51d2bf1b8b1afdcd991e253ba0e00bc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87803",
+      "content_sha256": "b502606688c71f940bbc138620f5069e012f3bb80fd76049ccc30a6ad3d59809",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87804",
+      "content_sha256": "f3b56788017a8d9dec19985b2328cf0ebb2f54d2d4fe53e65f3a896146b76ec2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87805",
+      "content_sha256": "1a2229efd6c0684019754d18266b020582a7c5dc4b8e8e77604becc6bd0f4a3b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87818",
+      "content_sha256": "90bbc0038768f436cac048f3c350efc5d8f9cdb398998ce0cf4cead79dc30dc7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87819",
+      "content_sha256": "a33b9ed2e75a0a4ad966ce69baeb49407b28b439da6b8d05ede49285e316d9c7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87820",
+      "content_sha256": "d4ed0e36a29cc656f9a8c442c946cd7d02d6114766f679ce8b88f8f485f58b7f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87822",
+      "content_sha256": "7ef98f29bbf5549de9fdd46d66442491ad76aa564ff31ebf9578ae56d0cce97e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87823",
+      "content_sha256": "d5248644d6a533916384fd49d5a6c4e1f37ff87583341701f841aa5e2ca8b40a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87886",
+      "content_sha256": "877a5aff69f32563c571e3b43b540e115d68f615216e3a5f6dd868121e156afd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87887",
+      "content_sha256": "6f4c68b116eb060a4f203a2f859f8db6dfc057e1f567097b156a4307cf036694",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "87896",
+      "content_sha256": "ced13fc549cfb55a60fe175e385183e2cdb884ef2db51fecceb5a5ae3478de33",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88011",
+      "content_sha256": "692abf95655e543cc8b26a334d2f800f09a33cf9a98a1bfded72edfe740a007d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88015",
+      "content_sha256": "824ba6f0879e5e937b43297ecb625870b48118533bda11b14dba80b62d8a875d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88016",
+      "content_sha256": "ebf604f5896e5fbd8dd5dea971af706cf5dfc2763e67eeffb7103a4c031b63a8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88018",
+      "content_sha256": "c8179891ce56819869c63b4684ff995d982a35424b6a7517e6022a92e69756b8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88045",
+      "content_sha256": "141cda38f6b95dcc0d7eff1a126f705499cdab48dc5a40ef0fc2068b78be5ab7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88077",
+      "content_sha256": "b50259bbcbac29ccdcb0be0a8d1d4dd06e434f957013dced1600ac883d696c20",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88098",
+      "content_sha256": "c88ea340b27ec53383aff1f1001ae135fb75114f0fa8f0daf14d8f2fed99e423",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88099",
+      "content_sha256": "05d093ea4b22c06cdd92b5c6f163450862dea05dc57fb38ff9e32735d77f2879",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88100",
+      "content_sha256": "f844b9faf454e838a067aba64579083b62abccbb3ff451920146a1249084b568",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88101",
+      "content_sha256": "05beb542ff795944be82ad5294055b374cf832a9c3a65f4940f5b2ca95e80e69",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88102",
+      "content_sha256": "1ebe979d21b315aaa52833a9e4fc1081920f0160f22e1a452835e8466b4a2bd6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88103",
+      "content_sha256": "f03d65aee1ca9aaff44cb052950043ba60a0fa3c91a9717bc3198193e8f9b14a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88135",
+      "content_sha256": "b8e3f70ac133d18fb61c6a4f98cab05e305484ab4f2d459f4ad1dc57bb58b794",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88203",
+      "content_sha256": "bb073603f7833e189c34c3c379810e32355b81dee30b54a8936027399991bf65",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88340",
+      "content_sha256": "adf9d4d4e1c4e9a523f3e802e58c9d829c1df28b5d7210ea125e36b48eba061a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88365",
+      "content_sha256": "e05bc4fb6fef225a8118f12536a2720ec5ed912bbccfb1ea3f6207b680bc64fc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88411",
+      "content_sha256": "49df3b9779f181002336a371e5e860a3cd2dcfba5ba7b2b30909884b0ca4902c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88413",
+      "content_sha256": "1246c89f80b6c38daf6f8ae18b3db4b750ce87b7cfede8cec712277870d8b4c7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88414",
+      "content_sha256": "5d07f32646e1f9e4651a87959cb04a70b561a6673d04d419356169b9435aae9d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88415",
+      "content_sha256": "e01bd17487cf625a3a1fd7a9cfaab6c97fcc0ad89a769a750ee3752fd819044e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88471",
+      "content_sha256": "a40ba5e9a2d2ab6077aa8fae3218a486f242963d6dc098d3f8a844fa1f725ea4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88510",
+      "content_sha256": "a12ca29802e14bf8d633124d607a1281e74d7e7286b9b004e08e8a42731d53c4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88520",
+      "content_sha256": "72f458403f3aae654b535dbb0f4384d68b7b9832736b04710339aff09b0b8d66",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88585",
+      "content_sha256": "d3024eb670b01897ba3382e5de48e27f96df0e4147eba8e76ab0e5fcf62983ab",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88599",
+      "content_sha256": "b102fd792ed025423be995a66b01ff51f0cfe88d97f2b42162776e1d56d86ce0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88600",
+      "content_sha256": "4d91b90df45ced1743f041fbffb9226a535d66cc37f472cb664ca15b5f3ad068",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88602",
+      "content_sha256": "eda01d7ec7728004ce9dac7c8e342ece94cadab1e74f9331bd0ed502dabed002",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88614",
+      "content_sha256": "6795a1e0f637361a68168cf15c278a82f796da4e9ea9df6e3196c2d4bc826446",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88617",
+      "content_sha256": "ea45dd25ef043486102d300c68195beda38343942efdb3376a65be01e4500ead",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88618",
+      "content_sha256": "580703b2d52d888d2cba3a649f0be7586d666e97e2506f683e450f36474f839f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88619",
+      "content_sha256": "3988fc13ebd523a750da039695c829dfac51ff317e09a0e660fc5f9ef1f1561e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88662",
+      "content_sha256": "8fc9d20f31c8676b585acd4508f6da7aabb561386cfddca80f9e39cb6bfefeee",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88663",
+      "content_sha256": "54531683537b6e5d96053211e135d0ddb9b9ac28facdd1c77598156177eebbb6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88664",
+      "content_sha256": "f4227f8a51d3588f78d4de290472c734d19c787e6fa949285d4ad7f5d5e60554",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88665",
+      "content_sha256": "9ba38b7f4e9ae035d6f413faab75d0190ea0231fa98a32eb80d8b7b5a1bfc813",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88666",
+      "content_sha256": "a53fd1f3a9c33a94335fd21fbf8f24fb763e6a1e4bbabf80a833b54e36c8606f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88669",
+      "content_sha256": "dff1f3c7f9bfec963c51e5f0412d39690c6715aae3112c8a06656fb8bc3f2c08",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88688",
+      "content_sha256": "cf0a0479b57cef7ca610f80b5e4917b679c1e21fa75d79e61c8bac178a8099de",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88690",
+      "content_sha256": "4be14148b5ade00bf60c821737fca3ad91e45ef5c7dc98b04f9ca378fc96b7c6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "88691",
+      "content_sha256": "16c26ef1d1f5decf80a89d71e77e6d8dd61e535e7254ca2d9dadcea98412259b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "88694",
+      "content_sha256": "14095c02b2cea150e254128773e356dec9d414c766b2a49ac369925569869bd5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88697",
+      "content_sha256": "430c2ad2a11705ed18e2b168d13af9ce40c791b62c9b6f86d351b0fe93404ff2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88699",
+      "content_sha256": "8015ac5633aa6b3934fea051725089eaa02751baa9b93177c0a0c9ca65aa17ec",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88700",
+      "content_sha256": "085382697a08276696c07f4a5a85e24f199fef4fb454580612fe572e49e45fcb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88702",
+      "content_sha256": "8203d3b6983500ab45936ea8a943cb141c8a59f07ad1299f1c4f491b92f6a3e9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88720",
+      "content_sha256": "e44f5c7ac73320a0b68c6905394bbd85c34febf4cc79dade7cff32a526d6ae45",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88738",
+      "content_sha256": "bf950bb30c1ec842bc16024148fc5209a32eaf7db9512cd72962c6809e102fbd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88739",
+      "content_sha256": "49a8bdf08005af1877224cf3476f6bb0b1ab01e3f05d66bdd59c2b9560e47667",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88740",
+      "content_sha256": "097e988279fc936a59fce81a80a7898bab9ba8dcf91490744fb69139660953b1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88741",
+      "content_sha256": "d4fc568c251a84ce2d26c906f779f282367faa4d11c4c71523ab7d289171c4b3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88742",
+      "content_sha256": "efc96e8d69d1b2e873922a445825be6b7dc9e328c1f8153c1313d5e2a8072a17",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88754",
+      "content_sha256": "f67d0cfe9f819700d00aff1882426eb9ce1bcf620704fefd998b30563035688c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88757",
+      "content_sha256": "2f3299e14171e941b8943158e70465fbde7ed3daad37fdc0563bc7b306865941",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88820",
+      "content_sha256": "49b6dbc9ac5cae934c8a094a62956a190e0880ac0b47f368a18813b4c403f63b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88821",
+      "content_sha256": "5228547a7eeb6b933cf0d2cf15f38753b7afb23c4f09824b4b67f5fb99396957",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88822",
+      "content_sha256": "7389079f2ecd8d80229e97fb366808ae79f1cf1dea2fdf13194b84d5d91d2308",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88823",
+      "content_sha256": "2c8d0617d4aecbd4da1ca21798c3429469fb19a597d9167afd4cb77a1b406fb7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88895",
+      "content_sha256": "555ce8af8c77cbc890524f7323967b1924f69ca5c6ae8626ae7ade9ce0eaa1be",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88910",
+      "content_sha256": "c5abf991b74d6d691538759e200b4ba6796dbe7b893a1896feef611d07c4ce55",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "88947",
+      "content_sha256": "0a4eb8363988dbb75fd288c83cd13727ce0b72f52999401218d4806210b8a66d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89026",
+      "content_sha256": "faad44e54187ef3357cc087082c62fe7e93f77b41f20c24c19b06451578d365d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89027",
+      "content_sha256": "7e3bfc01c18d464fcc73badb971333d35859479e18a848169d38eb7a0c04ea3b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89028",
+      "content_sha256": "ea50e5cd749b8229eebc2780c97205d21fb48836cc05dec46df3429f205cedc3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89029",
+      "content_sha256": "d0a0bc2162ecfca92936f5559a53539f6a2f758c38793804ab45c7c0587a4f07",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89030",
+      "content_sha256": "ec472ed71b355eec7e33bfd902fe32e4e79ac50e5eedce5e14d40ae8dee48368",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89031",
+      "content_sha256": "b1373523dbd6b01d945f4bfa551f9a9923df37124bd0bd4ca67d5f90299a4d67",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89032",
+      "content_sha256": "7599488df0a1361a625b9580fb60d9510d57879abcc01b817d6142b82631d9ff",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89033",
+      "content_sha256": "ab02ffd49544438dd8c9c1ab0ed34c9faedbbb0fb9cdd7d56ababe035e9753eb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89067",
+      "content_sha256": "1c540bb61a28dd8c921a6063b9e997b8b9d6d95b02f9c4de7bc972cc2cb222a1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89068",
+      "content_sha256": "163d60e54b5d51d3e97456bb10c26e5cd5ac228215836e54d18106e7d13355ef",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89069",
+      "content_sha256": "9f4e65463ee83434d02f23f50ba467d39ec986b176636568e84f6c009d877885",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89070",
+      "content_sha256": "b732878f520a5ff70238a179fa77a253af98f420b35b3d19be6e6e8036edb753",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89071",
+      "content_sha256": "8fe57f3e126b6fc4a3bedd3889ff4e424679203e7823f9910b8db8556a938fbb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89073",
+      "content_sha256": "6b3791fe9d0109d0a36520837e9bcb8915f967d9db18400b8763478fe02dc61a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89074",
+      "content_sha256": "545d33a941d22caa365723a433e0882826ea29ff181255b0c492467398960617",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89075",
+      "content_sha256": "48b750a0c4cff89c1a7ea82717e115f170b33eadefbfbc963c9cb057d4430635",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89076",
+      "content_sha256": "fde5d35d4725abb42e5943ea52cff74c7af6fdc30219749803ca2541dc71aa97",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89077",
+      "content_sha256": "9cd3b4b3da753d4fe7aad744d0d307404fd7ba37a195c6abd79b4246d8424c15",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89153",
+      "content_sha256": "20a26fe14e6e8712b4b2aa96c58ce113fed668c3eee4ae2f264917f06c4a855f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89203",
+      "content_sha256": "66e40db6b997e56a80f87e153574a4ba2dbf45801d8f6b1fde885a61d610e71a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89204",
+      "content_sha256": "59d1ca74eb4599a46896971ee6351b0b352ce462481b071d402aff31014156d7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89205",
+      "content_sha256": "11d98a649b2f76dc27e90e9c295ff7ca95cf3bd75dcd508829ed90ee361144dc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89206",
+      "content_sha256": "5f3d4c0d26fee4672a0c04861eb5640d018c5a3d33603f603eaeb51198b7f5d7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89234",
+      "content_sha256": "50bfaf13ffffbccc9d37860144d9d3e3bc9c40a0c68b6efa3226ca07247cef01",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89235",
+      "content_sha256": "06d48938c1aa95a7d08c8913e7e4dda6a26262c300723ab5e1b431b5259b6f14",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89236",
+      "content_sha256": "45f8b1732ae847860132b4357ae4333897fbe4ac3fe80e9067d87b37d4138f1f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89255",
+      "content_sha256": "74c1675af36f40a012d512a1c5a8ef91306c33c18a2e3427af8698774bc38b91",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89268",
+      "content_sha256": "abc3256e668bf0078a0bfe5c0434bbc61a021876f3b73b5cdc04b19bb179ff15",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89368",
+      "content_sha256": "a49ede26122f8d4f14ed7e49e3f55578caaf6e5b71be27e428c6f3bd1c3218ca",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89369",
+      "content_sha256": "41b0e08589d6e306f85e99c851316c81815a49dc04cf1359ea8c1c3c183d1f60",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89370",
+      "content_sha256": "bbdd32235d9973f1310b0f1aabe2258075fe05cdb5299f084ce63dfd2e37bb01",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89459",
+      "content_sha256": "68338cf5ce76f2affd065b8e0b9cc814758e730b52ab58ff8b19fd4663420bf9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89485",
+      "content_sha256": "9ca501bb0273634606f1189d9c843128457f3636b32f6afb65b3170c974292da",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89518",
+      "content_sha256": "9de5c5605ecb066a84a6f558cbeb6b099347afb7721d09f7e7a125d816e9af0f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89552",
+      "content_sha256": "8a0de7ffa6d739cf396557e3eab8b049c2eb7c5cecadab8b18846eaa00f88ef2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89568",
+      "content_sha256": "290a1949f3c09f33612dadc87846fe21941aee66c21f50ac8f40158a5189d22f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89637",
+      "content_sha256": "72aff80457c38263314428106a162b7ece044a52de4460b9606a81f16a3681a0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89654",
+      "content_sha256": "e8caf46fdad2e7b7c895a8f2f7f4ae6e141d12d2bc804d91eccfdcd17868b325",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89662",
+      "content_sha256": "bc3dc1f454df7a2416a6f15dfc4585a9481b0df9fa25d74163de801fd653c232",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89704",
+      "content_sha256": "f0d3d25e361b7cfa7d5f218e074e286a6e9e072271aba8a06c7fc10c744281db",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89790",
+      "content_sha256": "129fa6e6de8b9227899d2d71f316d61f1b3cbe44b2b0406a43ea5446ca5f7995",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89863",
+      "content_sha256": "60e62627779c0e37fb92041757bf90e7e6e5d7053c09b9e9256b04cfb932aa8f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89870",
+      "content_sha256": "dbe75a565f33dff51f89893bfc02837547a632a3056076df1e98200cecfb5346",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89878",
+      "content_sha256": "080f21053c200fc3b020af141c0843b338f1a4dd190017000e2c15dad1f6ee37",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "89991",
+      "content_sha256": "debb448ae7696752b3a99b7cf91495a24e646ddc482f6a5234a2aef6ff3afe1f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90046",
+      "content_sha256": "4289553f9857c36a8e814ab4ccad1988eb9a310025f9963391da0f1478fb5965",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90047",
+      "content_sha256": "05ff7e224bcacf46e32a50e536b72ff9e1d377739d6f0ed0be081c2e858e20fc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90048",
+      "content_sha256": "335af0ed52c7481b95f7d28bb5926cfd7257e0313cad6f99c81c3bf96596baa6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90066",
+      "content_sha256": "51859a24cf020ac1d22deed915362544300f03f87147b0d5fcd40c61476e32a5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90115",
+      "content_sha256": "f35a4e45dc02504efcd458a27e89080323a989d818670229dc5861a7a45af03d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90116",
+      "content_sha256": "702e9e9c70cfa6ea86d837b01a47966b4a86a0045ed4830547b98caf71ba15c2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90140",
+      "content_sha256": "c1c0e1f5639670e30083ca6348b9bed550daf1d20de1637a290a2a6cae5e81cd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90151",
+      "content_sha256": "ee97deb85dd4a117d4e9a2c83c0434cdabbc007092eb34608e0f957bd181f682",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90220",
+      "content_sha256": "7dfb6789f96c3df58f7531f6ae33681044023d841db5b6979073685d6bfae7d5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90347",
+      "content_sha256": "cd2a81c7051e8664c175f8427ce86b190176f5955133b0b3d79b984e40878b56",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90348",
+      "content_sha256": "8d07ba456f8accdb84e32babfd4843b5514a894ca145aa558caa1e9a7450aac4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90351",
+      "content_sha256": "6b22a0cf23846b20d5401724ff9ba53dbc29386db4242f5f71c12820e8052f84",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90356",
+      "content_sha256": "77810b3b9b00c867e7b8c4e2995fade881dee609498f98c9b7223641ba8f29a1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90359",
+      "content_sha256": "1a945ac889e5f79c29838da35c779867374aee3c691c84585b81ec64759258df",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90360",
+      "content_sha256": "392e3b7741ae742dfa9988609624d3c0d367bb5da7414eef2fc775dbe3052c1c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "REVIEWED_NAME"
+    },
+    {
+      "wms_sku": "90475",
+      "content_sha256": "36bb7e506f1e9e6b79f7c85c27bf2aec87286727297cf8ad093fecc6337c7f7e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90499",
+      "content_sha256": "1550d25f6fa03090af71ff44fa85ffc06afa39a2cdc72db24aa717649fa4a6fe",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90502",
+      "content_sha256": "28899e6eb7dfb2a275434eb52b35947549430df634101d30f0e1ce1d15bf4dfd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90507",
+      "content_sha256": "84cee7f085f9f5bca2054a999c085a81247e1d695bc396551bf5f8733f08525c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90508",
+      "content_sha256": "adabbe8f3c6d55e4ebba2da9cd94f345aa6c39065d5e65ad9b7c36b460e5aa7b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90509",
+      "content_sha256": "8de080c8806f02662d8bd0612aa13d3e5cae74f5cc9121562deeda66bda997e5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90510",
+      "content_sha256": "bb149bd6fcde86ec23cc087ef1f21436738059a7ebdcc6b06bd13fea17f1051d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90516",
+      "content_sha256": "5e822b9c2868a08c42d9331aaad261f345d5933eee7fb826b57459d593e3faff",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90517",
+      "content_sha256": "8ea46233135f4de7ba7099141c94a5edf975a58cef0811e2c833ff1d206ab7d7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90519",
+      "content_sha256": "9341bc113267fc9b6188a8e948150aa6f1ecea579305344d78ce4a8c87895899",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90613",
+      "content_sha256": "c4518d7c7f0ff9603a2906e31c7877b584370016cc5935692aab290febe4429b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90621",
+      "content_sha256": "177f15741ee575bbaa00601aa8b9d33ee5f20d72f0c3e5b9e8ec69bc36659642",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90622",
+      "content_sha256": "30c2128710c7f199d77d6d1bf685e91ee04b0d5a593f83838833a0f344f3bb1b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90623",
+      "content_sha256": "783909de074d4def507f433632ec549c3fbd3979ff28190a56dc4cc70a6ee34c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90624",
+      "content_sha256": "58965305f02cb1f717df9e0cf7bf35146971e4ad5d62dcb4ffb085447fb74920",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90625",
+      "content_sha256": "2b4c07f2fc226c65bcad9344ef72149569667ecf36eb40479f1476ea7d6e6696",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90626",
+      "content_sha256": "29ac8fad5998800d6d87c89d4bfa73e5ae613aa8d9b832636a438c828c2251c0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90627",
+      "content_sha256": "0ae5a9b3e8d7da76bdb58ba378a95b96419c8400159a5cc26e302d3d26882edc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90630",
+      "content_sha256": "44b74f6790dcfb54fc2939a800eef269a07af258b428afc6451118ae793aefbb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90631",
+      "content_sha256": "1a1f99618706220d1368a2f13a3349a8bc8a78dcc20432bcb8e2d511dbcc9bbb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90632",
+      "content_sha256": "608bfa5caf31c2f3af3110d231cfadac18bcd37bebbaa2fc3f3fb13e602e8e6f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90633",
+      "content_sha256": "3c485dc5a3a975edbb09765faf490de20c53c73d815415ed95e700b69208fae3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90641",
+      "content_sha256": "3bd1fd8dcf1874fe438ab908504dfa18192b4c58229074291ecf54338c7b7f5d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90642",
+      "content_sha256": "6d5cfcf40506ba622a1b31c0a26110788fc1777f92c0c65fd80a5bcf53ae030b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90643",
+      "content_sha256": "175b650878510d6ae19c0c4d425de2203838a030170a89ad86a156242a7f8757",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90644",
+      "content_sha256": "8cf535ea0d113430090f842ae9c5b3e39a188e3f608ee80b9a9829118e0f46e4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90647",
+      "content_sha256": "9e74bc7d8a2c77542b59d9c0d637fbfba79a4c6b0650bcb0d85078e3152b8faa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90648",
+      "content_sha256": "8ef910623514bc377c853286c0791e9d0058c88c5ba7755bc90deb2b3244cc92",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90649",
+      "content_sha256": "d831711c411df546628c514156f6c70a519a61db929c59fd7209e6d689ecc9d4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90650",
+      "content_sha256": "03a509c8c88a216dd73335540d8face8a0d776707c75c3e892f6d2124697640c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90653",
+      "content_sha256": "bd4a8565214636713d3b765914a9de980a7e3489c5fd205113d324eec120586a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90654",
+      "content_sha256": "2e81d0580d493350fe8fb07e2a175f36d18fb99682d518bcb72ddbad042f5546",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90655",
+      "content_sha256": "888ec3c72ac20d53a8f4395a70abc827ff27a4b7bfc777e229fa4e54d29f3add",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90656",
+      "content_sha256": "2f823349332ab87201fcef2d171123e4f5583460078f322b9c6de8f9b53fb8be",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90657",
+      "content_sha256": "48b73e32e3a137310e9f916fd5105c590dfe32d9056c4f7012e980faff329ac0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90658",
+      "content_sha256": "af5eeeb0da7e25282203c27760e417891d910797c8f5905369368a17c3a11516",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90659",
+      "content_sha256": "4539147ecdf86f4002dedaa53e2f796a7f370d4e3845836638fdc16c8324d895",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90660",
+      "content_sha256": "2235eabf405e5d312376263b87297551272e9e9ac8b869d1031239c73b5b73b5",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90661",
+      "content_sha256": "0862c6c6cf3f09c9a9ad9cfe72026705b08490c4f23bb8aecd08cb7d81f6204b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90662",
+      "content_sha256": "35ef80922f03ebbf280671d979d6e3dcfe3865f195fa5002b16c356b78719813",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90664",
+      "content_sha256": "15e7ae77ee8c156c7ed50243b86bb13c0e68ff07b25dce67c4c4ed7af3d3dd31",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90665",
+      "content_sha256": "843129a3a69a4308c6a3979d8d752f0bd8266dab150f061d8d6eb17b0c548d38",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90666",
+      "content_sha256": "f819feb5490af17e35040f58abb467abfcd9f8f05d04324ef8aff42a56c7dda7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90667",
+      "content_sha256": "e5f9ad616c8e4cef49fdec64e44cb04cf6061b317e10fc9cd5671797c9f172c1",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90668",
+      "content_sha256": "d77ea3208058fab31a16cb106ef299216121968c992ebe8d332e63739f13a321",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90669",
+      "content_sha256": "b2a686b3cabdb0bc8582580b19d2abfd75adc04b1d65f7acb22d1c48e76fe6bd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90670",
+      "content_sha256": "ce92e974207f40c2fa454d3508c905a0904f4a6ea7d21e4e7488669b710ae467",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90671",
+      "content_sha256": "c73b50292c2cd3d731a6f0aacaa3f0ac6aafd9ca668e1d5725261242584380f9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90672",
+      "content_sha256": "e42aae1fa6d70b1e008f6c1789815026ee98be7ac1e1a5390f7d17946d3929d4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90673",
+      "content_sha256": "48691ff8a6a5d0e9144979858422d17522b3ba4a902596cce78f7d2f3e1f1f3b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90674",
+      "content_sha256": "8fa01894d53f16eda4e25b902be1d19212440fbf17947f88a575878e518eeeff",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90675",
+      "content_sha256": "d90357b1c3c0051f67d0d5e4fd1cd74b30cb8c1fa9e7bfdda566d7f1080e4db0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90677",
+      "content_sha256": "b8c5a94213f52cdaed1f8f91b4f5cc1ac21e0b383ca0b2aeb3aa2adc3b96083a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90679",
+      "content_sha256": "0bf2e0d156b586a91c448dc5aa0bb1f0d2ef92929214660a30e5b7c0cae0e565",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90680",
+      "content_sha256": "030700e466e08307f790c1ccc3b18bde37e3726d7c4ac17e38f448baf19ebac6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90681",
+      "content_sha256": "f6cdeb216274757d7b72c82ec89d6fd5d1e163bca81c0b454fe6f3c3a056226a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90682",
+      "content_sha256": "6994a41c942a048f0ae993a0238ec75ef3313db93fb278a2af052d595fd9652d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90684",
+      "content_sha256": "953adeac94574519e8e32f932dabb4d100bfefeee10851edca3d2a6a3bd0783c",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90685",
+      "content_sha256": "f1df420059f973e1395bc530fddc25602eb7098f1c3fd0812d46cf9009e22d53",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90687",
+      "content_sha256": "f52af99d3270d84bce44826e650938e52b6343b71bcb4dc058037b645ec89673",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90688",
+      "content_sha256": "bcb22c9303ae8ddd102eab2a2ff39b4a06d519c60d16b1b3f0a1d2bb2da0e773",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90689",
+      "content_sha256": "e7901fc8c6ae09885b8cbaea96a8a5b7bb2aea5c178a33c80432eb6bf2ecd594",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90690",
+      "content_sha256": "409f303d88ec5f8c5d95c8e43c418c610a7a95129bdfd18619fceff4ef339752",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90691",
+      "content_sha256": "fab1730208f9f8c8c9b458f52648a1c64913793e59b9a04bf062d20d89c762a6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90692",
+      "content_sha256": "cd02cda3baf328c392d3e9685c04565d0b8fd33306be7078b5ff9e60bc472cdf",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90697",
+      "content_sha256": "f2e7ccadba072a995ea56c96f653868db4036a499b661bfe193194bdb21011c0",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90698",
+      "content_sha256": "1889fa7018fdde1b1975bf5a62d6526ecde6ff97fa9f417727e35d228299f07b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90701",
+      "content_sha256": "09cff3476b0916b505ca247ffaa1272e523143fb867eeb9af200df1abffcf221",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90709",
+      "content_sha256": "1dc7a068b3cfc93a8bdcbbcfb666d6f2aba949e7cbe9b78c110bd496170d7dbb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90710",
+      "content_sha256": "ae59f4bfd3a97e9172c6820456a3720f2b8710471da96545db19a9d8b0f5719f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90711",
+      "content_sha256": "d490accadf71ce504ff07b5e14a7c6dda57297a4560952fa77cfa0b809927853",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90712",
+      "content_sha256": "a1c44fcca181d40ccefa682fe2cef5e35f63cf56180754d7e7316b703383d10a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90713",
+      "content_sha256": "bf7255005972081919f103a3fb39dc1d08267abc8a73dcf324b8737e0148a49b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90714",
+      "content_sha256": "4ade696b21adc0226ceb77f5b4b9a2d17a72fc0a3bb155b9194d2de9f3c321d2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90715",
+      "content_sha256": "62bc5fb433a4680a0662cb506c420a84b8789ebba84155592a2126dc8404567f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90716",
+      "content_sha256": "4fee116e293da9505050f142d6354d9b6aa9d2d2b9997618175718a2648f0e01",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90717",
+      "content_sha256": "9bffc14424d500644e7d914c93943c84a61ea3ab014d003e792d594882e3f764",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90718",
+      "content_sha256": "724841d2dc2e048990428dcd539b0ba4b9779bbfd816c67feb237278cf9acc08",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90719",
+      "content_sha256": "ae9d6041e0276efccb96bd0adeb6742eaeba8c0bfd3af320356b70ed0a978170",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90720",
+      "content_sha256": "d2bff09823231ea7b26d324fb5c22e8a41ef69bcee736503966c14cdc92f1105",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90721",
+      "content_sha256": "bc6292e38193007395e1c583f6b6f2a7200426cd92107aabd91ab234126fefc3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90722",
+      "content_sha256": "9efd99832817bda93104868b26963e7d3112914394dc8e9646632e25c806e6aa",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90723",
+      "content_sha256": "a4ba6dc9f1d75b86385b558133ec1decaab761c7a39dc3b143768efcfc48894f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90724",
+      "content_sha256": "06d9c32f25c6f3f9e38f80735c4b7fe1a28704e1a365db56b09f7b6480a4a2f9",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90726",
+      "content_sha256": "57595a4f9b8173c062be21c3e9e6a5551894a0726e220fe55f43a459a6677c6d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90727",
+      "content_sha256": "6d1819fd2f8c4d249133037edfafaa3e2a5e6766d8989c7645c0993e50a19b34",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90728",
+      "content_sha256": "7d3c0593afca664a9d990c3ce9a3978844bde3dcdbae77249b40c824ab81c7cb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90729",
+      "content_sha256": "e6c0fb0a196340efc269a2e0446a94fc00793fff14a20eb833fccb068c96c960",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90731",
+      "content_sha256": "1ca7c205c07fcd1f2b7d309c80b4b3ca8bdb946c20bf67c7ec9e1675f5265e04",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90821",
+      "content_sha256": "309d0db619908f195038539286d731aa1d1bfa25d6ff1124546f90d7fe2bcfe4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "90822",
+      "content_sha256": "a631db70a5dec1d7051f2221fbfa09c9e9f01001f21b842733fa5d767f2b2d05",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94145",
+      "content_sha256": "67685000132769aef53bdf278a02c4368d998c6009a214c34ba7b984739fbffb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94154",
+      "content_sha256": "156d4352f09bdc3cafa382c698900382d800a2be7d3f2d8d91e61df05051f9f8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94159",
+      "content_sha256": "faa064b9e98ee1418bc466510886e964ea783f386414ef12720ad005a231a710",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94166",
+      "content_sha256": "6c4a32b639406303cffeb7992739d32e1e7b956eeaf5806c76ff5ee8323d2485",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94167",
+      "content_sha256": "1ba96ab54474c42addc06da672228ec9838ccf97aadf848e83d7f0a07667d31e",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94168",
+      "content_sha256": "f01d8f346857a150759f02b920b8c7e7aee43f514653fff0f77a54350722b0c4",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94169",
+      "content_sha256": "96ddb029ee0f4e8f2d7ac7afedd52f21ae516085b16889962427f9f8255317dc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94200",
+      "content_sha256": "e3b9323e3156f1d4f232038e6c3d2b148421b4a41816ec58c2c7a4ddf2e4831b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94285",
+      "content_sha256": "5cfd2747cd0f3933d0dfcfb8c67310948decc826f213525b589a0e137d1d632a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94305",
+      "content_sha256": "8b26132c791cff38ee33dd630f902376cea8e3a905965fbb3dadada17d010058",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94307",
+      "content_sha256": "ed27628abbf7ad8ca8655292f31dbc7a19af2b23bc5ad80a0d8390a1eb8fed1a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94309",
+      "content_sha256": "8e95f361b5c3c79e57bd9b5dd0aa1cd9d210a68b73b538fde0ab7e0b82d1e49b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94328",
+      "content_sha256": "de28bf2fe3b1c4496fd449743faa7c9cdf0f37234a9219cc5aa462e2f9d8fc8d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94329",
+      "content_sha256": "a6a373251551a3fa4ba32377da35735d19014b36ba675384f73ddb2201d5a69f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94330",
+      "content_sha256": "c72bc2eb10a20eea0f9a82e988bc5c609e34ab85b97e9932f1899f0c0e89a67f",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94479",
+      "content_sha256": "d70c29008244c00cbac4d16bb6e8677e147aa68a462b544c0d48eac09dc1d9e3",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94572",
+      "content_sha256": "4711ee2491346f66cd643c98b03ec6d68f97b369fe45ae34cd3ed25620bfd5cd",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94574",
+      "content_sha256": "80c71d1bcfdec454af21657b95b292886b5482f792d512f05d179dc9f80a36ba",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94580",
+      "content_sha256": "94f8e3572cad82e2d86a53222b5440cc18e081c8150c1643b836f4b5c9c46bbc",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94617",
+      "content_sha256": "f5d539586842569d8ffec9915218aafee1ad4c332ed8f829b0c8880bf8a98a22",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94675",
+      "content_sha256": "eaac5b278a6126a4b2538d053439bed8570cf9f80379ff3fdb32a3b73c477d38",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94758",
+      "content_sha256": "11b77429a1396e4e3c1500004b0dcad68675cf88891c2c51ee852963926c858d",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94763",
+      "content_sha256": "a8b82f1e9f924d879f8a27f6cc78f98bf6e70b980168bec7cfebb2a09f6eb35a",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94765",
+      "content_sha256": "654d326758796e34123796cabde5272e6bb223fe42af10c1ab802fa7a7fb5cd6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94766",
+      "content_sha256": "51d478d7a018a527657e2b6d867a92c7b0e1b5ce7d54484fef87f7fb37d7e961",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94851",
+      "content_sha256": "010bdb31a60d3e90c3f0d49aadf9d19256610f3d60d5a2970e5d2295ba1860be",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94856",
+      "content_sha256": "c93386d9650902e0e612eb9c6494ddf96529372973ca03d6dc6e2e6d9f1024a6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "94900",
+      "content_sha256": "83907c730ec2e9e0fdcc6051a4841a822937f1f45e673d0b1addf87de49984e6",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95002",
+      "content_sha256": "65a262ebf706ddef47d6f87187e3153a80539cd85042adaef37efbe94f27080b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95036",
+      "content_sha256": "07ed2be5afe5837c36e3298d3277cfc4ed9ba83f8387adccc51f57a69b9e9eed",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95126",
+      "content_sha256": "5f2a844386aa8359959e1bc3eff33e876185e0ac69efc87c8f9213b03d64ee7b",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95127",
+      "content_sha256": "a2aa59d860959fd2457d8fa83e6a5ede7f15785797b3aaea3953f24977edb4ab",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95351",
+      "content_sha256": "3b288b8343cbd4fbccf4edd2616c0aed5868fd27dd8322856720c3f12142cf68",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95352",
+      "content_sha256": "3c51221b336bc2163803161f534d5190f635e7ed14a571e1c14b78989246bcf8",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95419",
+      "content_sha256": "b407e94dabb158da991f3d13a6ae9e376f30b8060d9bb48748b5b1baebdad871",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95532",
+      "content_sha256": "f61cd15aa2da7c87a3d27c17dcbf0b0e45c09c421767a7e04a4edacc17372b33",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95795",
+      "content_sha256": "a25ee9be3c0cc89f8781a02afc925ebb2df917c1690a24fd95170866429262a7",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "95919",
+      "content_sha256": "ee51b5bc53a1b659cd800905cb5d8fd654557416e064644cbac56036a8f4ef81",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96328",
+      "content_sha256": "130f5354907b00f60742edd6cc526e63489e5b7103ce10fe532898a05feffe29",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96373",
+      "content_sha256": "e896b81a4b57b5f630f474da293e40273c9e0c4c1dad5b95b786bf1d4c3f4161",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96398",
+      "content_sha256": "3b287cf469242c5b7300ed2c5fa66dec0301eb5d31e64ee3cfc37c5e9b4a7b53",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96399",
+      "content_sha256": "0928aa185f4c6dc9dcb2bb01fe614a1ec539da1922e435aa41b5e7b7b273dace",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96419",
+      "content_sha256": "41d166839de0f143cb5c1f0967647ad4c37a8bcfadea535411876cf73b0a4c65",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96480",
+      "content_sha256": "48667672db0b1a7c18247ab3bc3a9adf0c3201d5a858f0750adcc055bc7edf26",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "96743",
+      "content_sha256": "7a76d0714cb4ad7e6c0e08380dc0b7f679fb464e9e37b56f5aed211b4b1e7dd2",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "97381",
+      "content_sha256": "0851541e2b2f66212f872e917e3c8a8729af1aa3b5e64ea8848986de521eaccb",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "97821",
+      "content_sha256": "23bba48d065a4311fd97b68c1f961de3664739aed35e69eab0229ecf455bf456",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "97822",
+      "content_sha256": "c718c683728a97803762f7a52e360ef2c7469f9e1289a7e394d6a033837228ed",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    },
+    {
+      "wms_sku": "97823",
+      "content_sha256": "7b7980564aab5370b4b43b4ac4bb42093ee9d844a97a9de65d6a81531d8fff13",
+      "review": "INDIVIDUAL_PRODUCT_VISUALLY_CHECKED",
+      "match_type": "EXACT_SKU"
+    }
+  ]
+}

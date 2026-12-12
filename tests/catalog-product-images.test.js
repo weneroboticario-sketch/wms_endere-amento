@@ -67,6 +67,15 @@ test('saved official image keeps priority; its load error falls back once to the
 test('unavailable image service can display reviewed photo without changing any product data',async t=>{
   const f=domFixture(t,async()=>({error:{message:'temporarily unavailable'}}));mountProductPhoto(f.host,f.ctx,'56470');await nextTurn();assert.equal(f.image().src,'/images/catalogs/2026-17/56470.webp');
 });
+
+test('the existing photo component displays an approved official name match without a PDF page',async t=>{
+  const f=domFixture(t,async()=>({data:null}));mountProductPhoto(f.host,f.ctx,'052493',{compact:true});await nextTurn();
+  assert.equal(f.image().src,'/images/products/52493.webp');
+  assert.match(f.image().title,/Floratta My Blue/);
+  assert.match(f.image().title,/associada por nome/);
+  assert.doesNotMatch(f.image().title,/página|PDF/);
+  assert.equal(f.host.children[0].hidden,false);
+});
 test('a response from a previous user or warehouse never updates the component',async t=>{
   let resolve;const wait=new Promise(r=>{resolve=r;});const f=domFixture(t,()=>wait);mountProductPhoto(f.host,f.ctx,'95166');await nextTurn();f.invalidate();resolve({data:null});await nextTurn();assert.equal(f.image(),undefined);
 });
