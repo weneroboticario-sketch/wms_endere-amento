@@ -17270,7 +17270,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     $("skuResults").innerHTML = "";
     renderSkuOperationalHub(sku, list, stockSuggestion, stockError);
-    if (isAttendant()) {
+    if (!IS_CP_ALAMO || isAttendant()) {
       $("skuResultCards").innerHTML = "";
     } else {
       try {
@@ -17284,7 +17284,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
     }
     $("skuResultActions").hidden = isAttendant();
-    $("allocateSkuSearchButton").hidden = isAttendant();
+    $("allocateSkuSearchButton").hidden = isAttendant() || !IS_CP_ALAMO;
     clearSkuSearchInput();
     recordPerformanceMetric("lastSkuQueryMs", queryStartedAt);
   }
@@ -17373,6 +17373,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       stockSuggestion: suggestion,
       stockError: stockError || ""
     };
+    if (!IS_CP_ALAMO) {
+      hub.replaceChildren(buildUnifiedSkuCard(sku, locations || [], suggestion, stockSuggestion, stockError, attendantView));
+      hub.hidden = false;
+      hub.removeAttribute("hidden");
+      return;
+    }
     var tone = suggestion.suggestionPriority === 1 || suggestion.suggestionPriority === 3 ? "danger" : suggestion.suggestionPriority === 2 ? "warning" : "info";
     var suggestionQty = Number(suggestion.suggestedReplenishmentQty || 0);
     var card = document.createElement("section");
@@ -17440,6 +17446,101 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     hub.replaceChildren(card);
     hub.hidden = false;
     hub.removeAttribute("hidden");
+  }
+
+  function skuUnifiedAddressModel(official, capture, multiple) {
+    var wms = String(official || "").trim(), imported = String(capture || "").trim();
+    var a = normalizeLocation(wms), b = normalizeLocation(imported);
+    if (a.valid) wms = a.code;
+    if (b.valid) imported = b.code;
+    var same = Boolean(wms && imported && wms === imported);
+    return { same: same, multiple: multiple > 1, mismatch: Boolean(wms && imported && !same),
+      entries: same ? [{label:"Endereço WMS / Captação",value:wms}] : [{label:"Endereço WMS",value:wms},{label:"Endereço Captação",value:imported}] };
+  }
+
+  function buildUnifiedSkuCard(sku, locations, suggestion, stockSuggestion, stockError, attendantView) {
+    var card = skuHubTextElement("section", "", "sku-hub-card sku-hub-compact sku-unified-card");
+    var header = skuHubTextElement("div", "", "sku-unified-header");
+    var title = skuHubTextElement("div", "", "sku-unified-identity");
+    var latest = locations.filter(function (binding) { return normalizeLocation(locationKeyFromBinding(binding)).valid; }).slice().sort(sortByDateDesc)[0];
+    var management = skuHubTextElement("details", "", "sku-unified-management");
+    management.appendChild(skuHubTextElement("summary", "Gerenciar endereçamento"));
+    var photoContext = stockVerificationContext();
+    if (photoContext) mountProductPhoto(header, photoContext, sku, {editable: !attendantView, compact:true, editorHost:management});
+    title.appendChild(skuHubTextElement("h3", sku + " — " + (suggestion.name || "Produto sem nome")));
+    if (!attendantView && latest) {
+      if (latest.areaName) title.appendChild(skuHubTextElement("p", latest.areaName));
+      if (latest.createdAt) title.appendChild(skuHubTextElement("p", "Cadastrado em " + formatDateTime(latest.createdAt).split(",")[0]));
+    }
+    header.appendChild(title);
+    card.appendChild(header);
+    if (!attendantView) {
+      var uniqueAddresses = new Set(locations.map(function(binding){var addr=normalizeLocation(locationKeyFromBinding(binding));return addr.valid?addr.code:"";}).filter(Boolean));
+      var model = skuUnifiedAddressModel(suggestion.officialLocation, suggestion.captureLocation, uniqueAddresses.size);
+      var addresses = skuHubTextElement("div", "", "sku-unified-addresses");
+      if (model.mismatch) addresses.appendChild(skuHubTextElement("p","Divergência de endereçamento","sku-unified-warning"));
+      if (model.multiple) addresses.appendChild(skuHubTextElement("p",uniqueAddresses.size+" endereços WMS — confira os demais em Gerenciar endereçamento.","sku-unified-warning"));
+      model.entries.forEach(function (entry) {
+        var row = skuHubTextElement("div", "", "sku-unified-address");
+        var value = skuHubTextElement("div", "", "sku-unified-address-value");
+        value.appendChild(skuHubTextElement("small", entry.label));
+        value.appendChild(skuHubTextElement("strong", entry.value || "Sem localização"));
+        row.appendChild(value);
+        if (entry.value) {
+          var copy = skuHubTextElement("button", "Copiar", "secondary-button sku-unified-copy");
+          copy.type="button";copy.setAttribute("aria-label","Copiar "+entry.label);
+          copy.addEventListener("click",async function(){
+            try {await navigator.clipboard.writeText(entry.value);showToast("Endereço copiado.","success");}
+            catch(error){showToast("Não foi possível copiar. Selecione o endereço manualmente.","warning");}
+          });
+          row.appendChild(copy);
+        }
+        addresses.appendChild(row);
+      });
+      card.appendChild(addresses);
+    }
+    var grid = skuHubTextElement("div", "", "sku-unified-balances sku-hub-grid");
+    var stockUnverified = !!stockError || !stockSuggestion;
+    var noAvailableStock = replenishmentHasNoAvailableStock(suggestion.captureAvailable);
+    function stockValue(value, found) { return stockUnverified ? "Não confirmado" : found===false || value==null ? "Não importado" : formatQty(value); }
+    grid.appendChild(skuHubTile("Saldo Loja",stockValue(suggestion.storeAvailable,suggestion.storeFound)));
+    if (!attendantView) {
+      grid.appendChild(skuHubTile("Físico",stockValue(suggestion.capturePhysical,suggestion.captureFound)));
+      grid.appendChild(skuHubTile("Alocado",stockValue(suggestion.captureAllocated,suggestion.captureFound)));
+    }
+    var available = skuHubTile("Disponível",stockValue(suggestion.captureAvailable,suggestion.captureFound));
+    available.classList.add("sku-unified-available");
+    if (noAvailableStock || stockUnverified || suggestion.captureFound===false) available.classList.add("sku-unified-unavailable");
+    grid.appendChild(available);
+    card.appendChild(grid);
+    var replenishment = skuHubTextElement("div", "", "sku-unified-replenishment");
+    replenishment.appendChild(skuHubTextElement("h4","Reposição"));
+    if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": "Sem saldo disponível na Captação.","sku-unified-warning"));
+    var actions = skuHubTextElement("div", "", "sku-unified-actions");
+    var create = skuHubTextElement("button","Solicitar reposição","primary-button");
+    create.type="button";create.dataset.skuCreateReplenishment=sku;
+    create.disabled=stockUnverified || noAvailableStock || suggestion.captureFound===false;
+    if(create.disabled) create.textContent=stockUnverified?"Saldo não confirmado":"Sem saldo para repor";
+    actions.appendChild(create);
+    appendReplenishmentVerificationTools(actions,sku,"CONSULTA_SKU",noAvailableStock||suggestion.captureFound===false,false);
+    var verify=actions.querySelector(".secondary-button");
+    if(verify)verify.textContent="Verificar estoque";
+    replenishment.appendChild(actions);
+    card.appendChild(replenishment);
+    if (!attendantView) {
+      var details = skuHubTextElement("div","","sku-unified-location-details");
+      if (!locations.length) details.appendChild(skuHubTextElement("p","Nenhum endereço WMS cadastrado.","muted"));
+      else {
+        details.innerHTML=locations.map(function(binding,index){return skuLocationCardHtml(binding,index===0);}).join("");
+        details.querySelectorAll(".sku-card-head > div").forEach(function(node){node.remove();});
+        bindActionButtons(details);
+      }
+      var allocate=skuHubTextElement("button","Endereçar este produto","secondary-button");
+      allocate.type="button";allocate.addEventListener("click",allocateLastSkuSearch);details.appendChild(allocate);
+      management.appendChild(details);
+      card.appendChild(management);
+    }
+    return card;
   }
 
   function skuHubTile(label, value) {
@@ -17842,7 +17943,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function refreshActiveAddressingResults() {
-    if ($("consultaSku").classList.contains("active") && $("skuSearchInput").value.trim()) renderSkuSearch();
+    if ($("consultaSku").classList.contains("active")) {
+      if (!IS_CP_ALAMO && !$("skuSearchInput").value.trim() && skuSearchState.currentSku) $("skuSearchInput").value = skuSearchState.currentSku;
+      if ($("skuSearchInput").value.trim()) renderSkuSearch();
+    }
     if ($("consultaPrateleira").classList.contains("active") && $("shelfSearchInput").value.trim()) renderShelfSearch();
     if ($("bipagem").classList.contains("active") && currentSku) renderScanResults(findBySku(currentSku));
   }

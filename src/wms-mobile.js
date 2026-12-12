@@ -91,6 +91,9 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
   function updateSkuTab(){
     const hub=$("skuOperationalHub"),locations=$("skuResultCards");
     if(!hub||!locations)return;
+    if(hub.querySelector(".sku-unified-card")){
+      skuTab="stock";skuTabs.hidden=true;hub.classList.remove("mobile-tab-hidden");locations.classList.add("mobile-tab-hidden");return;
+    }
     const available=locations.childElementCount>0;
     if(!available)skuTab="stock";
     skuTabs.hidden=!hub.childElementCount;
