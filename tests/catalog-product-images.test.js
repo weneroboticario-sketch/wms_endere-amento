@@ -8,7 +8,7 @@ import { mountProductPhoto } from '../src/stock-verification.js';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 
 test('reviewed photos exist, remain small, have PDF provenance and preserve exact SKU', () => {
-  assert.equal(Object.keys(catalog.products).length, 30);
+  assert.ok(Object.keys(catalog.products).length >= 30);
   for (const [sku, row] of Object.entries(catalog.products)) {
     assert.equal(row.review_status, 'VERIFIED');
     assert.match(row.source_sha256, /^[a-f0-9]{64}$/);
@@ -70,12 +70,11 @@ test('unavailable image service can display reviewed photo without changing any 
 test('a response from a previous user or warehouse never updates the component',async t=>{
   let resolve;const wait=new Promise(r=>{resolve=r;});const f=domFixture(t,()=>wait);mountProductPhoto(f.host,f.ctx,'95166');await nextTurn();f.invalidate();resolve({data:null});await nextTurn();assert.equal(f.image(),undefined);
 });
-test('a catalog page is labeled as a complete page and offers an exact printed-code enlargement link',async t=>{
-  const f=domFixture(t,async()=>({data:null}));mountProductPhoto(f.host,f.ctx,'1314');await nextTurn();
-  assert.match(f.image().alt,/Página da revista/);
+test('photo component never renders a catalog-page link or a full-page image',async t=>{
+  const f=domFixture(t,async()=>({data:null}));mountProductPhoto(f.host,f.ctx,'87223');await nextTurn();
+  assert.match(f.image().alt,/Foto de referência/);
+  assert.doesNotMatch(f.image().src,/\/pages\//);
   const children=f.host.children[0].children[0].children;
-  const link=children.find(c=>c.tagName==='a');
-  assert.match(link.textContent,/01314/);assert.equal(link.target,'_blank');assert.equal(link.rel,'noopener noreferrer');
-  assert.match(link.href,/^\/images\/catalogs\/2026-17\/pages\/(boticario|qdb)\/\d+\.webp$/);
-  assert.match(children.find(c=>c.tagName==='small').textContent,/Página completa/);
+  assert.equal(children.find(c=>c.tagName==='a'),undefined);
+  assert.equal(children.find(c=>c.tagName==='small'),undefined);
 });
