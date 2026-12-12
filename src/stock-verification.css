@@ -88,3 +88,39 @@
   padding-inline: 12px;
   justify-self: end;
 }
+
+
+/* Mobile: address gets its own full-width row, independent of button sizing. */
+@media (max-width: 767px) {
+  #consultaSku .sku-unified-card .sku-unified-addresses,
+  #consultaSku .sku-unified-card .sku-unified-address {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+  }
+  #consultaSku .sku-unified-card .sku-unified-address-value {
+    width: 100% !important;
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+  #consultaSku .sku-unified-card .sku-unified-address-value small,
+  #consultaSku .sku-unified-card .sku-unified-address-value strong {
+    display: block;
+    width: auto;
+    writing-mode: horizontal-tb;
+    word-break: normal;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  #consultaSku .sku-unified-card .sku-unified-address button.sku-unified-copy {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto !important;
+    min-width: 76px !important;
+    max-width: 100%;
+    min-height: 44px;
+    margin: 0;
+  }
+}
