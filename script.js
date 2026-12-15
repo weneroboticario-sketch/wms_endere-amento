@@ -10361,6 +10361,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     $("replenishmentList").innerHTML = limited.length
       ? useRoute ? replenishmentRouteHtml(limited) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
       : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
+    var photoContext = stockVerificationContext();
+    if (photoContext) $("replenishmentList").querySelectorAll("[data-replenishment-photo-sku]").forEach(function (host) {
+      mountProductPhoto(host, photoContext, host.dataset.replenishmentPhotoSku, {compact:true, editable:false});
+    });
     if ($("loadMoreReplenishmentButton")) $("loadMoreReplenishmentButton").hidden = visible.length <= limited.length;
     setStatus("replenishmentQueueStatus", search ? visible.length + " pedido(s) encontrado(s) na pesquisa." : visible.length + " pedido(s) no filtro atual.", visible.length ? "success" : "");
   }
@@ -10603,7 +10607,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<article class=\"replenishment-card status-" + escapeHtml(item.status.toLowerCase()) + (item.prioridade === "CLIENTE" ? " priority-cliente" : "") + "\" data-replenishment-id=\"" + escapeHtml(item.id) + "\">",
       communicationShareButton("REPLENISHMENT", item.id, "Compartilhar"),
       "<div class=\"replenishment-card-main\">",
-      "<div><span>Produto</span><strong>SKU " + escapeHtml(item.codigoMaterial) + "</strong><p>" + escapeHtml(item.nomeMaterial || "-") + "</p></div>",
+      "<div class=\"replenishment-product-identity\"><div data-replenishment-photo-sku=\"" + escapeHtml(item.codigoMaterial) + "\"></div><strong>SKU " + escapeHtml(item.codigoMaterial) + "</strong><p>" + escapeHtml(item.nomeMaterial || "-") + "</p></div>",
       "<div class=\"replenishment-location\"><span>Localizacao CAPTACAO</span><strong>" + escapeHtml(location) + "</strong><small>" + (routeAddress ? escapeHtml("Rack " + routeAddress.rack + " · Linha " + routeAddress.linha + " · Coluna " + routeAddress.letra) : routeAddress === null ? "" : escapeHtml(item.captacaoEstacao || item.localizacaoEstacao || "-") + " | " + escapeHtml(item.captacaoRack || item.localizacaoRack || "-") + " | " + escapeHtml(item.captacaoLinha || item.localizacaoLinha || "-") + " | " + escapeHtml(item.captacaoColuna || item.localizacaoColuna || "-")) + "</small></div>",
       "</div>",
       "<div class=\"replenishment-card-metrics\">",
@@ -10633,7 +10637,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return [
       "<article class=\"replenishment-card attendant-replenishment-card status-" + escapeHtml(item.status.toLowerCase()) + (item.prioridade === "CLIENTE" ? " priority-cliente" : "") + "\">",
       "<div class=\"replenishment-card-main\">",
-      "<div><span>Produto</span><strong>SKU " + escapeHtml(item.codigoMaterial) + "</strong><p>" + escapeHtml(item.nomeMaterial || "-") + "</p></div>",
+      "<div class=\"replenishment-product-identity\"><div data-replenishment-photo-sku=\"" + escapeHtml(item.codigoMaterial) + "\"></div><strong>SKU " + escapeHtml(item.codigoMaterial) + "</strong><p>" + escapeHtml(item.nomeMaterial || "-") + "</p></div>",
       "<div><span>Status</span><strong>" + escapeHtml(displayReplenishmentStatus(item.status)) + "</strong></div>",
       "</div>",
       item.observacao ? "<div class=\"replenishment-request-message\"><span>Mensagem enviada</span><strong>" + escapeHtml(item.observacao) + "</strong></div>" : "",
