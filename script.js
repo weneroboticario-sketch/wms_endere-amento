@@ -10361,6 +10361,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     $("replenishmentList").innerHTML = limited.length
       ? useRoute ? replenishmentRouteHtml(limited) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
       : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
+    var batchList = $("replenishmentList");
+    if (batchList.querySelector("[data-replenishment-batch-select]")) {
+      batchList.insertAdjacentHTML("afterbegin", '<div class="replenishment-actions"><label><input type="checkbox" data-replenishment-batch-all> Selecionar todos visíveis</label><span data-replenishment-batch-summary>0 pedidos · 0 un.</span><button type="button" class="primary-button" data-replenishment-batch-complete disabled>Concluir selecionados</button></div>');
+    }
     var photoContext = stockVerificationContext();
     if (photoContext) $("replenishmentList").querySelectorAll("[data-replenishment-photo-sku]").forEach(function (host) {
       mountProductPhoto(host, photoContext, host.dataset.replenishmentPhotoSku, {compact:true, editable:false});
@@ -10704,7 +10708,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (isGlobalAdminUser(authState.currentUser) && item.isTest) actions.push("<button class=\"danger-button\" data-replenishment-delete=\"" + escapeHtml(item.id) + "\" type=\"button\">Excluir teste</button>");
     if (!futureScheduled && authState.currentUser && item.responsavelId === authState.currentUser.id && item.status === "SEPARADO" && Number(item.attendedQty) > 0 && Number(item.attendedQty) >= Number(item.requestedQty) && !item.cancellationRequestedAt) {
       actions.push('<label><input type="checkbox" data-replenishment-batch-select value="' + escapeHtml(item.id) + '"> Selecionar</label>');
-      actions.push('<button type="button" class="primary-button" data-replenishment-batch-complete>Concluir selecionados</button>');
     }
     return "<div class=\"replenishment-actions\">" + actions.join("") + "</div>";
   }
@@ -11047,6 +11050,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function handleReplenishmentActionChange(event) {
     if (isAttendant()) return;
+    if (event.target.matches("[data-replenishment-batch-all], [data-replenishment-batch-select]")) {
+      var root = $("replenishmentList");
+      var boxes = Array.from(root.querySelectorAll("[data-replenishment-batch-select]"));
+      var all = root.querySelector("[data-replenishment-batch-all]");
+      if (event.target === all) boxes.forEach(function (box) { box.checked = all.checked; });
+      var checked = boxes.filter(function (box) { return box.checked; });
+      var units = checked.reduce(function (sum, box) { var row = getReplenishmentById(box.value); return sum + Number(row ? row.attendedQty || 0 : 0); }, 0);
+      all.checked = checked.length === boxes.length;
+      all.indeterminate = checked.length > 0 && checked.length < boxes.length;
+      root.querySelector("[data-replenishment-batch-summary]").textContent = checked.length + " pedidos · " + formatQty(units) + " un.";
+      root.querySelector("[data-replenishment-batch-complete]").disabled = checked.length === 0;
+      return;
+    }
     var select = event.target.closest("[data-replenishment-assign]");
     if (!select || !select.value) return;
     var actionKey = "reposicao-atribuir:" + select.dataset.replenishmentAssign + ":" + select.value;
