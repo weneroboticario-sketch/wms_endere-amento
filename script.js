@@ -10609,7 +10609,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var stockAvailable = replenishmentCurrentStockAvailable(item);
     return [
       "<article class=\"replenishment-card status-" + escapeHtml(item.status.toLowerCase()) + (item.prioridade === "CLIENTE" ? " priority-cliente" : "") + "\" data-replenishment-id=\"" + escapeHtml(item.id) + "\">",
-      communicationShareButton("REPLENISHMENT", item.id, "Compartilhar"),
       "<div class=\"replenishment-card-main\">",
       "<div class=\"replenishment-product-identity\"><div data-replenishment-photo-sku=\"" + escapeHtml(item.codigoMaterial) + "\"></div><strong>SKU " + escapeHtml(item.codigoMaterial) + "</strong><p>" + escapeHtml(item.nomeMaterial || "-") + "</p></div>",
       "<div class=\"replenishment-location\"><span>Localizacao CAPTACAO</span><strong>" + escapeHtml(location) + "</strong><small>" + (routeAddress ? escapeHtml("Rack " + routeAddress.rack + " · Linha " + routeAddress.linha + " · Coluna " + routeAddress.letra) : routeAddress === null ? "" : escapeHtml(item.captacaoEstacao || item.localizacaoEstacao || "-") + " | " + escapeHtml(item.captacaoRack || item.localizacaoRack || "-") + " | " + escapeHtml(item.captacaoLinha || item.localizacaoLinha || "-") + " | " + escapeHtml(item.captacaoColuna || item.localizacaoColuna || "-")) + "</small></div>",
@@ -10622,6 +10621,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       replenishmentMetricHtml("Pendente", formatQty(item.pendingQty)),
       "</div>",
       "<div class=\"replenishment-card-footer\">",
+      communicationShareButton("REPLENISHMENT", item.id, "Compartilhar").replace('class="secondary-button comm-share"', 'class="secondary-button comm-share" style="width:auto;min-width:0;min-height:32px;padding:4px 9px;flex:0 0 auto;justify-self:end;font-size:12px" aria-label="Compartilhar pedido na Comunicação" title="Compartilhar pedido"'),
       "<span class=\"status-badge " + statusBadgeClass(item.status) + "\">" + escapeHtml(queueLabel) + "</span>",
       replenishmentPriorityBadgeHtml(item.prioridade),
       replenishmentScheduleHtml(item),
