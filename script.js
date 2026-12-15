@@ -6306,7 +6306,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function markReplenishmentNoStock(id, reason) {
-    if (!normalizeText(reason)) throw new Error("Informe o motivo do sem estoque.");
+    if (normalizeText(reason).length < 3 || /^\d+$/.test(normalizeText(reason))) throw new Error("Informe um motivo válido do não atendimento.");
     return updateReplenishmentQuantity(id, 0, reason);
   }
 
@@ -10601,7 +10601,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var stockAvailable = replenishmentCurrentStockAvailable(item);
     return [
       "<article class=\"replenishment-card status-" + escapeHtml(item.status.toLowerCase()) + (item.prioridade === "CLIENTE" ? " priority-cliente" : "") + "\" data-replenishment-id=\"" + escapeHtml(item.id) + "\">",
-      communicationShareButton("REPLENISHMENT", item.id),
+      communicationShareButton("REPLENISHMENT", item.id, "Compartilhar"),
       "<div class=\"replenishment-card-main\">",
       "<div><span>Produto</span><strong>SKU " + escapeHtml(item.codigoMaterial) + "</strong><p>" + escapeHtml(item.nomeMaterial || "-") + "</p></div>",
       "<div class=\"replenishment-location\"><span>Localizacao CAPTACAO</span><strong>" + escapeHtml(location) + "</strong><small>" + (routeAddress ? escapeHtml("Rack " + routeAddress.rack + " · Linha " + routeAddress.linha + " · Coluna " + routeAddress.letra) : routeAddress === null ? "" : escapeHtml(item.captacaoEstacao || item.localizacaoEstacao || "-") + " | " + escapeHtml(item.captacaoRack || item.localizacaoRack || "-") + " | " + escapeHtml(item.captacaoLinha || item.localizacaoLinha || "-") + " | " + escapeHtml(item.captacaoColuna || item.localizacaoColuna || "-")) + "</small></div>",
@@ -10621,7 +10621,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<span>Responsavel <strong>" + escapeHtml(item.responsavelNome || "-") + "</strong></span>",
       "<span>" + escapeHtml(elapsed) + "</span>",
       "</div>",
-      item.observacao ? "<div class=\"replenishment-request-message\"><span>Mensagem do solicitante</span><strong>" + escapeHtml(item.observacao) + "</strong></div>" : "",
+      item.observacao && item.observacao.trim() !== "0" ? "<div class=\"replenishment-request-message\"><span>" + (item.status === "SEM_ESTOQUE" ? "Motivo do não atendimento" : "Mensagem do solicitante") + "</span><strong>" + escapeHtml(item.observacao) + "</strong></div>" : "",
       replenishmentCancellationRequestHtml(item, false),
       replenishmentActionsHtml(item, canManage, canWork),
       item.motivoCancelamento ? "<p class=\"replenishment-note danger-text\">" + escapeHtml(item.motivoCancelamento) + "</p>" : "",
@@ -10671,7 +10671,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function replenishmentMetricHtml(label, value) {
-    return "<span><small>" + escapeHtml(label) + "</small><strong>" + escapeHtml(value) + "</strong></span>";
+    var tones = {"Saldo Loja":"#64748b","Disponível Estoque":"#2563eb","Solicitada":"#b45309","Atendida":"#15803d","Pendente":Number(value)>0?"#b91c1c":"#64748b"}; var tone = tones[label] || "#64748b"; return "<span style=\"border-left:3px solid " + tone + ";background:" + tone + "12\"><small style=\"color:" + tone + "\">" + escapeHtml(label) + "</small><strong>" + escapeHtml(value) + "</strong></span>";
   }
 
   function replenishmentCaptureLocationLabel(item) {
@@ -10697,7 +10697,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       actions.push("<button class=\"secondary-button\" data-replenishment-return=\"" + escapeHtml(item.id) + "\" type=\"button\">Devolver para fila</button>");
     }
     if (canManage && item.status !== "CANCELADO" && item.status !== "CONCLUIDO") actions.push("<button class=\"danger-button\" data-replenishment-cancel=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (item.cancellationRequestedAt ? "Confirmar cancelamento" : "Cancelar") + "</button>");
-    if (isGlobalAdminUser(authState.currentUser)) actions.push("<button class=\"danger-button\" data-replenishment-delete=\"" + escapeHtml(item.id) + "\" type=\"button\">Excluir teste</button>");
+    if (isGlobalAdminUser(authState.currentUser) && item.isTest) actions.push("<button class=\"danger-button\" data-replenishment-delete=\"" + escapeHtml(item.id) + "\" type=\"button\">Excluir teste</button>");
     return "<div class=\"replenishment-actions\">" + actions.join("") + "</div>";
   }
 
