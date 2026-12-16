@@ -3857,6 +3857,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!currentByKey[key]) currentByKey[key] = position;
         else duplicateActiveIds[position.id] = true;
       });
+      if (captureSafety && parsed.rows.some(function(row){ return !row.codigoEndereco && row.semLocalizacao !== true; })) throw new Error("CAPTAÇÃO contém endereço inválido ou indeterminado. Corrija o arquivo antes de atualizar localizações.");
       var incomingKeys = {};
       var incomingSkuKeys = new Set(parsed.rows.map(function(row) { return normalizeSkuKey(row.codigoMaterial); }));
       var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && parsed.ignored === 0;
@@ -3869,7 +3870,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         setStatus("stockImportStatus", "Carga tratada como parcial para preservar saldos ausentes (linhas ignoradas ou cobertura insuficiente).", "warning");
       }
       function obsoleteCaptureAddress(position) {
-        return completeCapture && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
+        return (captureSafety || completeCapture) && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
       }
       if (captureSafety && importMode === "CARGA_COMPLETA") {
         var keysForConfirmation = new Set(parsed.rows.map(function (row) {
@@ -4020,7 +4021,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var deactivatedPositions = currentRows.filter(function (position) {
         var skuKey = normalizeSkuKey(position.codigoMaterial);
         var becameUnlocated = unlocatedSkuKeySet[skuKey] && stockPositionLocation(position);
-        if (captureSafety && importMode !== "CARGA_COMPLETA") return false;
+        if (captureSafety && importMode !== "CARGA_COMPLETA") return obsoleteCaptureAddress(position) || (incomingSkuKeys.has(skuKey) && duplicateActiveIds[position.id]);
         return duplicateActiveIds[position.id] || obsoleteCaptureAddress(position) || (completeCapture && becameUnlocated);
       });
       deactivatedPositions.forEach(function (position) { metrics.changedSkus.push(normalizeSku(position.codigoMaterial)); });
@@ -4031,7 +4032,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         await updateStockRowsByIds(deactivatedIds, { active: false, updated_at: now, batch_id: batchId }, captureSafety ? { warehouse: warehouseCode, source: sourceType } : null);
       }
       setStatus("stockImportStatus", "Conferindo enderecos da base importada...", "warning");
-      var bindingSync = await syncBindingsFromLocatedStockImport(sourceType === "CAPTACAO" && !completeCapture ? "" : sourceType, parsed.rows, warehouseCode, now);
+      var bindingSync = await syncBindingsFromLocatedStockImport(sourceType === "CAPTACAO" && !completeCapture && !captureSafety ? "" : sourceType, parsed.rows, warehouseCode, now);
       metrics.locationBindingsSynced = bindingSync.synced;
       metrics.locationBindingsCreated = bindingSync.created;
       metrics.locationBindingDuplicatesRemoved = bindingSync.duplicatesRemoved;
@@ -4310,7 +4311,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var emptyResult = { synced: 0, created: 0, duplicatesRemoved: 0, changedSkus: [] };
     if (sourceType !== "CAPTACAO") return emptyResult;
     var plans = stockImportOfficialLocationPlans(rows);
-    if (!plans.length) return emptyResult;
+    if (!plans.length && (IS_CP_ALAMO || !rows.length)) return emptyResult;
 
     var remoteRows = await fetchWarehouseRows("wms_bindings", "created_at", false);
     var workingBindings = (remoteRows || []).map(fromDbBinding).filter(function (binding) {
@@ -4366,6 +4367,36 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       deleteById[binding.id] = true;
       delete upsertById[binding.id];
       result.duplicatesRemoved += 1;
+    }
+
+    // CAPTAÇÃO é a fonte oficial por SKU presente, mesmo numa carga parcial.
+    // Remover somente os vínculos divergentes dos SKUs efetivamente importados.
+    if (!IS_CP_ALAMO) {
+      var expectedAddresses = new Map();
+      var untrustedAddressSkus = new Set();
+      rows.forEach(function(row) {
+        var key = normalizeSkuKey(row.codigoMaterial);
+        if (!key) return;
+        if (!expectedAddresses.has(key)) expectedAddresses.set(key,new Set());
+        var parsed = normalizeLocation(row.codigoEndereco);
+        if (parsed.valid) expectedAddresses.get(key).add(parsed.code);
+        else if (row.semLocalizacao !== true) untrustedAddressSkus.add(key);
+      });
+      untrustedAddressSkus.forEach(function(key){expectedAddresses.delete(key);});
+      workingBindings.slice().forEach(function(binding) {
+        var address = locationKeyFromBinding(binding);
+        var original = splitSkuValues(binding.sku);
+        var remaining = original.filter(function(sku) {
+          var key = normalizeSkuKey(sku);
+          var expected = expectedAddresses.get(key);
+          if (!expected || expected.has(address)) return true;
+          result.changedSkus.push(sku);
+          return false;
+        });
+        if (remaining.length === original.length) return;
+        if (!remaining.length) markBindingForDelete(binding);
+        else replaceWorkingBinding(Object.assign({},binding,{sku:remaining.join(";"),sourceSkuValue:remaining.join(";"),updatedAt:now}));
+      });
     }
 
     for (var planIndex = 0; planIndex < plans.length; planIndex += 1) {
@@ -4445,7 +4476,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
 
     var deleteIds = Object.keys(deleteById);
-    if (deleteIds.length) await deleteBindingsByIds(deleteIds);
     var upserts = Object.keys(upsertById).filter(function (id) { return !deleteById[id]; }).map(function (id) {
       return toDbBinding(upsertById[id]);
     });
@@ -4463,6 +4493,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
     }
 
+    if (deleteIds.length) await deleteBindingsByIds(deleteIds);
     state.bindings = expandBindingsWithMultipleSkus(workingBindings.filter(function (binding) {
       return !deleteById[binding.id];
     })).filter(function (binding) {
@@ -4918,20 +4949,27 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return skuImportDate(skuImportBatchMeta.get(skuImportBatchKey(warehouse,position.lastSeenBatchId))) || "";
   }
   function currentCaptureLocations(positions, warehouse) {
-    var locations = (positions || []).filter(function (p) { return !!stockPositionLocation(p); });
-    if (IS_CP_ALAMO) return locations.sort(function(a,b){return Number(b.totalDisponivel||0)-Number(a.totalDisponivel||0);});
-    var blank = (positions || []).filter(function (p) { return !stockPositionLocation(p); });
-    var stamp = function (p) { return Date.parse(skuPositionSeenDate(p,warehouse) || p.updatedAt || p.createdAt || "") || 0; };
-    locations = locations.filter(function (p) {
-      // Uma posição zerada antiga não pode se sobrepor a uma posição vazia mais recente.
-      return Number(p.totalFisico||0)!==0 || Number(p.totalAlocado||0)!==0 || Number(p.totalDisponivel||0)!==0 ||
-        !blank.some(function (other) { return stamp(other)>stamp(p) && Number(other.totalFisico||0)===0 && Number(other.totalAlocado||0)===0 && Number(other.totalDisponivel||0)===0; });
-    });
+    var rows = positions || [];
+    var sortQty = function(a,b){return Number(b.totalDisponivel||0)-Number(a.totalDisponivel||0);};
+    if (IS_CP_ALAMO) return rows.filter(function(p){return !!stockPositionLocation(p);}).sort(sortQty);
     var latest = stockFreshnessState.batches.find(function(b){return b.warehouse_code===warehouse && b.source_type==="CAPTACAO";});
-    if (latest && latest.import_mode==="CARGA_COMPLETA" && String(latest.notes||"").includes("[rastreio_sku_v2]") && !positions.some(function(p){return p.lastSeenBatchId===latest.id;})) {
-      locations=locations.filter(function(p){return Number(p.totalFisico||0)!==0 || Number(p.totalAlocado||0)!==0 || Number(p.totalDisponivel||0)!==0 || stamp(p)>Date.parse(skuImportDate(latest));});
+    var current = latest ? rows.filter(function(p){return p.lastSeenBatchId===latest.id;}) : [];
+    if (current.length) rows=current;
+    else {
+      var dates = rows.map(function(p){return skuPositionSeenDate(p,warehouse);}).filter(Boolean).sort();
+      var newest=dates[dates.length-1];
+      if(newest) rows=rows.filter(function(p){return skuPositionSeenDate(p,warehouse)===newest;});
     }
-    return locations.sort(function(a,b){return Number(b.totalDisponivel||0)-Number(a.totalDisponivel||0) || stamp(b)-stamp(a);});
+    return rows.filter(function(p){return !!stockPositionLocation(p);}).sort(sortQty);
+  }
+  function captureAddressStatus(positions,warehouse) {
+    if(IS_CP_ALAMO || !(positions||[]).length) return "";
+    var latest=stockFreshnessState.batches.find(function(b){return b.warehouse_code===warehouse && b.source_type==="CAPTACAO";});
+    if(!latest) return "";
+    if(positions.some(function(p){return p.lastSeenBatchId===latest.id;})) return "CURRENT";
+    var dates=positions.map(function(p){return skuPositionSeenDate(p,warehouse);}).filter(Boolean).sort();
+    if(dates.length && Date.parse(dates[dates.length-1])>Date.parse(skuImportDate(latest))) return "";
+    return String(latest.notes||"").includes("[rastreio_sku_v2]") ? "HISTORICAL" : "";
   }
   function skuImportFreshness(positions, warehouseCode) {
     if (IS_CP_ALAMO) return "";
@@ -5073,6 +5111,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       rupture: shortage > 0,
       captureLocation: location,
       captureLocations: unique(currentCapture.map(stockPositionLocation).filter(Boolean)),
+      captureAddressStatus: captureAddressStatus(captacaoPositions,normalizeWarehouseCode(warehouseCode || activeWarehouseCode())),
       captureStation: captureLocation ? captureLocation.estacao : "",
       captureRack: captureLocation ? captureLocation.rack : "",
       captureLine: captureLocation ? captureLocation.linha : "",
@@ -17637,7 +17676,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if(skuRecentStock.size>300)skuRecentStock.delete(skuRecentStock.keys().next().value);
       stockFinished=true;render();
       try {
-        await loadSkuImportMetadata(positions,warehouse);
+        await Promise.all([loadSkuImportMetadata(positions,warehouse), refreshStockFreshness()]);
         if(!current())return;
         stockSuggestion=buildStockSuggestion(sku,0,positions,warehouse);
         render();
@@ -17916,19 +17955,28 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!attendantView) {
       var uniqueAddresses = new Set(locations.map(function(binding){var addr=normalizeLocation(locationKeyFromBinding(binding));return addr.valid?addr.code:"";}).filter(Boolean));
       var model = skuUnifiedAddressModel(suggestion.officialLocation, suggestion.captureLocation, uniqueAddresses.size);
-      if(!addressConfirmed) model.entries=model.entries.map(function(entry){return entry.label.indexOf("WMS")>=0?Object.assign({},entry,{label:entry.label+" (local)"}):entry;});
-      uniqueAddresses.forEach(function(code){if(code!==suggestion.officialLocation)model.entries.push({label:"Endereço WMS adicional"+(addressConfirmed?"":" (local)"),value:code});});
-      (suggestion.captureLocations || []).forEach(function(code){ if (code!==suggestion.captureLocation && code!==suggestion.officialLocation) model.entries.push({label:"Endereço Captação adicional",value:code}); });
+      var authoritative = suggestion.captureAddressStatus === "CURRENT" && !stockError;
+      var historical = suggestion.captureAddressStatus === "HISTORICAL";
+      if(authoritative) {
+        model={mismatch:false,entries:[{label:"Endereço WMS / Captação",value:suggestion.captureLocation}]};
+      } else if(historical) {
+        model={mismatch:false,entries:[{label:"Última localização importada (histórico)",value:suggestion.captureLocation}]};
+      } else {
+        if(!addressConfirmed) model.entries=model.entries.map(function(entry){return entry.label.indexOf("WMS")>=0?Object.assign({},entry,{label:entry.label+" (local)"}):entry;});
+        uniqueAddresses.forEach(function(code){if(code!==suggestion.officialLocation)model.entries.push({label:"Endereço WMS adicional"+(addressConfirmed?"":" (local)"),value:code});});
+      }
+      (suggestion.captureLocations || []).forEach(function(code){ if (code!==suggestion.captureLocation && code!==suggestion.officialLocation) model.entries.push({label:historical?"Localização histórica adicional":"Endereço Captação adicional",value:code}); });
       var addresses = skuHubTextElement("div", "", "sku-unified-addresses");
       if (model.mismatch) addresses.appendChild(skuHubTextElement("p","Divergência de endereçamento","sku-unified-warning"));
-      if (!addressConfirmed) addresses.appendChild(skuHubTextElement("p","Endereço WMS local — confirmação pendente.","sku-unified-warning"));
+      if (historical) addresses.appendChild(skuHubTextElement("p","SKU ausente na última carga. Confirme a localização antes de separar.","sku-unified-warning"));
+      if (!addressConfirmed && !authoritative && !historical) addresses.appendChild(skuHubTextElement("p","Endereço WMS local — confirmação pendente.","sku-unified-warning"));
       model.entries.forEach(function (entry) {
         var row = skuHubTextElement("div", "", "sku-unified-address");
         var value = skuHubTextElement("div", "", "sku-unified-address-value");
         value.appendChild(skuHubTextElement("small", entry.label));
         value.appendChild(skuHubTextElement("strong", entry.value || ((entry.label.indexOf("Captação")>=0 && !stockSuggestion) || (entry.label.indexOf("WMS")>=0 && !addressConfirmed) ? "Não confirmado" : "Sem localização")));
         row.appendChild(value);
-        if (entry.value) {
+        if (entry.value && !historical) {
           var copy = skuHubTextElement("button", "Copiar", "secondary-button sku-unified-copy");
           copy.type="button";copy.setAttribute("aria-label","Copiar "+entry.label);
           copy.addEventListener("click",async function(){
@@ -18021,6 +18069,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return normalizeLocation(locationKeyFromBinding(binding)).valid;
     }).sort(sortByDateDesc)[0];
     var officialLocation = officialBinding ? normalizeLocation(locationKeyFromBinding(officialBinding)) : null;
+    if (!IS_CP_ALAMO && suggestion.captureAddressStatus === "CURRENT") officialLocation = suggestion.captureLocation ? normalizeLocation(suggestion.captureLocation) : null;
+    if (!IS_CP_ALAMO && suggestion.captureAddressStatus === "HISTORICAL") officialLocation = null;
     suggestion.officialLocation = officialLocation ? officialLocation.code : "";
     suggestion.suggestionType = classification ? classification.type : "MANUAL";
     suggestion.suggestionPriority = classification ? classification.priority : 5;
