@@ -14,7 +14,7 @@ test("address export publishes a warehouse-scoped cache invalidation", () => {
 });
 
 test("capture stock import reconciles bindings and refreshes warehouse caches", () => {
-  assert.match(source, /syncBindingsFromLocatedStockImport\(sourceType, parsed\.rows, warehouseCode, now\)/);
+  assert.match(source, /syncBindingsFromLocatedStockImport\(sourceType === "CAPTACAO" && !completeCapture \? "" : sourceType, parsed\.rows, warehouseCode, now\)/);
   assert.match(source, /stockImportOfficialLocationPlans\(rows\)/);
   assert.match(source, /previousLocation !== plan\.locationCode/);
   assert.match(source, /sourceType === "CAPTACAO"[\s\S]*?publishAddressCacheInvalidation\(activeWarehouseCode\(\), file\.name, parsed\.rows\.length, "IMPORTACAO_BASE"\)/);
