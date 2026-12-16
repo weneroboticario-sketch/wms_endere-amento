@@ -3354,8 +3354,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (activeWarehouseCode() !== warehouse || !authState.currentUser || authState.currentUser.id !== actor) return false;
       var stockResults = await Promise.all([
         loadStockImportBatchRows(),
-        countActiveStockPositions("LOJA"),
-        countActiveStockPositions("CAPTACAO")
+        stockState.importing ? Promise.resolve(null) : countActiveStockPositions("LOJA"),
+        stockState.importing ? Promise.resolve(null) : countActiveStockPositions("CAPTACAO")
       ]);
       var batchResponse = stockResults[0];
       if (activeWarehouseCode() !== warehouse || !authState.currentUser || authState.currentUser.id !== actor) return false;
@@ -3363,7 +3363,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       stockState.batches = batchResponse.data || [];
       stockState.summary.loja = stockResults[1];
       stockState.summary.captacao = stockResults[2];
-      stockState.summary.updatedAt = stockState.batches[0] ? stockState.batches[0].created_at : "";
+      var latestCompleted = stockState.batches.find(function (batch) { return batch.status === "COMPLETED"; });
+      stockState.summary.updatedAt = latestCompleted ? (latestCompleted.finished_at || latestCompleted.created_at) : "";
       stockState.tablesAvailable = true;
       if (!stockState.importing && getActiveScreenId() === "baseEstoque" && $("stockImportStatus").textContent === "Carregando Base de Estoque...") {
         setStatus("stockImportStatus", "", "");
@@ -3383,16 +3384,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function countActiveStockPositions(sourceType) {
-    var response = await runSupabaseRequestWithRetry("count-stock-" + sourceType, function () {
-      return supabaseDb
-        .from("wms_stock_positions")
-        .select("id", { count: "exact", head: true })
-        .eq("warehouse_code", activeWarehouseCode())
-        .eq("source_type", sourceType)
-        .eq("active", true);
-    });
-    if (response.error) throw response.error;
-    return Number(response.count || 0);
+    try {
+      // Counts are presentation only; do not repeatedly scan 33k records via PostgREST.
+      var response = await supabaseDb.from("wms_stock_positions")
+        .select("id", { count: sourceType === "CAPTACAO" ? "planned" : "exact", head: true })
+        .eq("warehouse_code", activeWarehouseCode()).eq("source_type", sourceType).eq("active", true)
+        .abortSignal(window.AbortSignal.timeout(5000));
+      if (response.error) throw response.error;
+      return response.count == null ? null : Number(response.count);
+    } catch (error) {
+      recordPerformanceError("count-stock-" + sourceType, error);
+      return null;
+    }
   }
 
   async function loadStockImportBatchRows() {
@@ -3411,8 +3414,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!$("stockBaseSummary")) return;
     setTextIfExists("stockImportTitle", activeWarehouseCode() + " - Importar base operacional");
     $("stockBaseSummary").innerHTML = [
-      stockSummaryCard("Loja", stockState.summary.loja || 0),
-      stockSummaryCard("CAPTACAO ativa", stockState.summary.captacao || 0),
+      stockSummaryCard("Loja", stockState.summary.loja == null ? "-" : stockState.summary.loja),
+      stockSummaryCard("CAPTACAO ativa (estimativa)", stockState.summary.captacao == null ? "-" : stockState.summary.captacao),
       stockSummaryCard("Ultima importacao", stockState.summary.updatedAt ? formatDateTime(stockState.summary.updatedAt) : "-")
     ].join("");
     renderStockBatchRows();
@@ -3458,7 +3461,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       status.className = "status-badge " + (batch.status === "COMPLETED" ? "active" : batch.status === "FAILED" ? "inactive" : "warning");
       status.textContent = batch.status || "-";
       statusCell.appendChild(status);
-      if (batch.status === "PROCESSING" && batch.notes) {
+      if (batch.status === "PROCESSING") {
+        var progress = document.createElement("progress");
+        progress.max = Math.max(1, Number(batch.total_rows || 0) - Number(batch.ignored_rows || 0));
+        progress.value = Math.min(progress.max, Number(batch.imported_rows || 0));
+        progress.title = Math.floor(100 * progress.value / progress.max) + "% confirmado";
+        statusCell.appendChild(progress);
+      }
+      if ((batch.status === "PROCESSING" || batch.status === "FAILED") && batch.notes) {
         var progressNote = document.createElement("small");
         progressNote.textContent = batch.notes;
         statusCell.appendChild(progressNote);
@@ -3506,6 +3516,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return;
     }
     var button = sourceType === "CAPTACAO" ? $("importCaptureStockButton") : $("importStoreStockButton");
+    if (stockState.importing) {
+      setStatus("stockImportStatus", "Já existe uma importação em andamento.", "warning");
+      return;
+    }
     if (!beginTransferAction("import-stock-" + sourceType, button, "Importando...")) return;
     try {
       stockState.importing = true;
@@ -3534,12 +3548,16 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("stockImportStatus", "Comparando " + parsed.rows.length + " item(ns) com o Supabase...", "warning");
       var importResult = await saveStockImportBatch(sourceType, file.name, parsed, importMode);
       invalidateStockCacheForWarehouseSource(activeWarehouseCode(), sourceType, IS_CP_ALAMO ? (importResult.changedSkus || []) : []);
-      await refreshStockOperationalData();
-      await refreshStockFreshness();
-      if (sourceType === "CAPTACAO") {
-        await publishAddressCacheInvalidation(activeWarehouseCode(), file.name, parsed.rows.length, "IMPORTACAO_BASE");
+      try {
+        await refreshStockOperationalData();
+        await refreshStockFreshness();
+        if (sourceType === "CAPTACAO") {
+          await publishAddressCacheInvalidation(activeWarehouseCode(), file.name, parsed.rows.length, "IMPORTACAO_BASE");
+        }
+      } catch (refreshError) {
+        recordPerformanceError("stock-import-post-commit-refresh", refreshError);
       }
-      setStatus("stockImportStatus", "Base " + stockSourceLabel(sourceType) + " sincronizada (" + stockImportModeLabel(importMode) + "): " + importResult.inserted + " novo(s), " + importResult.updated + " atualizado(s), " + importResult.unchanged + " igual(is), " + (importResult.zeroed || 0) + " zerado(s) por ausencia, " + importResult.deactivated + " limpeza(s) estrutural(is), " + importResult.negative + " negativo(s), " + (importResult.locationBindingsSynced || 0) + " endereco(s) sincronizado(s), " + (importResult.unlocatedBindingsRemoved || 0) + " endereco(s) antigo(s) removido(s), " + parsed.ignored + " ignorado(s).", "success");
+      setStatus("stockImportStatus", "Base " + stockSourceLabel(sourceType) + " sincronizada (" + stockImportModeLabel(importResult.importMode || importMode) + "): " + importResult.inserted + " novo(s), " + importResult.updated + " atualizado(s), " + importResult.unchanged + " igual(is), " + (importResult.zeroed || 0) + " zerado(s) por ausencia, " + importResult.deactivated + " limpeza(s) estrutural(is), " + importResult.negative + " negativo(s), " + (importResult.locationBindingsSynced || 0) + " endereco(s) sincronizado(s), " + (importResult.unlocatedBindingsRemoved || 0) + " endereco(s) antigo(s) removido(s), " + parsed.ignored + " ignorado(s).", "success");
       showToast("Base de estoque importada.", "success");
     } catch (error) {
       setStatus("stockImportStatus", "Falha na importacao: " + missingStockSchemaMessage(error), "error");
@@ -3747,7 +3765,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var batchId = randomId("stock-batch");
     var now = nowIso();
     var warehouseCode = activeWarehouseCode();
+    var captureSafety = !IS_CP_ALAMO && sourceType === "CAPTACAO";
     var requestId = createIdempotencyKey([warehouseCode, "BASE-ESTOQUE", sourceType, fileName || "", parsed.rows.length, parsed.ignored]);
+    if (captureSafety) {
+      var digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([warehouseCode, sourceType, importMode, parsed.ignored, parsed.rows])));
+      requestId = "capture-v3:" + Array.from(new Uint8Array(digest), function (byte) { return byte.toString(16).padStart(2, "0"); }).join("");
+    }
     var batch = {
       id: batchId,
       created_at: now,
@@ -3772,9 +3795,48 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       request_id: requestId
     };
     await closeInterruptedStockImportBatches(sourceType, 10);
-    var batchResponse = await insertStockBatchWithFallback(batch);
-    if (batchResponse.error) throw batchResponse.error;
+    var resumed = false;
+    if (captureSafety) {
+      var latestResponse = await supabaseDb.from("wms_stock_import_batches")
+        .select("id,status,request_id,imported_by_id,created_at")
+        .eq("warehouse_code", warehouseCode).eq("source_type", sourceType)
+        .order("created_at", { ascending: false }).limit(1);
+      if (latestResponse.error) throw latestResponse.error;
+      var latest = (latestResponse.data || [])[0];
+      if (latest && latest.status === "PROCESSING") throw new Error("Já existe uma carga CAPTAÇÃO em processamento neste estoque.");
+      if (latest && latest.status === "FAILED" && latest.request_id === requestId && latest.imported_by_id === batch.imported_by_id) {
+        batchId = latest.id;
+        batch.id = batchId;
+        batch.created_at = latest.created_at;
+        var resumeResponse = await supabaseDb.from("wms_stock_import_batches")
+          .update({ status: "PROCESSING", updated_at: nowIso(), finished_at: null, error_message: "", notes: "Retomando e reconferindo o mesmo arquivo.", imported_rows: 0 })
+          .eq("id", batchId).eq("status", "FAILED").select("id");
+        if (resumeResponse.error) throw resumeResponse.error;
+        if ((resumeResponse.data || []).length !== 1) throw new Error("Outra sessão assumiu a carga. Atualize a tela.");
+        resumed = true;
+      }
+    }
+    if (!resumed) {
+      var batchResponse = await insertStockBatchWithFallback(batch);
+      if (batchResponse.error) throw batchResponse.error;
+    }
     updateLocalStockBatchProgress(batchId, batch);
+    var confirmedRows = 0;
+    var lastCheckpoint = 0;
+    async function confirmProgress(count, message, force) {
+      if (activeWarehouseCode() !== warehouseCode || !authState.currentUser || authState.currentUser.id !== batch.imported_by_id) throw new Error("Sessão ou estoque mudou; importação interrompida.");
+      confirmedRows = count;
+      var progressPatch = { imported_rows: count, notes: message, updated_at: nowIso() };
+      updateLocalStockBatchProgress(batchId, progressPatch);
+      setStatus("stockImportStatus", message, "warning");
+      if (force || Date.now() - lastCheckpoint >= 10000) {
+        var checkpoint = await supabaseDb.from("wms_stock_import_batches").update(progressPatch)
+          .eq("id", batchId).eq("status", "PROCESSING").select("id");
+        if (checkpoint.error) throw checkpoint.error;
+        if ((checkpoint.data || []).length !== 1) throw new Error("Lote não está mais em processamento.");
+        lastCheckpoint = Date.now();
+      }
+    }
     try {
       var lastReadProgressAt = 0;
       var currentRows = await fetchActiveStockPositions(sourceType, async function (count) {
@@ -3798,11 +3860,35 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var incomingKeys = {};
       var incomingSkuKeys = new Set(parsed.rows.map(function(row) { return normalizeSkuKey(row.codigoMaterial); }));
       var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && parsed.ignored === 0;
+      // A file with ignored records or abnormally small coverage must never trigger absence-based zeroing.
+      if (captureSafety && importMode === "CARGA_COMPLETA" && (!completeCapture || parsed.rows.length < currentRows.length * 0.9)) {
+        importMode = "CARGA_PARCIAL";
+        completeCapture = false;
+        var modeResponse = await supabaseDb.from("wms_stock_import_batches").update({ import_mode: importMode }).eq("id", batchId);
+        if (modeResponse.error) throw modeResponse.error;
+        setStatus("stockImportStatus", "Carga tratada como parcial para preservar saldos ausentes (linhas ignoradas ou cobertura insuficiente).", "warning");
+      }
       function obsoleteCaptureAddress(position) {
         return completeCapture && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
       }
+      if (captureSafety && importMode === "CARGA_COMPLETA") {
+        var keysForConfirmation = new Set(parsed.rows.map(function (row) {
+          return stockPositionOperationalKey(sourceType, row, warehouseCode);
+        }));
+        var absentCount = currentRows.filter(function (row) {
+          return !keysForConfirmation.has(stockPositionOperationalKey(sourceType, row, warehouseCode)) &&
+            (Number(row.totalFisico || 0) !== 0 || Number(row.totalAlocado || 0) !== 0 || Number(row.totalDisponivel || 0) !== 0);
+        }).length;
+        if (absentCount && !window.confirm("A carga completa não contém " + absentCount + " posição(ões) com saldo. Confirma que é um snapshot integral e autoriza zerar apenas as ausentes após validação? Cancelar preserva esses saldos (carga parcial).")) {
+          importMode = "CARGA_PARCIAL";
+          completeCapture = false;
+          var preserveResponse = await supabaseDb.from("wms_stock_import_batches").update({ import_mode: importMode }).eq("id", batchId);
+          if (preserveResponse.error) throw preserveResponse.error;
+        }
+      }
       var upsertRows = [];
       var seenUnchangedIds = [];
+      var alreadyConfirmed = 0;
       var unlocatedSkuKeys = sourceType === "CAPTACAO" ? stockImportSkuKeysWithoutLocation(parsed.rows) : [];
       var unlocatedSkuKeySet = {};
       unlocatedSkuKeys.forEach(function (key) { unlocatedSkuKeySet[key] = true; });
@@ -3814,9 +3900,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         incomingKeys[key] = true;
         if (Number(row.totalDisponivel || 0) < 0) metrics.negative += 1;
         var current = currentByKey[key];
-        if (current && !stockPositionChanged(current, row, sourceType)) {
+        // CAPTAÇÃO compares persisted values as well as the hash: an outdated hash
+        // must not cause a mismatching position to be skipped forever on retry.
+        var samePosition = current && (captureSafety
+          ? stockPositionComparable(current, sourceType) === stockPositionComparable(row, sourceType)
+          : !stockPositionChanged(current, row, sourceType));
+        if (samePosition) {
           metrics.unchanged += 1;
-          if (!IS_CP_ALAMO && current.id) { seenUnchangedIds.push(current.id); metrics.changedSkus.push(normalizeSku(row.codigoMaterial)); }
+          if (!IS_CP_ALAMO && current.id) {
+            if (captureSafety && current.lastSeenBatchId === batchId) alreadyConfirmed++;
+            else seenUnchangedIds.push(current.id);
+            metrics.changedSkus.push(normalizeSku(row.codigoMaterial));
+          }
           return;
         }
         if (current) metrics.updated += 1;
@@ -3837,19 +3932,21 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       // O registro continua ativo; não usamos active=false para representar falta de saldo.
       // Carga parcial continua disponível apenas quando o operador deseja preservar ausentes.
       updateLocalStockBatchProgress(batchId, {
-        imported_rows: metrics.unchanged,
+        imported_rows: captureSafety ? alreadyConfirmed : metrics.unchanged,
         inserted_rows: metrics.inserted,
         updated_rows: metrics.updated,
         unchanged_rows: metrics.unchanged,
         negative_rows: metrics.negative,
         notes: "Comparacao concluida. Gravando alteracoes no Supabase..."
       });
+      if (captureSafety) await confirmProgress(alreadyConfirmed, "Preparando gravação: " + alreadyConfirmed + " já confirmadas.", true);
       if (upsertRows.length) {
         setStatus("stockImportStatus", "Gravando " + upsertRows.length + " item(ns) alterado(s) no Supabase...", "warning");
-        await upsertStockImportPositions(upsertRows, warehouseCode, sourceType, batchId, function (progress) {
+        await upsertStockImportPositions(upsertRows, warehouseCode, sourceType, batchId, async function (progress) {
+          if (captureSafety) await confirmProgress(alreadyConfirmed + progress.processed, "Gravando alterações: " + progress.processed + " de " + progress.total);
           setStatus("stockImportStatus", "Gravando " + progress.processed + " de " + progress.total + " item(ns) alterado(s) no Supabase...", "warning");
           updateLocalStockBatchProgress(batchId, {
-            imported_rows: metrics.unchanged + progress.processed,
+            imported_rows: (captureSafety ? alreadyConfirmed : metrics.unchanged) + progress.processed,
             inserted_rows: metrics.inserted,
             updated_rows: metrics.updated,
             unchanged_rows: metrics.unchanged,
@@ -3860,7 +3957,24 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
       if (!IS_CP_ALAMO && seenUnchangedIds.length) {
         setStatus("stockImportStatus", "Confirmando presença dos itens sem alteração na carga...", "warning");
-        await stampStockImportPresence(unique(seenUnchangedIds), warehouseCode, sourceType, batchId);
+        await stampStockImportPresence(unique(seenUnchangedIds), warehouseCode, sourceType, batchId, captureSafety ? async function (processed) {
+          await confirmProgress(alreadyConfirmed + upsertRows.length + processed, "Confirmando presença: " + (alreadyConfirmed + upsertRows.length + processed) + " de " + parsed.rows.length);
+        } : null);
+      }
+      if (captureSafety) {
+        // Verify actual persisted keys, values and batch presence before any absence-based mutation.
+        var verified = await fetchActiveStockPositions(sourceType, async function (count) {
+          await confirmProgress(confirmedRows, "Validando gravação: " + count + " posições lidas.");
+        });
+        var verifiedByKey = new Map(verified.map(function (position) {
+          return [stockPositionOperationalKey(sourceType, position, warehouseCode), position];
+        }));
+        var validated = parsed.rows.filter(function (row) {
+          var position = verifiedByKey.get(stockPositionOperationalKey(sourceType, row, warehouseCode));
+          return position && position.lastSeenBatchId === batchId && stockPositionComparable(position, sourceType) === stockPositionComparable(row, sourceType);
+        }).length;
+        await confirmProgress(validated, "Validação: " + validated + " de " + parsed.rows.length + " posições confirmadas.", true);
+        if (validated !== parsed.rows.length) throw new Error("Validação incompleta. Reenvie o mesmo arquivo para retomar; os saldos ausentes não foram alterados.");
       }
       var snapshotZeroPositions = currentRows.filter(function (position) {
         if (importMode !== "CARGA_COMPLETA") return false;
@@ -3906,6 +4020,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var deactivatedPositions = currentRows.filter(function (position) {
         var skuKey = normalizeSkuKey(position.codigoMaterial);
         var becameUnlocated = unlocatedSkuKeySet[skuKey] && stockPositionLocation(position);
+        if (captureSafety && importMode !== "CARGA_COMPLETA") return false;
         return duplicateActiveIds[position.id] || obsoleteCaptureAddress(position) || (completeCapture && becameUnlocated);
       });
       deactivatedPositions.forEach(function (position) { metrics.changedSkus.push(normalizeSku(position.codigoMaterial)); });
@@ -3913,7 +4028,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       metrics.deactivated = deactivatedIds.length;
       if (deactivatedIds.length) {
         setStatus("stockImportStatus", "Limpando " + deactivatedIds.length + " registro(s) estrutural(is) duplicado(s)/antigo(s)...", "warning");
-        await updateStockRowsByIds(deactivatedIds, { active: false, updated_at: now, batch_id: batchId });
+        await updateStockRowsByIds(deactivatedIds, { active: false, updated_at: now, batch_id: batchId }, captureSafety ? { warehouse: warehouseCode, source: sourceType } : null);
       }
       setStatus("stockImportStatus", "Conferindo enderecos da base importada...", "warning");
       var bindingSync = await syncBindingsFromLocatedStockImport(sourceType === "CAPTACAO" && !completeCapture ? "" : sourceType, parsed.rows, warehouseCode, now);
@@ -3924,8 +4039,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("stockImportStatus", "Conferindo vinculos sem localizacao...", "warning");
       metrics.unlocatedBindingsRemoved = completeCapture && IS_CP_ALAMO ? await clearBindingsForUnlocatedStockImport(sourceType, parsed.rows, warehouseCode, batchId, now) : 0;
       setStatus("stockImportStatus", "Atualizando alertas de saldo negativo...", "warning");
-      metrics.alertRows = await generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now);
+      // A verified capture with no subsequent stock mutations can directly serve alerts.
+      // Avoid a third full database read for large partial loads.
+      metrics.alertRows = await generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now,
+        captureSafety && !metrics.zeroed && !metrics.deactivated ? verified : undefined);
       setStatus("stockImportStatus", "Finalizando lote da importacao...", "warning");
+      if (captureSafety) await confirmProgress(parsed.rows.length, "Validação concluída. Finalizando lote.", true);
       updateLocalStockBatchProgress(batchId, {
         imported_rows: parsed.rows.length,
         deactivated_rows: metrics.deactivated,
@@ -3955,6 +4074,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         finished_at: nowIso(),
         notes: "Importacao concluida."
       });
+      metrics.importMode = importMode;
       return metrics;
     } catch (error) {
       try {
@@ -3965,14 +4085,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           finished_at: nowIso(),
           updated_at: nowIso()
         });
-        await updateRowWithSchemaFallback("wms_stock_import_batches", "id", batchId, {
+        var failureResponse = await supabaseDb.from("wms_stock_import_batches").update({
           status: "FAILED",
           notes: formatSupabaseError(error),
           error_message: formatSupabaseError(error),
           finished_at: nowIso(),
           updated_at: nowIso(),
-          imported_rows: Math.max(0, Number((stockState.batches.find(function (batch) { return batch.id === batchId; }) || {}).imported_rows || 0))
-        });
+          imported_rows: captureSafety ? confirmedRows : Math.max(0, Number((stockState.batches.find(function (batch) { return batch.id === batchId; }) || {}).imported_rows || 0))
+        }).eq("id", batchId).eq("status", "PROCESSING");
+        if (failureResponse.error) throw failureResponse.error;
       } catch (statusError) {
         recordPerformanceError("stock-batch-failed-status", statusError);
       }
@@ -4020,7 +4141,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           .from("wms_stock_import_batches")
           .update({
             status: "FAILED",
-            notes: "Lote encerrado automaticamente antes de nova importacao. A base ativa anterior foi preservada.",
+            notes: "Lote interrompido; pode haver posições já gravadas. Reenvie o mesmo arquivo para conferir e retomar.",
             error_message: "Importacao interrompida antes de finalizar.",
             updated_at: now,
             finished_at: now
@@ -4086,18 +4207,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var transient = String(error.code || "") === "57014" ||
           /statement timeout|canceling statement due to statement timeout|timed out|timeout/i.test(message) ||
           [408, 500, 502, 503, 504].includes(status) && /fetch|connection|service|timeout|gateway|unavailable/i.test(message);
-        if (transient && chunkSize > minSize) {
+        if (transient && slowFailures < 5) {
           chunkSize = Math.max(minSize, Math.floor(chunkSize / 2));
           slowFailures += 1;
-          if (onProgress) onProgress({ processed: i, total: rows.length, reducingBatch: true, chunkSize: chunkSize });
+          if (onProgress) await onProgress({ processed: i, total: rows.length, reducingBatch: true, chunkSize: chunkSize });
           await delay(Math.min(6000, 1000 * slowFailures));
           continue; // Same input rows and batch_id; no duplicate stock positions.
         }
         throw error;
       }
+      if (Number(response.data) !== chunk.length) throw new Error("O servidor não confirmou todas as posições do lote.");
       i += chunk.length;
       slowFailures = 0;
-      if (onProgress) onProgress({ processed: i, total: rows.length });
+      if (onProgress) await onProgress({ processed: i, total: rows.length });
       if (rows.length > 5000 && i < rows.length) await delay(30);
     }
   }
@@ -4404,9 +4526,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
-  async function generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now) {
+  async function generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now, verifiedPositions) {
     try {
-      var positions = await fetchActiveStockPositions("CAPTACAO");
+      var positions = Array.isArray(verifiedPositions) ? verifiedPositions : await fetchActiveStockPositions("CAPTACAO");
       var grouped = groupStockPositionsBySku(positions);
       var activeNegativeSkus = {};
       var rows = Object.keys(grouped).map(function (sku) {
@@ -4497,33 +4619,46 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
-  async function stampStockImportPresence(ids, warehouse, source, batchId) {
-    for (var i=0;i<ids.length;i+=80) {
-      var chunk=ids.slice(i,i+80);
-      var response=await runSupabaseRequestWithRetry("stamp-stock-import-presence",function(){
-        return supabaseDb.from("wms_stock_positions").update({last_seen_batch_id:batchId})
-          .eq("warehouse_code",warehouse).eq("source_type",source).eq("active",true).in("id",chunk).select("id");
-      });
-      if (response.error) throw response.error;
-      if ((response.data||[]).length!==chunk.length) throw new Error("Não foi possível confirmar a presença de todas as posições; revise a carga.");
+  async function stampStockImportPresence(ids, warehouse, source, batchId, onProgress) {
+    var size = 80, i = 0, attempts = 0;
+    while (i < ids.length) {
+      var chunk = ids.slice(i, i + size);
+      var response;
+      try {
+        response = await runSupabaseRequestWithRetry("stamp-stock-import-presence", function () {
+          return supabaseDb.from("wms_stock_positions").update({last_seen_batch_id:batchId})
+            .eq("warehouse_code",warehouse).eq("source_type",source).eq("active",true).in("id",chunk).select("id");
+        });
+      } catch (error) { response = { error: error }; }
+      if (response.error) {
+        var transient = String(response.error.code || "") === "57014" || isSupabaseTransientNetworkError(response.error);
+        if (!transient || ++attempts > 5) throw response.error;
+        size = Math.max(10, Math.floor(size / 2));
+        await delay(Math.min(5000, attempts * 1000));
+        continue;
+      }
+      if ((response.data || []).length !== chunk.length) throw new Error("Não foi possível confirmar a presença de todas as posições; reenvie o mesmo arquivo.");
+      i += chunk.length;
+      attempts = 0;
+      if (onProgress) await onProgress(i);
     }
   }
 
-  async function updateStockRowsByIds(ids, payload) {
+  async function updateStockRowsByIds(ids, payload, scope) {
     var size = 80;
     for (var i = 0; i < ids.length;) {
       var chunk = ids.slice(i, i + size);
       var response = await runSupabaseRequestWithRetry("update-stock-positions", function () {
-        return supabaseDb
-          .from("wms_stock_positions")
-          .update(payload)
-          .in("id", chunk);
+        var query = supabaseDb.from("wms_stock_positions").update(payload).in("id", chunk);
+        if (scope) query = query.eq("warehouse_code", scope.warehouse).eq("source_type", scope.source).select("id");
+        return query;
       });
       if (response.error && isSupabaseTransientNetworkError(response.error) && size > 20) {
         size = smallerSupabaseChunkSize(size);
         continue;
       }
       if (response.error) throw response.error;
+      if (scope && (response.data || []).length !== chunk.length) throw new Error("Limpeza estrutural não confirmada; retome a importação.");
       i += chunk.length;
     }
   }
@@ -4547,7 +4682,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       error_message: metrics.errorMessage || ""
     };
     var response = await runSupabaseRequestWithRetry("update-stock-batch", function () {
-      return supabaseDb.from("wms_stock_import_batches").update(payload).eq("id", batchId);
+      return supabaseDb.from("wms_stock_import_batches").update(payload).eq("id", batchId).eq("status", "PROCESSING").select("id");
     });
     var attemptedMissingColumns = {};
     while (response.error && isMissingColumnError(response.error)) {
@@ -4556,10 +4691,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       attemptedMissingColumns[missingColumn] = true;
       delete payload[missingColumn];
       response = await runSupabaseRequestWithRetry("update-stock-batch", function () {
-        return supabaseDb.from("wms_stock_import_batches").update(payload).eq("id", batchId);
+        return supabaseDb.from("wms_stock_import_batches").update(payload).eq("id", batchId).eq("status", "PROCESSING").select("id");
       });
     }
     if (response.error) throw response.error;
+    if ((response.data || []).length !== 1) throw new Error("Finalização do lote não confirmada.");
   }
 
   function invalidateStockCacheForWarehouseSource(warehouseCode, sourceType, skus) {
