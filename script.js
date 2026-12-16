@@ -943,6 +943,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     stockCacheGeneration++;
     if (!keepUsers) productReferenceCache.clear();
     if (skuAddressController) skuAddressController.abort();
+    if (!IS_CP_ALAMO) skuSearchRequestSeq++;
     moduleLoadState.accessRequests = false;
     moduleLoadState.core = false;
     moduleLoadState.transfers = false;
@@ -9006,6 +9007,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     $("skuSearchInput").addEventListener("input", function () {
       window.clearTimeout(skuSearchTimer);
+      if (!IS_CP_ALAMO && authState.currentUser && !isAttendant() && authState.currentUser.role !== "CAIXA") {
+        skuSearchRequestSeq++;
+        if (skuAddressController) skuAddressController.abort();
+      }
       var value = normalizeSku($("skuSearchInput").value);
       if (value.length < 5) return;
       skuSearchTimer = window.setTimeout(function () {
@@ -17266,8 +17271,113 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }));
   }
 
+  // Consulta de endereço primeiro: somente leitura enquanto a rede confirma os dados.
+  function renderFastSkuAddress(sku, locations, message, tone) {
+    var hub = $("skuOperationalHub");
+    var card = skuHubTextElement("section", "", "sku-hub-card sku-hub-compact sku-unified-card");
+    var name = findProductName(sku) || (locations[0] && locations[0].productName) || "";
+    card.appendChild(skuHubTextElement("h3", sku + (name ? " — " + name : "")));
+    var addresses = skuHubTextElement("div", "", "sku-unified-addresses");
+    var codes = unique(locations.map(function (binding) {
+      var parsed = normalizeLocation(locationKeyFromBinding(binding));
+      return parsed.valid ? parsed.code : "";
+    }).filter(Boolean));
+    codes.forEach(function (code) {
+      var row = skuHubTextElement("div", "", "sku-unified-address");
+      var value = skuHubTextElement("div", "", "sku-unified-address-value");
+      value.appendChild(skuHubTextElement("small", "Endereço WMS"));
+      value.appendChild(skuHubTextElement("strong", code));
+      row.appendChild(value);
+      addresses.appendChild(row);
+    });
+    if (!codes.length) addresses.appendChild(skuHubTextElement("p", "Nenhum endereço encontrado nos dados consultados.", "muted"));
+    card.appendChild(addresses);
+    hub.replaceChildren(card);
+    hub.hidden = false;
+    skuSearchState = { currentSku: sku, locations: locations, stockSuggestion: null, stockError: "Saldo não confirmado." };
+    setStatus("skuSearchStatus", message, tone);
+  }
+
+  async function renderFastSkuSearch() {
+    var actor = authState.currentUser.id;
+    var warehouse = activeWarehouseCode();
+    var sequence = ++skuSearchRequestSeq;
+    if (skuAddressController) skuAddressController.abort();
+    var controller = skuAddressController = new window.AbortController();
+    window.clearTimeout(skuSearchTimer);
+    var sku = firstSkuValue($("skuSearchInput").value);
+    var started = performance.now();
+    var current = function () {
+      return sequence === skuSearchRequestSeq && authState.currentUser &&
+        authState.currentUser.id === actor && activeWarehouseCode() === warehouse &&
+        canAccessScreen("consultaSku") && getActiveScreenId() === "consultaSku";
+    };
+    if (!sku) {
+      resetSkuSearchView();
+      setStatus("skuSearchStatus", "Informe ou bipe um SKU.", "error");
+      return;
+    }
+    lastSkuSearch = sku;
+    var locations = findBySku(sku);
+    $("skuResults").replaceChildren();
+    $("skuResultCards").replaceChildren();
+    $("skuResultActions").hidden = true;
+    $("allocateSkuSearchButton").hidden = true;
+    var online = isSupabaseReady() && canUseNetwork();
+    renderFastSkuAddress(sku, locations, online
+      ? "Dados locais — confirmando endereço e saldo."
+      : "Sem conexão — endereços locais podem estar desatualizados.", "warning");
+    clearSkuSearchInput();
+    recordPerformanceMetric("lastSkuQueryMs", started);
+    if (!online) return;
+
+    // Cada leitura começa independentemente; saldos/imagens nunca bloqueiam os endereços.
+    var addressTimer;
+    var addressDeadline = new Promise(function (_, reject) {
+      addressTimer = window.setTimeout(function () {
+        controller.abort();
+        reject(new Error("Tempo limite para confirmar endereço."));
+      }, 6000);
+    });
+    var stockTimer;
+    var stockRead = Promise.race([
+      Promise.resolve().then(function () { return stockService().getReplenishmentSuggestion(sku, warehouse); })
+        .then(function (data) { return { data: data }; }, function (error) { return { error: error }; }),
+      new Promise(function (resolve) { stockTimer = window.setTimeout(function () {
+        resolve({ error: new Error("Tempo limite para consultar saldo.") });
+      }, 8000); })
+    ]).finally(function () { window.clearTimeout(stockTimer); });
+    try {
+      var confirmedLocations = await Promise.race([fetchCurrentSkuAddresses(sku, warehouse, controller.signal), addressDeadline]);
+      if (!current()) return;
+      if (controller.signal.aborted || !canUseNetwork()) throw new Error("Endereço não confirmado.");
+      locations = confirmedLocations;
+      refreshProductNamesForBindings(locations);
+      renderFastSkuAddress(sku, locations, "Endereço WMS atualizado — consultando saldo.", "success");
+    } catch (error) {
+      if (!current()) return;
+      recordPerformanceError("consulta-sku-endereco", error);
+      renderFastSkuAddress(sku, locations, "Endereço não confirmado — dados locais podem estar desatualizados.", "warning");
+      return;
+    } finally {
+      window.clearTimeout(addressTimer);
+    }
+    var stock = await stockRead;
+    if (!current()) return;
+    var stockError = stock.error ? missingStockSchemaMessage(stock.error) : "";
+    if (stock.error) recordPerformanceError("consulta-sku-estoque", stock.error);
+    renderSkuOperationalHub(sku, locations, stock.error ? null : stock.data, stockError);
+    setStatus("skuSearchStatus", stock.error
+      ? "Endereço WMS atualizado. Saldo não confirmado."
+      : "Consulta atualizada — estoque " + warehouse + ".", stock.error ? "warning" : "success");
+    $("skuResultActions").hidden = false;
+    $("allocateSkuSearchButton").hidden = true;
+    addHistory("SKU consultado", sku, "", "Consulta rápida WMS.");
+  }
+
   async function renderSkuSearch() {
     if (authState.currentUser && authState.currentUser.role === "CAIXA") return renderCaixaItemLookup();
+    if (!IS_CP_ALAMO && authState.currentUser && !isAttendant()) return renderFastSkuSearch();
     var addressController = null;
     if (!IS_CP_ALAMO) {
       if (skuAddressController) skuAddressController.abort();
@@ -17386,6 +17496,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function resetSkuSearchView() {
+    if (!IS_CP_ALAMO) {
+      skuSearchRequestSeq++;
+      if (skuAddressController) skuAddressController.abort();
+      window.clearTimeout(skuSearchTimer);
+    }
     lastSkuSearch = "";
     $("skuSearchInput").value = "";
     $("skuResults").innerHTML = "";
@@ -17531,7 +17646,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var model = skuUnifiedAddressModel(suggestion.officialLocation, suggestion.captureLocation, uniqueAddresses.size);
       var addresses = skuHubTextElement("div", "", "sku-unified-addresses");
       if (model.mismatch) addresses.appendChild(skuHubTextElement("p","Divergência de endereçamento","sku-unified-warning"));
-      if (model.multiple) addresses.appendChild(skuHubTextElement("p",uniqueAddresses.size+" endereços WMS — confira os demais em Gerenciar endereçamento.","sku-unified-warning"));
+      if (model.multiple) uniqueAddresses.forEach(function (address) {
+        if (address !== suggestion.officialLocation) model.entries.push({ label: "Endereço WMS adicional", value: address });
+      });
       model.entries.forEach(function (entry) {
         var row = skuHubTextElement("div", "", "sku-unified-address");
         var value = skuHubTextElement("div", "", "sku-unified-address-value");
