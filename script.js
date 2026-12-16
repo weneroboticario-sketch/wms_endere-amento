@@ -17507,7 +17507,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return signal ? query.abortSignal(signal) : query;
     };
     // A consulta interativa controla o próprio prazo e as tentativas.
-    var response = !IS_CP_ALAMO && signal ? await read() : await runSupabaseRequestWithRetry("sku-current-addresses", read);
+    var response = signal && !IS_CP_ALAMO ? await read() : await runSupabaseRequestWithRetry("sku-current-addresses", read);
     if (response.error) throw response.error;
     var current = expandDbBindingRows(response.data || []);
     return current.concat(legacyLocations.filter(function (binding) {
