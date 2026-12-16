@@ -71,7 +71,7 @@ function captureHarness({failStamp=false,wrongVerification=false}={}) {
  });
  vm.runInContext(slice("saveStockImportBatch","insertStockBatchWithFallback"),ctx);
  const parsed={rows:[{codigoMaterial:"1",totalDisponivel:12,totalFisico:12,totalAlocado:0},{codigoMaterial:"2",totalDisponivel:8,totalFisico:8,totalAlocado:0}],errors:[],ignored:0};
- return {events,rows,get batch(){return batch},run: (input=parsed)=>ctx.saveStockImportBatch("CAPTACAO","stock.xlsx",structuredClone(input),"CARGA_COMPLETA"),parsed};
+ return {events,rows,get batch(){return batch},run: (input=parsed)=>ctx.saveStockImportBatch("CAPTACAO","stock.xlsx",JSON.parse(JSON.stringify(input)),"CARGA_COMPLETA"),parsed};
 }
 test("failure after a committed chunk records partial confirmation and same file resumes without writing it twice",async()=>{
  const h=captureHarness({failStamp:true});
