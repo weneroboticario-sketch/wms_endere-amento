@@ -17499,13 +17499,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var legacyLocations = findBySku(sku).filter(function (binding) {
       return splitSkuValues(binding.sourceSkuValue || binding.sku).length > 1 && bindingMatchesWarehouseCode(binding, warehouseCode);
     });
-    var response = await runSupabaseRequestWithRetry("sku-current-addresses", function () {
+    var read = function () {
       var query = supabaseDb.from("wms_bindings").select("*")
         .eq("warehouse_code", warehouseCode)
         .in("sku", unique([normalizeSku(sku), normalizeSkuKey(sku)]))
         .order("updated_at", { ascending: false });
       return signal ? query.abortSignal(signal) : query;
-    });
+    };
+    // A consulta interativa controla o próprio prazo e as tentativas.
+    var response = signal && !IS_CP_ALAMO ? await read() : await runSupabaseRequestWithRetry("sku-current-addresses", read);
     if (response.error) throw response.error;
     var current = expandDbBindingRows(response.data || []);
     return current.concat(legacyLocations.filter(function (binding) {
@@ -17515,17 +17517,32 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   // Consulta MOB/PC: o resultado de um SKU não depende da geração global do cache de estoque.
   async function skuBoundedRead(parentSignal, timeoutMs, operation) {
+    if (parentSignal.aborted) throw Object.assign(new Error("Consulta cancelada."), {name:"AbortError"});
     var child = new window.AbortController();
     var timer;
     var cancel;
     var deadline = new Promise(function(_, reject) {
-      cancel = function() { child.abort(); reject(Object.assign(new Error("Consulta cancelada."), {name:"AbortError"})); };
-      if (parentSignal.aborted) { cancel(); return; }
+      cancel = function() { reject(Object.assign(new Error("Consulta cancelada."), {name:"AbortError"})); child.abort(); };
       parentSignal.addEventListener("abort",cancel,{once:true});
-      timer = window.setTimeout(function(){ child.abort(); reject(new Error("Tempo limite da consulta.")); },timeoutMs);
+      timer = window.setTimeout(function(){ reject(new Error("Tempo limite da consulta.")); child.abort(); },timeoutMs);
     });
     try { return await Promise.race([deadline,Promise.resolve().then(function(){return operation(child.signal);})]); }
     finally { window.clearTimeout(timer); parentSignal.removeEventListener("abort",cancel); }
+  }
+
+  async function skuReadWithRecovery(signal, current, operation) {
+    // O PostgREST pode levar até 10 segundos para responder; não abortar
+    // uma consulta ainda válida aos 4,5 segundos nem repetir em cascata.
+    try {
+      return await skuBoundedRead(signal,12000,operation);
+    } catch(error) {
+      var transient = isCancelledRequest(error) || isSupabaseTransientNetworkError(error) ||
+        /tempo limite/i.test(String(error && error.message || "")) || Number(error && error.status)>=500;
+      if (!transient || signal.aborted || !current() || !canUseNetwork() || isServiceRestricted(error)) throw error;
+      await delay(600);
+      if (signal.aborted || !current() || !canUseNetwork()) throw error;
+      return await skuBoundedRead(signal,12000,operation);
+    }
   }
 
   async function fetchSkuStockDirect(sku, warehouse, signal) {
@@ -17592,40 +17609,41 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var fallback=!!stockError&&!!recent;
       var view=fallback?buildStockSuggestion(sku,0,recent.positions,warehouse):stockSuggestion;
       renderSkuOperationalHub(sku,locations,view,stockError,{addressConfirmed:addressConfirmed,cachedStock:fallback,cachedAt:fallback?recent.at:""});
-      setStatus("skuSearchStatus",stockError?(fallback?"Saldo local — confirme quando a conexão voltar.":"Saldo não confirmado. Tente novamente."):(addressConfirmed||isAttendant()?"Saldo consultado.":"Saldo consultado; endereço WMS ainda não confirmado."),stockError||(!addressConfirmed&&!isAttendant())?"warning":"success");
+      var failedStatus = canUseNetwork() ? "Não foi possível confirmar o saldo no servidor. Atualize a consulta." : "Sem conexão. Atualize a consulta quando a conexão voltar.";
+      setStatus("skuSearchStatus",stockError?(fallback?"Saldo local (não confirmado). "+failedStatus:failedStatus):(addressConfirmed||isAttendant()?"Saldo consultado.":"Saldo consultado; endereço WMS ainda não confirmado."),stockError||(!addressConfirmed&&!isAttendant())?"warning":"success");
       $("skuResultActions").hidden=isAttendant();
     };
     if(!isSupabaseReady()||!canUseNetwork()){
       stockError="Sem conexão.";stockFinished=true;render();return;
     }
-    var addressRead=isAttendant()?Promise.resolve():skuBoundedRead(controller.signal,6500,function(signal){return fetchCurrentSkuAddresses(sku,warehouse,signal);}).then(function(rows){
+    var addressRead=isAttendant()?Promise.resolve():skuReadWithRecovery(controller.signal,current,function(signal){return fetchCurrentSkuAddresses(sku,warehouse,signal);}).then(function(rows){
       if(!current())return;
       locations=rows;addressConfirmed=true;refreshProductNamesForBindings(locations);render();
     }).catch(function(error){if(current()){recordPerformanceError("consulta-sku-endereco",error);render();}});
     var stockRead=(async function(){
-      try{
-        var positions;
-        try{positions=await skuBoundedRead(controller.signal,4500,function(signal){return fetchSkuStockDirect(sku,warehouse,signal);});}
-        catch(error){
-          if(!current()||!canUseNetwork()||isServiceRestricted(error))throw error;
-          positions=await skuBoundedRead(controller.signal,4500,function(signal){return fetchSkuStockDirect(sku,warehouse,signal);});
-        }
+      var positions;
+      try {
+        positions=await skuReadWithRecovery(controller.signal,current,function(signal){return fetchSkuStockDirect(sku,warehouse,signal);});
         if(!current())return;
         stockSuggestion=buildStockSuggestion(sku,0,positions,warehouse);
-        skuRecentStock.set(cacheKey,{positions:positions,at:nowIso()});
-        if(skuRecentStock.size>300)skuRecentStock.delete(skuRecentStock.keys().next().value);
-        stockFinished=true;render();
-        // Import metadata is supplementary; never wait for it to show actual stock.
+      } catch(error) {
+        if(!current())return;
+        stockError="Saldo não confirmado.";
+        recordPerformanceError("consulta-sku-estoque",error);
+        stockFinished=true;render();return;
+      }
+      // Only failure of the actual stock read may downgrade the balance.
+      skuRecentStock.set(cacheKey,{positions:positions,at:nowIso()});
+      if(skuRecentStock.size>300)skuRecentStock.delete(skuRecentStock.keys().next().value);
+      stockFinished=true;render();
+      try {
         await loadSkuImportMetadata(positions,warehouse);
         if(!current())return;
         stockSuggestion=buildStockSuggestion(sku,0,positions,warehouse);
         render();
         addHistory("SKU consultado",sku,"","Consulta direta WMS.");
-      }catch(error){
-        if(!current())return;
-        stockError=missingStockSchemaMessage(error)||"Saldo não confirmado.";
-        recordPerformanceError("consulta-sku-estoque",error);
-        stockFinished=true;render();
+      } catch(error) {
+        if(current())recordPerformanceError("consulta-sku-metadados",error);
       }
     })();
     await Promise.allSettled([addressRead,stockRead]);
