@@ -3531,7 +3531,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
       setStatus("stockImportStatus", "Comparando " + parsed.rows.length + " item(ns) com o Supabase...", "warning");
       var importResult = await saveStockImportBatch(sourceType, file.name, parsed, importMode);
-      invalidateStockCacheForWarehouseSource(activeWarehouseCode(), sourceType, importResult.changedSkus || []);
+      invalidateStockCacheForWarehouseSource(activeWarehouseCode(), sourceType, IS_CP_ALAMO ? (importResult.changedSkus || []) : []);
       await refreshStockOperationalData();
       await refreshStockFreshness();
       if (sourceType === "CAPTACAO") {
@@ -3800,6 +3800,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         return completeCapture && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
       }
       var upsertRows = [];
+      var seenUnchangedIds = [];
       var unlocatedSkuKeys = sourceType === "CAPTACAO" ? stockImportSkuKeysWithoutLocation(parsed.rows) : [];
       var unlocatedSkuKeySet = {};
       unlocatedSkuKeys.forEach(function (key) { unlocatedSkuKeySet[key] = true; });
@@ -3813,6 +3814,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var current = currentByKey[key];
         if (current && !stockPositionChanged(current, row, sourceType)) {
           metrics.unchanged += 1;
+          if (!IS_CP_ALAMO && current.id) { seenUnchangedIds.push(current.id); metrics.changedSkus.push(normalizeSku(row.codigoMaterial)); }
           return;
         }
         if (current) metrics.updated += 1;
@@ -3854,6 +3856,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           });
         });
       }
+      if (!IS_CP_ALAMO && seenUnchangedIds.length) {
+        setStatus("stockImportStatus", "Confirmando presença dos itens sem alteração na carga...", "warning");
+        await stampStockImportPresence(unique(seenUnchangedIds), warehouseCode, sourceType, batchId);
+      }
       var snapshotZeroPositions = currentRows.filter(function (position) {
         if (importMode !== "CARGA_COMPLETA") return false;
         var operationalKey = stockPositionOperationalKey(sourceType, position, warehouseCode);
@@ -3878,7 +3884,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
             totalAlocado: 0,
             totalDisponivel: 0,
             batchId: batchId,
-            lastSeenBatchId: position.lastSeenBatchId || position.batchId || "",
+            lastSeenBatchId: IS_CP_ALAMO ? (position.lastSeenBatchId || position.batchId || "") : (position.lastSeenBatchId || ""),
             sourceType: sourceType,
             warehouseCode: warehouseCode,
             active: true,
@@ -3914,7 +3920,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       metrics.locationBindingDuplicatesRemoved = bindingSync.duplicatesRemoved;
       metrics.changedSkus = metrics.changedSkus.concat(bindingSync.changedSkus);
       setStatus("stockImportStatus", "Conferindo vinculos sem localizacao...", "warning");
-      metrics.unlocatedBindingsRemoved = completeCapture ? await clearBindingsForUnlocatedStockImport(sourceType, parsed.rows, warehouseCode, batchId, now) : 0;
+      metrics.unlocatedBindingsRemoved = completeCapture && IS_CP_ALAMO ? await clearBindingsForUnlocatedStockImport(sourceType, parsed.rows, warehouseCode, batchId, now) : 0;
       setStatus("stockImportStatus", "Atualizando alertas de saldo negativo...", "warning");
       metrics.alertRows = await generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now);
       setStatus("stockImportStatus", "Finalizando lote da importacao...", "warning");
@@ -3930,7 +3936,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         errorRows: parsed.errors.length,
         status: "COMPLETED",
         importMode: importMode,
-        notes: "Importacao de estoque " + stockSourceLabel(sourceType) + " (" + stockImportModeLabel(importMode) + "): " + metrics.inserted + " novo(s), " + metrics.updated + " atualizado(s), " + metrics.unchanged + " igual(is), " + metrics.zeroed + " zerado(s) por ausencia sem inativar, " + metrics.deactivated + " limpeza(s) estrutural(is), " + metrics.negative + " negativo(s), " + metrics.locationBindingsSynced + " endereco(s) sincronizado(s), " + metrics.locationBindingsCreated + " endereco(s) criado(s), " + metrics.locationBindingDuplicatesRemoved + " duplicidade(s) removida(s), " + metrics.unlocatedBindingsRemoved + " vinculo(s) sem localizacao removido(s)."
+        notes: "Importacao de estoque " + stockSourceLabel(sourceType) + " (" + stockImportModeLabel(importMode) + "): " + metrics.inserted + " novo(s), " + metrics.updated + " atualizado(s), " + metrics.unchanged + " igual(is), " + metrics.zeroed + " zerado(s) por ausencia sem inativar, " + metrics.deactivated + " limpeza(s) estrutural(is), " + metrics.negative + " negativo(s), " + metrics.locationBindingsSynced + " endereco(s) sincronizado(s), " + metrics.locationBindingsCreated + " endereco(s) criado(s), " + metrics.locationBindingDuplicatesRemoved + " duplicidade(s) removida(s), " + metrics.unlocatedBindingsRemoved + " vinculo(s) sem localizacao removido(s)." + (!IS_CP_ALAMO ? " [rastreio_sku_v2]" : "")
       }));
       updateLocalStockBatchProgress(batchId, {
         imported_rows: parsed.rows.length,
@@ -4489,6 +4495,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  async function stampStockImportPresence(ids, warehouse, source, batchId) {
+    for (var i=0;i<ids.length;i+=80) {
+      var chunk=ids.slice(i,i+80);
+      var response=await runSupabaseRequestWithRetry("stamp-stock-import-presence",function(){
+        return supabaseDb.from("wms_stock_positions").update({last_seen_batch_id:batchId})
+          .eq("warehouse_code",warehouse).eq("source_type",source).eq("active",true).in("id",chunk).select("id");
+      });
+      if (response.error) throw response.error;
+      if ((response.data||[]).length!==chunk.length) throw new Error("Não foi possível confirmar a presença de todas as posições; revise a carga.");
+    }
+  }
+
   async function updateStockRowsByIds(ids, payload) {
     var size = 80;
     for (var i = 0; i < ids.length;) {
@@ -4632,7 +4650,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       active: item.active !== false,
       is_sellable: item.isSellable === true,
       record_hash: item.recordHash || calculateStockRecordHash(item, item.sourceType || "CAPTACAO"),
-      last_seen_batch_id: item.lastSeenBatchId || item.batchId || ""
+      last_seen_batch_id: item.lastSeenBatchId !== undefined ? item.lastSeenBatchId : (item.batchId || "")
     };
   }
 
@@ -4734,8 +4752,72 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return normalizeWarehouseCode(warehouseCode || activeWarehouseCode()) + ":" + normalizeText(sourceType || "ALL").toUpperCase() + ":" + normalizeSkuKey(sku);
   }
 
+  // Rastreio por lote: last_seen_batch_id significa presença, não alteração de saldo.
+  var skuImportBatchMeta = new Map();
+  function skuImportBatchKey(warehouse, id) { return warehouse + ":" + id; }
+  function skuImportDate(batch) { return batch && (batch.finished_at || batch.created_at) || ""; }
+  async function loadSkuImportMetadata(positions, warehouseCode) {
+    if (IS_CP_ALAMO || !isSupabaseReady() || !canUseNetwork()) return;
+    var warehouse = normalizeWarehouseCode(warehouseCode || activeWarehouseCode());
+    var ids = unique((positions || []).map(function (p) { return p.lastSeenBatchId; }).filter(Boolean));
+    var missing = ids.filter(function (id) { return !skuImportBatchMeta.has(skuImportBatchKey(warehouse,id)); });
+    try {
+      for (var start = 0; start < missing.length; start += 80) {
+        var query = supabaseDb.from("wms_stock_import_batches")
+          .select("id,warehouse_code,source_type,status,finished_at,created_at,import_mode,notes")
+          .eq("warehouse_code", warehouse).eq("status", "COMPLETED").in("id", missing.slice(start,start+80));
+        if (window.AbortSignal && window.AbortSignal.timeout) query = query.abortSignal(window.AbortSignal.timeout(2500));
+        var response = await query;
+        if (response.error) throw response.error;
+        (response.data || []).forEach(function (b) {
+          skuImportBatchMeta.set(skuImportBatchKey(warehouse,b.id),b);
+        });
+      }
+      if (skuImportBatchMeta.size > 4000) skuImportBatchMeta.clear();
+    } catch (error) { recordPerformanceError("sku-import-metadata",error); }
+  }
+  function skuPositionSeenDate(position, warehouse) {
+    return skuImportDate(skuImportBatchMeta.get(skuImportBatchKey(warehouse,position.lastSeenBatchId))) || "";
+  }
+  function currentCaptureLocations(positions, warehouse) {
+    var locations = (positions || []).filter(function (p) { return !!stockPositionLocation(p); });
+    if (IS_CP_ALAMO) return locations.sort(function(a,b){return Number(b.totalDisponivel||0)-Number(a.totalDisponivel||0);});
+    var blank = (positions || []).filter(function (p) { return !stockPositionLocation(p); });
+    var stamp = function (p) { return Date.parse(skuPositionSeenDate(p,warehouse) || p.updatedAt || p.createdAt || "") || 0; };
+    locations = locations.filter(function (p) {
+      // Uma posição zerada antiga não pode se sobrepor a uma posição vazia mais recente.
+      return Number(p.totalFisico||0)!==0 || Number(p.totalAlocado||0)!==0 || Number(p.totalDisponivel||0)!==0 ||
+        !blank.some(function (other) { return stamp(other)>stamp(p) && Number(other.totalFisico||0)===0 && Number(other.totalAlocado||0)===0 && Number(other.totalDisponivel||0)===0; });
+    });
+    var latest = stockFreshnessState.batches.find(function(b){return b.warehouse_code===warehouse && b.source_type==="CAPTACAO";});
+    if (latest && latest.import_mode==="CARGA_COMPLETA" && String(latest.notes||"").includes("[rastreio_sku_v2]") && !positions.some(function(p){return p.lastSeenBatchId===latest.id;})) {
+      locations=locations.filter(function(p){return Number(p.totalFisico||0)!==0 || Number(p.totalAlocado||0)!==0 || Number(p.totalDisponivel||0)!==0 || stamp(p)>Date.parse(skuImportDate(latest));});
+    }
+    return locations.sort(function(a,b){return Number(b.totalDisponivel||0)-Number(a.totalDisponivel||0) || stamp(b)-stamp(a);});
+  }
+  function skuImportFreshness(positions, warehouseCode) {
+    if (IS_CP_ALAMO) return "";
+    var warehouse = normalizeWarehouseCode(warehouseCode || activeWarehouseCode());
+    return ["CAPTACAO","LOJA"].map(function (source) {
+      var label = source === "CAPTACAO" ? "Captação" : "Loja";
+      var rows = (positions || []).filter(function(p){return p.sourceType===source;});
+      var latest = stockFreshnessState.batches.find(function(b){return b.warehouse_code===warehouse && b.source_type===source;});
+      var dates = rows.map(function(p){return skuPositionSeenDate(p,warehouse);}).filter(Boolean).sort();
+      var date = dates[dates.length-1];
+      var hasLatest = !!latest && rows.some(function(p){return p.lastSeenBatchId===latest.id;});
+      var tracked = !!latest && String(latest.notes||"").indexOf("[rastreio_sku_v2]")>=0;
+      if (hasLatest && !date) date = skuImportDate(latest);
+      var when = date ? formatDateTime(date) : "não registrada";
+      if (!latest || (date && Date.parse(date)>Date.parse(skuImportDate(latest)))) return label + " · Última importação registrada: " + when + " (carga atual não confirmada)";
+      if (hasLatest) return label + " · Última importação: " + when + (tracked && latest.import_mode==="CARGA_PARCIAL" && rows.some(function(p){return p.lastSeenBatchId!==latest.id;}) ? " (algumas posições não confirmadas na carga parcial)" : " (presente na última carga)");
+      var warning = tracked ? (latest.import_mode==="CARGA_PARCIAL" ? "Não atualizado na carga parcial" : "Ausente na carga completa") : "Presença na última carga não confirmada (histórico anterior ao rastreio)";
+      return label + " · " + warning + " — última importação registrada: " + when;
+    }).join(" | ");
+  }
+
   async function getStockSuggestion(sku, requestedQty) {
     var positions = await getStockPositionsForSkus([sku]);
+    await loadSkuImportMetadata(positions, activeWarehouseCode());
     return buildStockSuggestion(sku, requestedQty, positions);
   }
 
@@ -4748,6 +4830,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }).filter(Boolean));
     if (!skus.length || !isSupabaseReady()) return [];
     var positions = await getStockPositionsForSkus(skus, warehouse);
+    await loadSkuImportMetadata(positions, warehouse);
     var grouped = {};
     positions.forEach(function (position) {
       var key = normalizeSkuKey(position.codigoMaterial);
@@ -4773,9 +4856,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var lojaPositions = (positions || []).filter(function (item) { return item.sourceType === "LOJA"; });
     var captacao = aggregateStockPositions(captacaoPositions);
     var loja = aggregateStockPositions(lojaPositions);
-    var captureLocation = captacaoPositions.filter(function (item) { return item.codigoEndereco || stockPositionLocation(item); }).sort(function (a, b) {
-      return Number(b.totalDisponivel || 0) - Number(a.totalDisponivel || 0);
-    })[0] || null;
+    var currentCapture = currentCaptureLocations(captacaoPositions, normalizeWarehouseCode(warehouseCode || activeWarehouseCode()));
+    var captureLocation = currentCapture[0] || null;
+    var importFreshness = skuImportFreshness(positions, warehouseCode);
     var needed = Number(requestedQty || 0);
     var productName = captacao.nomeMaterial || loja.nomeMaterial || findProductName(sku) || "";
     if (!captacaoPositions.length) {
@@ -4808,6 +4891,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         stockAlert: storeOnlyShortage > 0,
         alertMessage: storeOnlyShortage > 0 ? "Saldo Loja insuficiente e CAPTAÇÃO zerada. Faltam " + formatQty(storeOnlyShortage) + " un." : "Retirar da Loja. CAPTAÇÃO zerada.",
         operationalMessage: storeOnlyShortage > 0 ? "Saldo insuficiente para atender a transferência." : "Retirar da Loja.",
+        importFreshness: importFreshness,
         sellable: loja.isSellable
       };
     }
@@ -4850,6 +4934,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       operationalTotal: operationalTotal,
       rupture: shortage > 0,
       captureLocation: location,
+      captureLocations: unique(currentCapture.map(stockPositionLocation).filter(Boolean)),
       captureStation: captureLocation ? captureLocation.estacao : "",
       captureRack: captureLocation ? captureLocation.rack : "",
       captureLine: captureLocation ? captureLocation.linha : "",
@@ -4863,6 +4948,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       stockAlert: shortage > 0 || hasNegative || (captureQty > 0 && !location) || originSuggested === "SEM_SALDO_CAPTACAO",
       alertMessage: alertMessage,
       operationalMessage: alertMessage || "Retirar da CAPTAÇÃO.",
+      importFreshness: importFreshness,
       sellable: captacao.isSellable
     };
   }
@@ -5227,6 +5313,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var skus = unique(candidates.map(function (position) { return position.codigoMaterial; }).filter(Boolean));
     var positions = await fetchActiveStockPositionsForSkus(skus);
+    await loadSkuImportMetadata(positions, activeWarehouseCode());
     var grouped = groupStockPositionsBySku(positions);
     var openRequests = await getOpenRequestsBySkus(skus);
     var suggestions = Object.keys(grouped).map(function (sku) {
@@ -6104,11 +6191,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     product.name = suggestion.name || product.name || "";
     product.storeBalance = suggestion.storeAvailable === null || suggestion.storeAvailable === undefined ? null : Number(suggestion.storeAvailable || 0);
     product.captureBalance = Number(suggestion.captureAvailable || 0);
-    product.captureLocation = suggestion.captureLocation || product.captureLocation || "";
-    product.captureStation = suggestion.captureStation || product.captureStation || "";
-    product.captureRack = suggestion.captureRack || product.captureRack || "";
-    product.captureLine = suggestion.captureLine || product.captureLine || "";
-    product.captureColumn = suggestion.captureColumn || product.captureColumn || "";
+    product.captureLocation = IS_CP_ALAMO ? (suggestion.captureLocation || product.captureLocation || "") : (suggestion.captureLocation || "");
+    product.captureStation = IS_CP_ALAMO ? (suggestion.captureStation || product.captureStation || "") : (suggestion.captureStation || "");
+    product.captureRack = IS_CP_ALAMO ? (suggestion.captureRack || product.captureRack || "") : (suggestion.captureRack || "");
+    product.captureLine = IS_CP_ALAMO ? (suggestion.captureLine || product.captureLine || "") : (suggestion.captureLine || "");
+    product.captureColumn = IS_CP_ALAMO ? (suggestion.captureColumn || product.captureColumn || "") : (suggestion.captureColumn || "");
+    product.importFreshness = suggestion.importFreshness || "";
     product.balanceWarning = suggestion.alertMessage || (suggestion.suggestedReplenishmentQty > 0 ? "Sugestao de reposicao: " + formatQty(suggestion.suggestedReplenishmentQty) + "." : "");
     return product;
   }
@@ -10383,7 +10471,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var positions = stockState.positionCache[stockCacheKey(item.warehouseCode, "CAPTACAO", item.codigoMaterial)];
     if (!positions || !positions.length) return null;
     var addresses = new Map();
-    var located = positions.flatMap(function (position) {
+    var located = currentCaptureLocations(positions, normalizeWarehouseCode(item.warehouseCode || activeWarehouseCode())).flatMap(function (position) {
       var address = replenishmentRouteAddress({
         localizacaoWms: position.codigoEndereco,
         captacaoEstacao: position.estacao,
@@ -10567,6 +10655,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<span><small>Localizacao CAPTACAO</small><b>" + escapeHtml(location) + "</b></span>",
       item.hasOpenRequest ? "<span><small>Pedido aberto</small><b>" + escapeHtml(displayReplenishmentStatus(item.openRequestStatus) + " | " + (item.openRequestRequester || "Solicitante não informado") + " | " + formatQty(item.openRequestPending || 0) + " un. pendentes" + (item.openRequestResponsible ? " | Responsável: " + item.openRequestResponsible : "")) + "</b></span>" : "",
       "</div>",
+      item.importFreshness ? "<p class=\"sku-unified-warning\">" + escapeHtml(item.importFreshness) + "</p>" : "",
       isRupture ? "" : "<div class=\"replenishment-actions\"><button class=\"primary-button\" data-create-replenishment-from-suggestion=\"" + escapeHtml(item.sku) + "\" type=\"button\">Criar pedido</button></div>",
       "</article>"
     ].join("");
@@ -10774,6 +10863,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         "<span><small>Quantidade disponivel</small><b>" + escapeHtml(product.captureBalance === null ? "Consultando..." : formatQty(product.captureBalance)) + "</b></span>",
         "</div>"
       ].join("");
+      if (product.importFreshness) $("replenishmentProductCard").appendChild(skuHubTextElement("p", product.importFreshness, "sku-unified-warning"));
       appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", replenishmentHasNoAvailableStock(product.captureBalance), true);
       return;
     }
@@ -10787,7 +10877,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "</div>",
       product.balanceWarning ? "<em>" + escapeHtml(product.balanceWarning) + "</em>" : ""
     ].join("");
-    appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", replenishmentHasNoAvailableStock(product.captureBalance), true);
+    if (product.importFreshness) $("replenishmentProductCard").appendChild(skuHubTextElement("p", product.importFreshness, "sku-unified-warning"));
+      appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", replenishmentHasNoAvailableStock(product.captureBalance), true);
   }
 
   function handleReplenishmentSkuInput() {
@@ -11711,6 +11802,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     addressingPresenceController = null;
     stockFreshnessState.generation += 1;
     stockFreshnessState.batches = [];
+    if (skuImportBatchMeta) skuImportBatchMeta.clear();
     stockFreshnessState.loading = false;
     if ($("stockFreshnessAlert")) $("stockFreshnessAlert").hidden = true;
     if (globalDashboardController) globalDashboardController.stop();
@@ -11856,14 +11948,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     try {
       var responses = await Promise.all(["LOJA", "CAPTACAO"].map(function (sourceType) {
         return supabaseDb.from("wms_stock_import_batches")
-          .select("warehouse_code,source_type,status,finished_at,updated_at,created_at")
+          .select("id,warehouse_code,source_type,status,finished_at,updated_at,created_at,import_mode,notes")
           .eq("warehouse_code", warehouseCode).eq("source_type", sourceType).eq("status", "COMPLETED")
           .order("finished_at", { ascending: false, nullsFirst: false }).limit(1);
       }));
       if (generation !== stockFreshnessState.generation || warehouseCode !== activeWarehouseCode()) return;
       var failed = responses.find(function (response) { return response.error; });
       if (failed) throw failed.error;
-      stockFreshnessState.batches = responses.flatMap(function (response) { return response.data || []; });
+      var nextBatches = responses.flatMap(function (response) { return response.data || []; });
+      nextBatches.forEach(function(batch){
+        var old=stockFreshnessState.batches.find(function(row){return row.source_type===batch.source_type && row.warehouse_code===warehouseCode;});
+        if (old && old.id!==batch.id) invalidateStockCacheForWarehouseSource(warehouseCode,batch.source_type,[]);
+      });
+      stockFreshnessState.batches = nextBatches;
       renderStockFreshnessAlert();
     } catch (error) {
       recordPerformanceError("stock-freshness", error);
@@ -17540,6 +17637,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!attendantView) {
       var uniqueAddresses = new Set(locations.map(function(binding){var addr=normalizeLocation(locationKeyFromBinding(binding));return addr.valid?addr.code:"";}).filter(Boolean));
       var model = skuUnifiedAddressModel(suggestion.officialLocation, suggestion.captureLocation, uniqueAddresses.size);
+      (suggestion.captureLocations || []).forEach(function(code){ if (code!==suggestion.captureLocation && code!==suggestion.officialLocation) model.entries.push({label:"Endereço Captação adicional",value:code}); });
       var addresses = skuHubTextElement("div", "", "sku-unified-addresses");
       if (model.mismatch) addresses.appendChild(skuHubTextElement("p","Divergência de endereçamento","sku-unified-warning"));
       if (model.multiple) addresses.appendChild(skuHubTextElement("p",uniqueAddresses.size+" endereços WMS — confira os demais em Gerenciar endereçamento.","sku-unified-warning"));
@@ -17577,6 +17675,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (noAvailableStock || stockUnverified || suggestion.captureFound===false) available.classList.add("sku-unified-unavailable");
     grid.appendChild(available);
     card.appendChild(grid);
+    if (suggestion.importFreshness) card.appendChild(skuHubTextElement("p", suggestion.importFreshness, "sku-unified-warning"));
     var replenishment = skuHubTextElement("div", "", "sku-unified-replenishment");
     replenishment.appendChild(skuHubTextElement("h4","Reposição"));
     if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": zeroException ? "Saldo 0 — solicitação liberada hoje. Confira o estoque físico e a entrada da NF." : "Sem saldo disponível na Captação.","sku-unified-warning"));
@@ -19199,8 +19298,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     item.suggestedStoreQty = Number(suggestion.suggestedStoreQty || 0);
     item.quantityShortage = Number(suggestion.quantityShortage || 0);
     item.stockBaseFound = suggestion.baseFound !== false;
-    item.stockAlert = suggestion.stockAlert === true;
-    item.stockAlertMessage = suggestion.alertMessage || suggestion.operationalMessage || "";
+    item.stockAlert = suggestion.stockAlert === true || /Não atualizado|Ausente na carga|não confirmada|não confirmadas/.test(suggestion.importFreshness || "");
+    item.stockAlertMessage = [suggestion.alertMessage || suggestion.operationalMessage || "", suggestion.importFreshness || ""].filter(Boolean).join(" | ");
     item.operationalMessage = suggestion.operationalMessage || suggestion.alertMessage || "";
     item.suggestedLocation = suggestion.captureLocation || "";
     item.captureLocationSnapshot = suggestion.captureLocation || "";
@@ -19351,7 +19450,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<div class=\"transfer-stock-snapshot" + (item.stockAlert ? " alert" : "") + "\">",
       "<span>Saldo loja <b>" + escapeHtml(transferStockValueLabel(item.storeAvailable, null)) + "</b></span>",
       "<span>Saldo captação <b>" + escapeHtml(transferStockValueLabel(item.captureAvailable, item)) + "</b></span>",
-      "<span>Retirar captação <b>" + formatQty(item.suggestedCaptureQty || 0) + "</b></span>"
+      "<span>Retirar captação <b>" + formatQty(item.suggestedCaptureQty || 0) + "</b></span>",
+      !IS_CP_ALAMO && item.stockAlertMessage ? "<small>" + escapeHtml(item.stockAlertMessage) + "</small>" : ""
     ];
     if (Number(item.suggestedStoreQty || 0) > 0) pieces.push("<span>Retirar loja <b>" + formatQty(item.suggestedStoreQty || 0) + "</b></span>");
     if (Number(item.quantityShortage || 0) > 0) pieces.push("<span class=\"danger-text\">Faltante <b>" + formatQty(item.quantityShortage) + "</b></span>");
