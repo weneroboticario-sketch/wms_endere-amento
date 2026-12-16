@@ -15,7 +15,7 @@ function harness(options={}) {
   elements.set("skuSearchInput",input);
   let stockCalls=0,addressCalls=0;
   const ctx=vm.createContext({
-    window:{AbortController,setTimeout,clearTimeout}, performance, Date, Promise,
+    window:{AbortController:globalThis.AbortController,setTimeout,clearTimeout}, performance, Date, Promise,
     authState:{currentUser:{id:"user",role:"ADMIN"}},skuAddressController:null,skuSearchRequestSeq:0,skuSearchTimer:null,lastSkuSearch:"",
     activeWarehouseCode:()=>"VDCG",canAccessScreen:()=>true,getActiveScreenId:()=>"consultaSku",
     $:id=>{if(!elements.has(id))elements.set(id,{replaceChildren(){},hidden:true});return elements.get(id);},
@@ -64,7 +64,7 @@ test("permission failure does not retry; cancelled requests do not start",async(
   await h.ctx.renderFastSkuSearch();
   assert.equal(h.calls().stockCalls,1);
   assert.ok(h.events.at(-1).error);
-  const controller=new AbortController();controller.abort();
+  const controller=new globalThis.AbortController();controller.abort();
   let calls=0;
   await assert.rejects(h.ctx.skuReadWithRecovery(controller.signal,()=>true,()=>{calls++;}),{name:"AbortError"});
   assert.equal(calls,0);
