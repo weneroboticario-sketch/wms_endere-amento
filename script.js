@@ -3900,7 +3900,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         incomingKeys[key] = true;
         if (Number(row.totalDisponivel || 0) < 0) metrics.negative += 1;
         var current = currentByKey[key];
-        if (current && !stockPositionChanged(current, row, sourceType)) {
+        // CAPTAÇÃO compares persisted values as well as the hash: an outdated hash
+        // must not cause a mismatching position to be skipped forever on retry.
+        var samePosition = current && (captureSafety
+          ? stockPositionComparable(current, sourceType) === stockPositionComparable(row, sourceType)
+          : !stockPositionChanged(current, row, sourceType));
+        if (samePosition) {
           metrics.unchanged += 1;
           if (!IS_CP_ALAMO && current.id) {
             if (captureSafety && current.lastSeenBatchId === batchId) alreadyConfirmed++;
@@ -4034,7 +4039,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("stockImportStatus", "Conferindo vinculos sem localizacao...", "warning");
       metrics.unlocatedBindingsRemoved = completeCapture && IS_CP_ALAMO ? await clearBindingsForUnlocatedStockImport(sourceType, parsed.rows, warehouseCode, batchId, now) : 0;
       setStatus("stockImportStatus", "Atualizando alertas de saldo negativo...", "warning");
-      metrics.alertRows = await generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now);
+      // A verified capture with no subsequent stock mutations can directly serve alerts.
+      // Avoid a third full database read for large partial loads.
+      metrics.alertRows = await generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now,
+        captureSafety && !metrics.zeroed && !metrics.deactivated ? verified : undefined);
       setStatus("stockImportStatus", "Finalizando lote da importacao...", "warning");
       if (captureSafety) await confirmProgress(parsed.rows.length, "Validação concluída. Finalizando lote.", true);
       updateLocalStockBatchProgress(batchId, {
@@ -4518,9 +4526,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
-  async function generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now) {
+  async function generateNegativeStockAlerts(warehouseCode, sourceType, batchId, now, verifiedPositions) {
     try {
-      var positions = await fetchActiveStockPositions("CAPTACAO");
+      var positions = Array.isArray(verifiedPositions) ? verifiedPositions : await fetchActiveStockPositions("CAPTACAO");
       var grouped = groupStockPositionsBySku(positions);
       var activeNegativeSkus = {};
       var rows = Object.keys(grouped).map(function (sku) {
