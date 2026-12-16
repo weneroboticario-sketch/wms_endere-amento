@@ -44,27 +44,35 @@ test("import deduplicates by the database key despite different address descript
 test("retrying a partial import reuses the existing row ID when address metadata changes", async () => {
   const written = [];
   const existing = { id: "previous-import-row", codigoMaterial: "00178", codigoEndereco: "A-1", estacao: "Old", sourceType: "CAPTACAO", totalDisponivel: 2 };
+  let batch;
+  let saved = existing;
+  const query = { select(){return query}, eq(){return query}, order(){return query}, limit(){return Promise.resolve({data:[],error:null})},
+    update(patch){Object.assign(batch,patch);return query}, then(resolve){return resolve({data:[{id:batch.id}],error:null})} };
   const api = loadFunctions(["stockPositionOperationalKey", "saveStockImportBatch"], {
+    IS_CP_ALAMO: false, window: {crypto: globalThis.crypto}, TextEncoder,
     randomId: () => "retry-batch", nowIso: () => "2026-10-13T15:00:00Z",
-    createIdempotencyKey: () => "retry", authState: { currentUser: null },
+    createIdempotencyKey: () => "retry", authState: { currentUser: {id:"operator"} },
+    supabaseDb:{from:()=>query},
     closeInterruptedStockImportBatches: async () => {},
-    insertStockBatchWithFallback: async () => ({ error: null }),
-    updateLocalStockBatchProgress: () => {}, fetchActiveStockPositions: async () => [existing],
+    insertStockBatchWithFallback: async value => {batch={...value};return {error:null}},
+    updateLocalStockBatchProgress: () => {}, fetchActiveStockPositions: async () => [saved],
     setStatus: () => {}, stockImportSkuKeysWithoutLocation: () => [],
     calculateStockRecordHash: () => "new", stockPositionChanged: () => true,
+    stockPositionComparable: row => JSON.stringify([row.codigoMaterial,row.codigoEndereco,row.estacao,row.totalDisponivel]),
     toDbStockPosition: row => row,
-    upsertStockImportPositions: async rows => written.push(...rows),
+    upsertStockImportPositions: async (rows,_w,_s,_batch,progress) => {written.push(...rows);saved=rows[0];await progress({processed:rows.length,total:rows.length})},
     stockPositionLocation: row => row.codigoEndereco,
     updateStockRowsByIds: async () => {},
     syncBindingsFromLocatedStockImport: async () => ({ synced: 0, created: 0, duplicatesRemoved: 0, changedSkus: [] }),
     clearBindingsForUnlocatedStockImport: async () => 0,
     generateNegativeStockAlerts: async () => 0,
     updateStockBatchMetrics: async () => {},
+    formatSupabaseError: e=>e.message, recordPerformanceError: ()=>{},
     stockSourceLabel: value => value, stockImportModeLabel: value => value
   });
   await api.saveStockImportBatch("CAPTACAO", "retry.xlsx", {
     rows: [{ ...existing, id: undefined, estacao: "New", totalDisponivel: 5 }], ignored: 0, errors: []
-  }, "CARGA_COMPLETA");
+  }, "CARGA_PARCIAL");
   assert.equal(written.length, 1);
   assert.equal(written[0].id, "previous-import-row");
   assert.equal(written[0].totalDisponivel, 5);
