@@ -1758,7 +1758,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       supabaseDb = null;
       return false;
     }
-    supabaseDb = createWmsSupabaseClient(supabaseConfig.url, supabaseConfig.key);
+    supabaseDb = createWmsSupabaseClient(supabaseConfig.url, supabaseConfig.key, { boundedAuth: !IS_CP_ALAMO });
     productsTableAvailable = true;
     historySchemaAvailable = true;
     return true;
@@ -6970,7 +6970,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       await invokeUserAdministration(supabaseDb, { action: "complete-password-change" }).catch(function (error) {
         console.warn("Senha atualizada, mas o perfil não confirmou a troca:", error);
       });
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       passwordRecoveryActive = false;
       $("passwordRecoveryModal").hidden = true;
       var cleanUrl = new window.URL(window.location.href);
@@ -6996,9 +6996,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var savedSession = null;
     try {
-      savedSession = await getCurrentAuthSession(supabaseDb);
+      savedSession = await withLoginDeadline(function () { return getCurrentAuthSession(supabaseDb); });
     } catch (error) {
       console.warn("Nao foi possivel restaurar a sessao Auth:", error);
+      if (!IS_CP_ALAMO) {
+        showLogin("Não foi possível restaurar a sessão. Entre novamente.", "warning");
+        return;
+      }
     }
     if (passwordRecoveryActive && savedSession && savedSession.user) {
       activatePasswordRecovery(savedSession);
@@ -7008,10 +7012,27 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       showLogin("", "");
       return;
     }
+    if (!IS_CP_ALAMO) {
+      try {
+        var profile = await loadLoginProfile(savedSession);
+        var warehouse = profile && resolveLoginWarehouseForUser(profile, "");
+        if (!warehouse) {
+          showLogin("Seu usuário não tem acesso ativo a um estoque.", "error");
+          return;
+        }
+        authState.currentUser = profile;
+        authState.currentSession = savedSession;
+        setActiveWarehouse(warehouse);
+        if (await enforceFirstPasswordChange(profile)) await enterAuthenticatedApp(false);
+      } catch (error) {
+        showLogin(serviceFailureMessage(error) || error.message, "error");
+      }
+      return;
+    }
     await ensureWarehousesLoaded();
     var loaded = await ensureUsersLoaded({ repair: false });
     if (!loaded) {
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       showLogin("Usuario ou senha invalidos", "error");
       return;
     }
@@ -7027,7 +7048,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       requestBrowserNotificationPermission();
       return;
     }
-    await signOutAuthSession(supabaseDb).catch(function () {});
+    await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
     showLogin("Usuario ou senha invalidos", "error");
   }
 
@@ -7244,6 +7265,34 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return true;
   }
 
+  async function withLoginDeadline(operation) {
+    if (IS_CP_ALAMO) return operation();
+    var timer;
+    try {
+      return await Promise.race([
+        Promise.resolve().then(operation),
+        new Promise(function (_, reject) {
+          timer = window.setTimeout(function () {
+            reject(new Error("Tempo limite ao conectar com o WMS. Tente novamente."));
+          }, 12000);
+        })
+      ]);
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function loadLoginProfile(session) {
+    var response = await withLoginDeadline(function () {
+      return supabaseDb.from("wms_users").select(userSelectColumnList().join(","))
+        .eq("auth_user_id", session.user.id).eq("active", true)
+        .abortSignal(window.AbortSignal.timeout(10000));
+    });
+    if (response.error) throw new Error("Não foi possível consultar suas permissões. Tente novamente.");
+    var rows = (response.data || []).filter(function (row) { return row.archived !== true; });
+    return rows.length === 1 ? fromDbUser(rows[0]) : null;
+  }
+
   async function handleLogin() {
     if (authState.loginInProgress) return;
     authState.loginInProgress = true;
@@ -7262,7 +7311,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var authLoginIdentifier = login;
     if (login.indexOf("@") === -1) {
-      var resolvedLogin = await supabaseDb.rpc("wms_resolve_login_email", { p_identifier: login });
+      var resolvedLogin = await withLoginDeadline(function () {
+        var query = supabaseDb.rpc("wms_resolve_login_email", { p_identifier: login });
+        return IS_CP_ALAMO ? query : query.abortSignal(window.AbortSignal.timeout(10000));
+      });
+      if (!IS_CP_ALAMO && resolvedLogin.error) throw new Error(serviceFailureMessage(resolvedLogin.error) || "Não foi possível localizar seu usuário ou matrícula. Tente novamente.");
       if (!resolvedLogin.error && resolvedLogin.data && String(resolvedLogin.data).trim()) {
         authLoginIdentifier = String(resolvedLogin.data).trim();
       }
@@ -7271,25 +7324,30 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("loginStatus", serviceFailureMessage(resolvedLogin.error), "error");
       return;
     }
-    var authResponse = await signInWithUsername(supabaseDb, authLoginIdentifier, password, AUTH_EMAIL_DOMAIN);
+    var authResponse = await withLoginDeadline(function () { return signInWithUsername(supabaseDb, authLoginIdentifier, password, AUTH_EMAIL_DOMAIN); });
     if (authResponse.error || !authResponse.data || !authResponse.data.session) {
       setStatus("loginStatus", (!IS_CP_ALAMO && serviceFailureMessage(authResponse.error)) || "Usuario ou senha invalidos", "error");
       return;
     }
+    var user;
+    if (!IS_CP_ALAMO) {
+      user = await loadLoginProfile(authResponse.data.session);
+    } else {
     await ensureWarehousesLoaded();
     moduleLoadState.users = false;
     var loaded = await ensureUsersLoaded({ repair: false });
-    var user = loaded && authState.users.find(function (item) {
+    user = loaded && authState.users.find(function (item) {
       return item.authUserId === authResponse.data.session.user.id && item.active && item.archived !== true;
     });
+    }
     if (!user) {
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       setStatus("loginStatus", "Usuario ou senha invalidos", "error");
       return;
     }
     var selectedWarehouse = resolveLoginWarehouseForUser(user, "");
     if (!selectedWarehouse) {
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       setStatus("loginStatus", "Usuario ou senha invalidos", "error");
       return;
     }
@@ -7305,7 +7363,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     requestBrowserNotificationPermission();
     } catch (error) {
       console.error("Erro ao entrar:", error);
-      showLogin((!IS_CP_ALAMO && serviceFailureMessage(error)) || "Usuario ou senha invalidos", "error");
+      showLogin(IS_CP_ALAMO ? "Usuario ou senha invalidos" : (serviceFailureMessage(error) || error.message || "Falha temporária. Tente novamente."), "error");
     } finally {
       authState.loginInProgress = false;
       if (loginButton) {
@@ -7322,6 +7380,26 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     applyRoleClass();
     updateLoggedUserUi();
     applyRolePermissions();
+    if (!IS_CP_ALAMO) {
+      var session = authState.currentSession;
+      resetSessionInactivityTimeout();
+      var initialScreen = defaultScreenForUser();
+      void showScreen(initialScreen).catch(function (error) {
+        recordPerformanceError("tela-inicial", error);
+        if (authState.currentSession === session) showToast("Falha ao carregar a tela. Abra o módulo novamente.", "warning");
+      });
+      void ensureWarehousesLoaded().catch(function (error) { recordPerformanceError("estoques", error); });
+      if (!isGlobalDashboardScope() && authState.currentUser.role !== "CAIXA") {
+        void ensureOperationalCatalog().catch(function (error) { recordPerformanceError("catalogo", error); });
+      }
+      ensureCaixaAlerts();
+      if (!isGlobalDashboardScope() && authState.currentUser.role !== "CAIXA") {
+        startTaskPolling();
+        startLeaderLiveSync();
+      }
+      if (showWelcome) showToast("Bem-vindo, " + authState.currentUser.name + ".", "success");
+      return;
+    }
     ensureCaixaAlerts();
     if (isGlobalDashboardScope()) {
       resetSessionInactivityTimeout();
@@ -7455,7 +7533,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     await pauseLocalCacheForContextChange("logout");
     if (sessionInactivityTimer) window.clearTimeout(sessionInactivityTimer);
     sessionInactivityTimer = null;
-    if (isSupabaseReady()) await signOutAuthSession(supabaseDb).catch(function () {});
+    if (isSupabaseReady()) await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
     taskSound.stop();
     taskAlertState.pendingSound = false;
     authState.currentUser = null;
@@ -7544,13 +7622,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!user || !user.mustChangePassword) return true;
     var password = window.prompt("Primeiro acesso: informe uma nova senha com pelo menos 8 caracteres.");
     if (!password || password.length < 8) {
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       showLogin("A troca da senha temporaria e obrigatoria.", "warning");
       return false;
     }
     var confirmPassword = window.prompt("Confirme a nova senha.");
     if (password !== confirmPassword) {
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       showLogin("As senhas nao conferem. Entre novamente para tentar.", "warning");
       return false;
     }
@@ -7560,7 +7638,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       user.mustChangePassword = false;
       return true;
     } catch (error) {
-      await signOutAuthSession(supabaseDb).catch(function () {});
+      await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
       showLogin("Nao foi possivel atualizar a senha. Entre novamente.", "error");
       return false;
     }
