@@ -29,6 +29,7 @@ import {
   normalizeRecoveryEmail,
   requestPasswordRecovery,
   refreshCurrentAuthSession,
+  retryLoginLookup,
   signInWithUsername,
   signOutAuthSession
 } from "./src/auth.js";
@@ -7282,8 +7283,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  function readLoginData(operation) {
+    return retryLoginLookup(function () {
+      return withLoginDeadline(operation);
+    }, function (error, status) {
+      return [500, 502, 503, 504].includes(Number(status || error.status)) ||
+        isSupabaseTransientNetworkError(error) || String(error.message).includes("Tempo limite");
+    }, delay);
+  }
+
   async function loadLoginProfile(session) {
-    var response = await withLoginDeadline(function () {
+    var response = await readLoginData(function () {
       return supabaseDb.from("wms_users").select(userSelectColumnList().join(","))
         .eq("auth_user_id", session.user.id).eq("active", true)
         .abortSignal(window.AbortSignal.timeout(10000));
@@ -7311,7 +7321,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var authLoginIdentifier = login;
     if (login.indexOf("@") === -1) {
-      var resolvedLogin = await withLoginDeadline(function () {
+      var resolvedLogin = await (IS_CP_ALAMO ? withLoginDeadline : readLoginData)(function () {
         var query = supabaseDb.rpc("wms_resolve_login_email", { p_identifier: login });
         return IS_CP_ALAMO ? query : query.abortSignal(window.AbortSignal.timeout(10000));
       });

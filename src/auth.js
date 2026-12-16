@@ -1,5 +1,17 @@
 const DEFAULT_AUTH_DOMAIN = "wms.local";
 
+export async function retryLoginLookup(lookup, isTransient, wait) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const result = await lookup();
+      if (attempt > 0 || !result.error || !isTransient(result.error, result.status)) return result;
+    } catch (error) {
+      if (attempt > 0 || !isTransient(error)) throw error;
+    }
+    await wait(500);
+  }
+}
+
 export function normalizeAuthIdentifier(value) {
   return String(value || "").replace(/\s+/g, "").trim().toLowerCase();
 }
