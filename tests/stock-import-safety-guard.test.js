@@ -39,6 +39,7 @@ test('active false fica restrito a limpeza estrutural, nao a ausencia de snapsho
   const source=await readFile(new URL('../script.js',import.meta.url),'utf8');
   const start=source.indexOf('var deactivatedPositions = currentRows.filter');
   const block=source.slice(start,start+1800);
-  assert.match(block,/return duplicateActiveIds\[position\.id\] \|\| becameUnlocated/);
+  assert.match(block,/return duplicateActiveIds\[position\.id\] \|\| obsoleteCaptureAddress\(position\) \|\| \(completeCapture && becameUnlocated\)/);
+  assert.match(block,/if \(captureSafety && importMode !== "CARGA_COMPLETA"\) return false/);
   assert.doesNotMatch(block,/!incomingKeys/);
 });
