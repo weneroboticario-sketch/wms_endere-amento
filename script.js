@@ -2,6 +2,7 @@ import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadshee
 import { combineTransferExcelPreviews } from './src/transfer-excel-batch.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
 import { mountOfficialImageImporter } from "./src/official-image-importer.js";
+import { showOfficialSkuImage } from "./src/sku-product-image.js";
 import { openShelfBarcodeScanner } from "./src/shelf-barcode-scanner.js";
 import {shelfCompactAddressHtml,shelfCompactProductHtml} from "./src/shelf-compact-view.js";
 import { openTransferBarcodeScanner } from "./src/transfer-barcode-camera.js";
@@ -17620,6 +17621,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     card.appendChild(skuHubTextElement("p","Consultando saldo…","muted"));
     hub.replaceChildren(card);hub.hidden=false;
+    if (supabaseDb) void showOfficialSkuImage({client:supabaseDb,root:hub,sku:sku,name:findProductName(sku)||(locations[0]&&locations[0].productName)});
     skuSearchState={currentSku:sku,locations:locations,stockSuggestion:null,stockError:"Saldo ainda não confirmado."};
   }
 
@@ -17652,6 +17654,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var fallback=!!stockError&&!!recent;
       var view=fallback?buildStockSuggestion(sku,0,recent.positions,warehouse):stockSuggestion;
       renderSkuOperationalHub(sku,locations,view,stockError,{addressConfirmed:addressConfirmed,cachedStock:fallback,cachedAt:fallback?recent.at:""});
+      void showOfficialSkuImage({client:supabaseDb,root:$("skuOperationalHub"),sku:sku,name:findProductName(sku)||(locations[0]&&locations[0].productName)});
       var failedStatus = canUseNetwork() ? "Não foi possível confirmar o saldo no servidor. Atualize a consulta." : "Sem conexão. Atualize a consulta quando a conexão voltar.";
       setStatus("skuSearchStatus",stockError?(fallback?"Saldo local (não confirmado). "+failedStatus:failedStatus):(addressConfirmed||isAttendant()?"Saldo consultado.":"Saldo consultado; endereço WMS ainda não confirmado."),stockError||(!addressConfirmed&&!isAttendant())?"warning":"success");
       $("skuResultActions").hidden=isAttendant();
