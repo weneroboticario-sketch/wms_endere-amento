@@ -1,6 +1,7 @@
 import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadsheet.js';
 import { combineTransferExcelPreviews } from './src/transfer-excel-batch.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
+import { mountOfficialImageImporter } from "./src/official-image-importer.js";
 import { openShelfBarcodeScanner } from "./src/shelf-barcode-scanner.js";
 import {shelfCompactAddressHtml,shelfCompactProductHtml} from "./src/shelf-compact-view.js";
 import { openTransferBarcodeScanner } from "./src/transfer-barcode-camera.js";
@@ -9035,6 +9036,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!canAccessScreen(screenId)) {
       showToast("Acesso não autorizado.", "error");
       screenId = defaultScreenForUser();
+    }
+    if (screenId === "consultaSku" && !IS_CP_ALAMO && ["ADMINISTRADOR", "SUPERVISOR"].includes(authState.currentUser.role)) {
+      mountOfficialImageImporter({ root: $("consultaSku"), client: function () { return supabaseDb; }, getUser: function () { return authState.currentUser; } });
     }
     if (screenId === "reposicao") updateReplenishmentScheduleUi();
     if (screenId === "transferencias" && authState.currentUser.role === "OPERADOR") {
