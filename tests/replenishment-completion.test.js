@@ -41,6 +41,7 @@ test("partial completion closes the request and exports only the attended quanti
 test("completion is visible for authorized partial attendants and hidden without attendance or permission", () => {
   const context = vm.createContext({
     replenishmentIsScheduledForFuture: () => false,
+    eligibleReplenishmentBatchRow: () => false,
     canClaimReplenishmentRequest: () => false,
     canReturnReplenishmentRequest: () => false,
     isGlobalAdminUser: () => false,
