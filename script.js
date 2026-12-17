@@ -1,3 +1,4 @@
+import { canCompleteReplenishmentInBatch, completeReplenishmentBatch, replenishmentBatchVersion } from "./src/replenishment-batch.js";
 import { stockImportNoticesHtml, stockImportSummaryHtml } from "./src/stock-import-notice.js";
 import { transferPreviewRowsHtml } from "./src/transfer-preview.js";
 import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadsheet.js';
@@ -404,6 +405,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     loading: false,
     warehouseFilter: "ALL"
   };
+  var replenishmentBatchSelection = { scope: "", versions: new Map() };
   var replenishmentState = {
     requests: [],
     activeFilter: "",
@@ -10724,8 +10726,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
     var batchList = $("replenishmentList");
     if (batchList.querySelector("[data-replenishment-batch-select]")) {
-      batchList.insertAdjacentHTML("afterbegin", '<div class="replenishment-actions"><label><input type="checkbox" data-replenishment-batch-all> Selecionar todos visíveis</label><span data-replenishment-batch-summary>0 pedidos · 0 un.</span><button type="button" class="primary-button" data-replenishment-batch-complete disabled>Concluir selecionados</button></div>');
+      batchList.insertAdjacentHTML("afterbegin", '<div class="replenishment-actions" role="group" aria-label="Conclusão em lote"><label><input type="checkbox" data-replenishment-batch-all> Selecionar todos visíveis</label><span data-replenishment-batch-summary aria-live="polite"></span><button type="button" class="secondary-button" data-replenishment-batch-clear>Desmarcar todos</button><button type="button" class="primary-button" data-replenishment-batch-complete>Concluir selecionados</button><button type="button" class="secondary-button" data-replenishment-batch-complete-all>Concluir lote visível</button></div>');
     }
+    syncReplenishmentBatchSelection(batchList);
     var photoContext = stockVerificationContext();
     if (photoContext) $("replenishmentList").querySelectorAll("[data-replenishment-photo-sku]").forEach(function (host) {
       mountProductPhoto(host, photoContext, host.dataset.replenishmentPhotoSku, {compact:true, editable:false});
@@ -11068,7 +11071,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     if (canManage && item.status !== "CANCELADO" && item.status !== "CONCLUIDO") actions.push("<button class=\"danger-button\" data-replenishment-cancel=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (item.cancellationRequestedAt ? "Confirmar cancelamento" : "Cancelar") + "</button>");
     if (isGlobalAdminUser(authState.currentUser) && item.isTest) actions.push("<button class=\"danger-button\" data-replenishment-delete=\"" + escapeHtml(item.id) + "\" type=\"button\">Excluir teste</button>");
-    if (!futureScheduled && authState.currentUser && item.responsavelId === authState.currentUser.id && item.status === "SEPARADO" && Number(item.attendedQty) > 0 && Number(item.attendedQty) >= Number(item.requestedQty) && !item.cancellationRequestedAt) {
+    if (canWork && eligibleReplenishmentBatchRow(item)) {
       actions.push('<label><input type="checkbox" data-replenishment-batch-select value="' + escapeHtml(item.id) + '"> Selecionar</label>');
     }
     return "<div class=\"replenishment-actions\">" + actions.join("") + "</div>";
@@ -11334,27 +11337,43 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
       return;
     }
-    if (target.hasAttribute("data-replenishment-batch-complete")) {
-      var selected = Array.from($("replenishmentList").querySelectorAll("[data-replenishment-batch-select]:checked")).map(function (node) { return node.value; });
-      var userId = authState.currentUser && authState.currentUser.id;
-      var eligible = function (row) { return row && userId && row.responsavelId === userId && row.status === "SEPARADO" && Number(row.attendedQty) > 0 && Number(row.attendedQty) >= Number(row.requestedQty) && !row.cancellationRequestedAt; };
-      var rows = Array.from(new Set(selected)).map(getReplenishmentById).filter(eligible);
-      if (!rows.length) { showToast("Selecione pedidos separados por você.", "warning"); return; }
+    if (target.hasAttribute("data-replenishment-batch-clear")) {
+      replenishmentBatchSelection.versions.clear();
+      syncReplenishmentBatchSelection($("replenishmentList"));
+      return;
+    }
+    if (target.matches("[data-replenishment-batch-complete], [data-replenishment-batch-complete-all]")) {
+      var batchRoot = $("replenishmentList");
+      syncReplenishmentBatchSelection(batchRoot);
+      var selector = target.hasAttribute("data-replenishment-batch-complete-all") ? "[data-replenishment-batch-select]" : "[data-replenishment-batch-select]:checked";
+      var rows = Array.from(batchRoot.querySelectorAll(selector), function (box) {
+        return getReplenishmentById(box.value);
+      }).filter(eligibleReplenishmentBatchRow);
+      if (!rows.length) { showToast("Selecione pedidos separados e conferidos por você.", "warning"); return; }
+      var actorId = authState.currentUser.id, warehouse = activeWarehouseCode();
       var units = rows.reduce(function (sum, row) { return sum + Number(row.attendedQty); }, 0);
       if (!window.confirm("Concluir " + rows.length + " pedidos, total de " + formatQty(units) + " unidades?")) return;
       if (!beginTransferAction("reposicao:lote", target, "Concluindo...")) return;
-      var done = 0, failed = [];
       try {
-        for (var row of rows) {
-          try {
-            if (!authState.currentUser || authState.currentUser.id !== userId || !eligible(getReplenishmentById(row.id))) throw new Error("Pedido alterado.");
-            await completeReplenishmentRequest(row.id, "");
-            done++;
-          } catch (error) { failed.push(row.codigoMaterial + ": " + formatSupabaseError(error)); }
-        }
-        await refreshReplenishmentData();
-        showToast(done + " pedidos concluídos." + (failed.length ? " Falhas: " + failed.join("; ") : ""), failed.length ? "warning" : "success");
-      } finally { endTransferAction(target); }
+        var result = await completeReplenishmentBatch(rows, {
+          current: getReplenishmentById,
+          eligible: function (row) {
+            return authState.currentUser?.id === actorId && activeWarehouseCode() === warehouse && eligibleReplenishmentBatchRow(row);
+          },
+          complete: function (id) { return completeReplenishmentRequest(id, ""); }
+        });
+        result.completed.forEach(function (id) { replenishmentBatchSelection.versions.delete(id); });
+        var refreshFailed = false;
+        try { await refreshReplenishmentData(); }
+        catch (error) { refreshFailed = true; recordPerformanceError("reposicao-lote-atualizacao", error); }
+        var message = result.completed.length + " pedidos com conclusão confirmada.";
+        if (result.failed.length) message += " Sem confirmação: " + result.failed.map(function (entry) { return entry.sku; }).join(", ") + ". Confira a fila antes de tentar novamente.";
+        if (refreshFailed) message += " A atualização da fila falhou.";
+        setStatus("replenishmentQueueStatus", message, result.failed.length || refreshFailed ? "warning" : "success");
+      } finally {
+        endTransferAction(target);
+        syncReplenishmentBatchSelection($("replenishmentList"));
+      }
       return;
     }
     var id = target.dataset.replenishmentClaim || target.dataset.replenishmentReturn || target.dataset.replenishmentStart || target.dataset.replenishmentAttend || target.dataset.replenishmentNostock || target.dataset.replenishmentComplete || target.dataset.replenishmentCancel || target.dataset.replenishmentDelete;
@@ -11422,19 +11441,47 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  function eligibleReplenishmentBatchRow(row) {
+    return !IS_CP_ALAMO && canCompleteReplenishmentInBatch(row, authState.currentUser, activeWarehouseCode(), row && replenishmentIsScheduledForFuture(row));
+  }
+
+  function syncReplenishmentBatchSelection(root) {
+    var scope = JSON.stringify([authState.currentUser?.id, activeWarehouseCode()]);
+    if (scope !== replenishmentBatchSelection.scope) replenishmentBatchSelection.versions.clear();
+    replenishmentBatchSelection.scope = scope;
+    var boxes = Array.from(root.querySelectorAll("[data-replenishment-batch-select]"));
+    var retained = new Map();
+    var units = 0;
+    boxes.forEach(function (box) {
+      var row = getReplenishmentById(box.value);
+      box.checked = eligibleReplenishmentBatchRow(row) && replenishmentBatchSelection.versions.get(box.value) === replenishmentBatchVersion(row);
+      if (!box.checked) return;
+      retained.set(box.value, replenishmentBatchVersion(row));
+      units += Number(row.attendedQty);
+    });
+    replenishmentBatchSelection.versions = retained;
+    var all = root.querySelector("[data-replenishment-batch-all]");
+    if (!all) return;
+    all.checked = retained.size === boxes.length;
+    all.indeterminate = retained.size > 0 && retained.size < boxes.length;
+    root.querySelector("[data-replenishment-batch-summary]").textContent = retained.size + " pedidos · " + formatQty(units) + " un.";
+    root.querySelector("[data-replenishment-batch-complete]").disabled = retained.size === 0;
+    root.querySelector("[data-replenishment-batch-clear]").disabled = retained.size === 0;
+  }
+
   async function handleReplenishmentActionChange(event) {
     if (isAttendant()) return;
     if (event.target.matches("[data-replenishment-batch-all], [data-replenishment-batch-select]")) {
       var root = $("replenishmentList");
-      var boxes = Array.from(root.querySelectorAll("[data-replenishment-batch-select]"));
-      var all = root.querySelector("[data-replenishment-batch-all]");
-      if (event.target === all) boxes.forEach(function (box) { box.checked = all.checked; });
-      var checked = boxes.filter(function (box) { return box.checked; });
-      var units = checked.reduce(function (sum, box) { var row = getReplenishmentById(box.value); return sum + Number(row ? row.attendedQty || 0 : 0); }, 0);
-      all.checked = checked.length === boxes.length;
-      all.indeterminate = checked.length > 0 && checked.length < boxes.length;
-      root.querySelector("[data-replenishment-batch-summary]").textContent = checked.length + " pedidos · " + formatQty(units) + " un.";
-      root.querySelector("[data-replenishment-batch-complete]").disabled = checked.length === 0;
+      var boxes = event.target.hasAttribute("data-replenishment-batch-all")
+        ? root.querySelectorAll("[data-replenishment-batch-select]") : [event.target];
+      var checked = event.target.checked;
+      Array.from(boxes).forEach(function (box) {
+        var row = getReplenishmentById(box.value);
+        if (checked && eligibleReplenishmentBatchRow(row)) replenishmentBatchSelection.versions.set(box.value, replenishmentBatchVersion(row));
+        else replenishmentBatchSelection.versions.delete(box.value);
+      });
+      syncReplenishmentBatchSelection(root);
       return;
     }
     var select = event.target.closest("[data-replenishment-assign]");
