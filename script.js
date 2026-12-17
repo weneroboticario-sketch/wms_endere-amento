@@ -1,3 +1,4 @@
+import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
 import { operationalControlSignals } from "./src/operational-control.js";
 import { canCompleteReplenishmentInBatch, completeReplenishmentBatch, replenishmentBatchVersion } from "./src/replenishment-batch.js";
 import { stockImportNoticesHtml, stockImportSummaryHtml } from "./src/stock-import-notice.js";
@@ -408,6 +409,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   };
   var replenishmentBatchSelection = { scope: "", versions: new Map() };
   var replenishmentState = {
+    sync: null,
     requests: [],
     activeFilter: "",
     renderLimit: REPLENISHMENT_RENDER_PAGE_SIZE,
@@ -964,6 +966,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     moduleLoadPromises.stock = null;
     replenishmentState.loadingPromise = null;
     replenishmentState.loadingWarehouseCode = "";
+    replenishmentState.sync = null;
     if (!keepUsers) {
       moduleLoadState.users = false;
       moduleLoadState.warehouses = false;
@@ -1158,7 +1161,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function bindConnectivityEvents() {
-    window.addEventListener("online", updateConnectivityUi);
+    window.addEventListener("online", function () {
+      updateConnectivityUi();
+      if (!IS_CP_ALAMO && authState.currentUser && moduleLoadState.replenishment) {
+        void refreshReplenishmentData().catch(function (error) { recordPerformanceError("reposicao-reconexao", error); });
+      }
+    });
     window.addEventListener("offline", updateConnectivityUi);
   }
 
@@ -2161,7 +2169,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var warehouse = activeWarehouseCode();
     var actor = authState.currentUser && authState.currentUser.id;
     var generation = realtimeState.syncGeneration;
-    var columns = tableName === "wms_transfers" ? transferSummarySelectColumns() : tableName === "wms_transfer_items" ? transferItemDetailSelectColumns() : "*";
+    var columns = tableName === "wms_transfers" ? transferSummarySelectColumns() : tableName === "wms_transfer_items" ? transferItemDetailSelectColumns() : tableName === "wms_replenishment_requests" ? replenishmentRequestSelectColumns() : "*";
     try {
       return await readIncrementalPages(async function (cursor, pageSize) {
         var response = await selectRowsWithMissingColumnFallback(tableName, columns, function (query) {
@@ -5686,7 +5694,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function hydrateReplenishmentDataFromCache(warehouseCode) {
     var requestedWarehouseCode = normalizeWarehouseCode(warehouseCode || activeWarehouseCode());
+    var actor = authState.currentUser;
     var cached = await readModuleCacheForWarehouse("replenishmentData", requestedWarehouseCode);
+    if (!IS_CP_ALAMO && (authState.currentUser !== actor || activeWarehouseCode() !== requestedWarehouseCode || replenishmentState.requests.length)) return false;
     if (!cached || !Array.isArray(cached.requests)) return false;
     replenishmentState.requests = cached.requests.filter(function (request) {
       return normalizeWarehouseCode(request.warehouseCode) === requestedWarehouseCode;
@@ -5700,22 +5710,24 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return replenishmentState.loadingPromise;
     }
     replenishmentState.loadingWarehouseCode = requestedWarehouseCode;
-    replenishmentState.loadingPromise = performReplenishmentLoad(requestedWarehouseCode).finally(function () {
-      if (replenishmentState.loadingWarehouseCode === requestedWarehouseCode) {
+    var loading = performReplenishmentLoad(requestedWarehouseCode).finally(function () {
+      if (replenishmentState.loadingPromise === loading) {
         replenishmentState.loadingPromise = null;
         replenishmentState.loadingWarehouseCode = "";
       }
     });
-    return replenishmentState.loadingPromise;
+    replenishmentState.loadingPromise = loading;
+    return loading;
   }
 
   async function performReplenishmentLoad(requestedWarehouseCode) {
     var loadStartedAt = performance.now();
+    var routeActor = authState.currentUser;
     var loadedFromCache = replenishmentState.requests.length > 0;
     if (!loadedFromCache) loadedFromCache = await hydrateReplenishmentDataFromCache(requestedWarehouseCode);
     if (!isSupabaseReady() || !canUseNetwork()) return loadedFromCache;
+    if (activeWarehouseCode() !== requestedWarehouseCode || authState.currentUser !== routeActor) return false;
     var routeChanges = new Map();
-    var routeActor = authState.currentUser;
     var isCurrent = function () { return activeWarehouseCode() === requestedWarehouseCode && authState.currentUser === routeActor && replenishmentState.routeChanges === routeChanges; };
     replenishmentState.routeChanges = routeChanges;
     try {
@@ -5729,6 +5741,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (response.error) throw response.error;
       if (activeWarehouseCode() !== requestedWarehouseCode) return false;
       var recent = response.data || [];
+      var snapshots = [recent];
       if (usesReplenishmentRoute()) {
         var active = await loadActiveReplenishmentPages(function (after, size) {
           var query = supabaseDb.from("wms_replenishment_requests")
@@ -5740,8 +5753,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           return after === null ? query : query.gt("id", after);
         }, isCurrent);
         if (!active) return false;
-        var merged = new Map(recent.filter(function (row) { return !isReplenishmentVisibleInActiveQueue(row); }).map(function (row) { return [row.id, row]; }));
-        active.forEach(function (row) { merged.set(row.id, row); });
+        snapshots = [recent.filter(function (row) { return !isReplenishmentVisibleInActiveQueue(row); }), active];
         // The recent-120 window is insufficient for an operator's daily completion count.
         if (routeActor?.role === "OPERADOR") {
           var localDay = replenishmentCompletionDay();
@@ -5759,14 +5771,20 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
             return after === null ? query : query.gt("id", after);
           }, isCurrent);
           if (!ownCompletedToday) return false;
-          ownCompletedToday.forEach(function (row) { merged.set(row.id,row); });
+          snapshots.push(ownCompletedToday);
         }
-        routeChanges.forEach(function (row, id) { if (row) merged.set(id, row); else merged.delete(id); });
-        recent = Array.from(merged.values());
+
       }
       if (!isCurrent()) return false;
-      replenishmentState.requests = recent.map(fromDbReplenishmentRequest);
+      replenishmentState.requests = IS_CP_ALAMO ? recent.map(fromDbReplenishmentRequest) : reconcileReplenishmentSnapshot(
+        replenishmentState.requests.filter(function (row) { return row.warehouseCode === requestedWarehouseCode; }),
+        snapshots.map(function (rows) { return rows.map(fromDbReplenishmentRequest); }), routeChanges
+      );
       replenishmentState.tablesAvailable = true;
+      if (!IS_CP_ALAMO) replenishmentState.sync = {
+        warehouse: requestedWarehouseCode, actor: routeActor, fullAt: Date.now(),
+        cursor: advanceReplenishmentCursor(0, recent)
+      };
       await writeModuleCacheForWarehouse("replenishmentData", requestedWarehouseCode, { requests: replenishmentState.requests });
       recordPerformanceMetric("lastReplenishmentLoadMs", loadStartedAt);
       return true;
@@ -5783,12 +5801,39 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  function persistReplenishmentQueueCache() {
+    var warehouse = activeWarehouseCode();
+    if (!authState.currentUser || !warehouse) return;
+    var requests = replenishmentState.requests.filter(function (row) { return row.warehouseCode === warehouse; });
+    void writeModuleCacheForWarehouse("replenishmentData", warehouse, { requests: requests })
+      .catch(function (error) { recordPerformanceError("reposicao-cache-gravacao", error); });
+  }
+
   async function refreshReplenishmentData() {
     if (!moduleLoadState.replenishment || !isSupabaseReady() || !canUseNetwork()) return;
     var loaded = await loadReplenishmentData();
     if (!loaded) return false;
     renderReplenishment();
     renderOperatorTasksAlert();
+    return true;
+  }
+
+  async function refreshReplenishmentFallback() {
+    var sync = replenishmentState.sync;
+    if (IS_CP_ALAMO || !sync || !sync.cursor || sync.actor !== authState.currentUser ||
+        sync.warehouse !== activeWarehouseCode() || Date.now() - sync.fullAt >= 300000) return refreshReplenishmentData();
+    var since = new Date(Math.max(0, sync.cursor - 60000)).toISOString();
+    var rows = await fetchWarehouseUpdatedRows("wms_replenishment_requests", "updated_at", since);
+    if (replenishmentState.sync !== sync || sync.actor !== authState.currentUser || sync.warehouse !== activeWarehouseCode()) return false;
+    var changed = false;
+    rows.forEach(function (row) {
+      var before = getReplenishmentById(row.id);
+      if (before && before.updatedAt === row.updated_at && before.status === row.status && !row.is_deleted) return;
+      applyReplenishmentRealtimePayload({ eventType: row.is_deleted ? "DELETE" : "UPDATE", new: row });
+      changed = changed || before !== getReplenishmentById(row.id);
+    });
+    sync.cursor = advanceReplenishmentCursor(sync.cursor, rows);
+    if (changed) renderReplenishmentRealtimeViews();
     return true;
   }
 
@@ -6413,6 +6458,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var existing = getReplenishmentById(id);
     if (!existing) throw new Error("Pedido de reposicao nao encontrado.");
     if (existing.warehouseCode !== activeWarehouseCode()) throw new Error("Pedido pertence a outro estoque.");
+    var actor = authState.currentUser;
     var updated = Object.assign({}, existing, patch, { updatedAt: nowIso() });
     var query = supabaseDb
       .from("wms_replenishment_requests")
@@ -6422,12 +6468,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     // Reject stale quantity-sensitive writes from other tabs or devices.
     if (patch.__expectedStatus !== undefined) query = query.eq("status", patch.__expectedStatus);
     if (patch.__expectedAttended !== undefined) query = query.eq("quantidade_atendida", patch.__expectedAttended);
-    if (patch.__expectedUpdatedAt) query = query.eq("updated_at", patch.__expectedUpdatedAt);
+    var expectedVersion = patch.__expectedUpdatedAt || (!IS_CP_ALAMO ? existing.updatedAt : "");
+    if (expectedVersion) query = query.eq("updated_at", expectedVersion);
     var response = await query.select(replenishmentRequestSelectColumns()).maybeSingle();
     if (response.error) throw response.error;
     if (!response.data) throw new Error("Pedido alterado por outra sessão. Atualize a fila e confira a quantidade antes de continuar.");
     var saved = fromDbReplenishmentRequest(response.data);
+    if (!IS_CP_ALAMO) {
+      if (authState.currentUser !== actor || activeWarehouseCode() !== existing.warehouseCode) return saved;
+      if (chooseReplenishmentRevision(getReplenishmentById(id), saved) !== saved) return saved;
+      if (replenishmentState.routeChanges) replenishmentState.routeChanges.set(id, saved);
+    }
     upsertById(replenishmentState.requests, saved);
+    if (!IS_CP_ALAMO) persistReplenishmentQueueCache();
     return saved;
   }
 
@@ -10767,6 +10820,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       mountProductPhoto(host, photoContext, host.dataset.replenishmentPhotoSku, {compact:true, editable:false});
     });
     if ($("loadMoreReplenishmentButton")) $("loadMoreReplenishmentButton").hidden = visible.length <= limited.length;
+    if (!IS_CP_ALAMO && !canUseNetwork()) {
+      setStatus("replenishmentQueueStatus", "Sem conexão. Exibindo a última fila disponível neste dispositivo.", "warning");
+      return;
+    }
     setStatus("replenishmentQueueStatus", search ? visible.length + " pedido(s) encontrado(s) na pesquisa." : visible.length + " pedido(s) no filtro atual.", visible.length ? "success" : "");
   }
 
@@ -11412,7 +11469,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         });
         result.completed.forEach(function (id) { replenishmentBatchSelection.versions.delete(id); });
         var refreshFailed = false;
-        try { await refreshReplenishmentData(); }
+        try {
+          if (IS_CP_ALAMO || result.failed.length) await refreshReplenishmentData();
+          else renderReplenishmentRealtimeViews();
+        }
         catch (error) { refreshFailed = true; recordPerformanceError("reposicao-lote-atualizacao", error); }
         var message = result.completed.length + " pedidos com conclusão confirmada.";
         if (result.failed.length) message += " Sem confirmação: " + result.failed.map(function (entry) { return entry.sku; }).join(", ") + ". Confira a fila antes de tentar novamente.";
@@ -11480,7 +11540,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!window.confirm("Excluir logicamente este pedido de teste?")) return;
         await deleteTestReplenishmentRequest(id);
       }
-      await refreshReplenishmentData();
+      if (IS_CP_ALAMO) await refreshReplenishmentData();
+      else renderReplenishmentRealtimeViews();
       showToast("Pedido atualizado.", "success");
     } catch (error) {
       setStatus("replenishmentQueueStatus", "Erro ao atualizar pedido: " + formatSupabaseError(error), "error");
@@ -11539,7 +11600,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     select.disabled = true;
     try {
       await assignReplenishmentRequest(select.dataset.replenishmentAssign, select.value);
-      await refreshReplenishmentData();
+      if (IS_CP_ALAMO) await refreshReplenishmentData();
+      else renderReplenishmentRealtimeViews();
       showToast("Responsavel atribuido.", "success");
     } catch (error) {
       setStatus("replenishmentQueueStatus", "Erro ao atribuir responsavel: " + formatSupabaseError(error), "error");
@@ -12355,18 +12417,25 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var eventType = payload && payload.eventType ? payload.eventType : "";
     var row = payload && payload.new ? payload.new : {};
     var oldRow = payload && payload.old ? payload.old : {};
-    if (replenishmentState.routeChanges) {
+    if (IS_CP_ALAMO && replenishmentState.routeChanges) {
       var changedId = row.id || oldRow.id;
       if (changedId) replenishmentState.routeChanges.set(changedId, eventType === "DELETE" || row.is_deleted === true ? null : row);
     }
     if (eventType === "DELETE" || (row && row.is_deleted === true)) {
-      removeById(replenishmentState.requests, (oldRow && oldRow.id) || (row && row.id));
+      var deletedId = row.id || oldRow.id;
+      if (!IS_CP_ALAMO && deletedId && replenishmentState.routeChanges) replenishmentState.routeChanges.set(deletedId, null);
+      removeById(replenishmentState.requests, deletedId);
       return;
     }
     if (row && row.id) {
       var before = getReplenishmentById(row.id);
       var request = fromDbReplenishmentRequest(row);
+      if (!IS_CP_ALAMO && (request.warehouseCode !== activeWarehouseCode() ||
+          chooseReplenishmentRevision(before, request) !== request ||
+          (replenishmentState.routeChanges && replenishmentState.routeChanges.get(row.id) === null))) return;
+      if (!IS_CP_ALAMO && replenishmentState.routeChanges) replenishmentState.routeChanges.set(row.id, request);
       upsertById(replenishmentState.requests, request);
+      if (!IS_CP_ALAMO && moduleLoadState.replenishment && !isReplenishmentVisibleInActiveQueue(request)) persistReplenishmentQueueCache();
       var cancellationRequested = eventType === "UPDATE" && request.cancellationRequestedAt && (!before || before.cancellationRequestedAt !== request.cancellationRequestedAt);
       if (cancellationRequested) {
         createReplenishmentNotification(request, "cancellation_requested");
@@ -12439,7 +12508,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!currentScope()) return;
         transferRows.forEach(function (row) { applyLocalTransferUpdate(fromDbTransfer(row)); });
         itemRows.forEach(function (row) { applyLocalTransferItemUpdate(fromDbTransferItem(row)); });
-        if (moduleLoadState.replenishment) await refreshReplenishmentData();
+        if (moduleLoadState.replenishment) await refreshReplenishmentFallback();
         if (!currentScope()) return;
         var newest = [since].concat(transferRows.map(function (row) { return row.updated_at || row.created_at || ""; }), itemRows.map(function (row) { return row.updated_at || row.created_at || ""; })).sort().pop();
         if (!IS_CP_ALAMO) {

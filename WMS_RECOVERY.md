@@ -25,3 +25,11 @@ Base desta revisão: produção f72b634 (PR #159). O Dashboard reaproveita a fil
 A disponibilidade de dados para giro, custos, validade e disponibilidade de colaboradores precisa ser confirmada antes de usar essas informações em recomendações. Não houve habilitação de classificação de desempenho, movimentação de saldos, novo provedor ou serviço pago.
 
 Supabase registrou a migration 20261217193720. Passaram 23 testes direcionados, lint e build. O Chromium confirmou a prévia de Transferências com 1, 24, 50 e 100 SKUs e a regressão de navegação em seis larguras, incluindo casos dos perfis Atendente e Operador.
+
+## Retorno visual de pedidos concluídos
+
+A consulta de produção por SKU e período confirmou que o pedido de 4 unidades do SKU 96398 em VDCG foi concluído no banco às 15h11min08s de 17/12/2026 (UTC-4), com 4 atendidas. O pedido do SKU 87898 foi concluído às 15h11min27s, com 7 de 10 unidades atendidas. A foto exibe 15h40 e mostra 96398 na fila com zero atendidas. Existem outros IDs históricos para 96398, mas o SKU, quantidade e idade exibidos na foto coincidem com o pedido de quatro unidades concluído no dia. Não foi criado ou alterado nenhum pedido real durante a verificação.
+
+O carregamento mesclava resultados de consultas diferentes por ordem de chegada, e o Realtime substituía versões sem verificar as datas. A revisão reconcilia por ID e versão, preserva estados terminais diante de atualizações ativas atrasadas, aproveita o canal existente, reconcilia ao voltar a conexão e protege as atualizações WMS com comparação da versão no banco. O teste usa dois dispositivos simulados e SKU 87064 sem inferir a causa do caso histórico desse SKU.
+
+O fallback usa páginas incrementais no estoque ativo, relê a última janela de 60 segundos e mantém uma leitura completa periódica para reconciliar eventos perdidos. As atualizações locais confirmadas passam a atualizar a fila sem recarregar todas as páginas. Validação local: 31 testes direcionados, lint e build. O formato de exportação e as regras de saldo zero, histórico e autorização no banco não mudaram. A reorganização em tabela e novas ações em massa não fazem parte desta correção.
