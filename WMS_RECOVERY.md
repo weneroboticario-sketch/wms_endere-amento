@@ -17,3 +17,9 @@ Nenhuma migration nesta revisão. A medição anterior retornou 912.520.883 byte
 Os testes direcionados cobrem quantidades parcial e excedente, escopo de usuário e estoque, interrupção por mudança de versão, falha parcial e deduplicação do mesmo pedido em um lote. A validação autenticada deve usar pedidos reais já separados e inspecionar a interface antes de qualquer ação operacional irreversível.
 
 Validação local: 18 testes direcionados, lint dos arquivos modificados e build passaram. Uma consulta agregada, somente leitura, encontrou dois pedidos separados em VDCG que satisfaziam os critérios observados no banco no momento da consulta. A exibição da barra ainda depende de estar conectado com o responsável e de os pedidos estarem visíveis no filtro.
+
+## Gestão inteligente de estoque
+
+Base desta revisão: produção f72b634 (PR #159). O Dashboard reaproveita a fila visível, as conferências existentes e os lotes já carregados. O roteiro das ruas reutiliza a ordem numérica e o guarda de elegibilidade existentes. A migration de saldo zero substitui a exceção datada e conserva a verificação de estoque na unidade; sua validação local cobre SKU com zero inicial, saldo zero, ausente, nulo e negativo. Nenhuma solicitação real deve ser gravada como teste.
+
+A disponibilidade de dados para giro, custos, validade e disponibilidade de colaboradores precisa ser confirmada antes de usar essas informações em recomendações. Não houve habilitação de classificação de desempenho, movimentação de saldos, novo provedor ou serviço pago.
