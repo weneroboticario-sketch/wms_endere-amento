@@ -15,7 +15,7 @@ function fixture(status, confirmed = true, requesterId = "other") {
   const warnings = [];
   let number = 0, inserts = 0, warehouse = "VDCG";
   const context = vm.createContext({
-    replenishmentState: state, authState: { currentUser: { id: "cashier", name: "Caixa" } },
+    IS_CP_ALAMO: false, replenishmentState: state, authState: { currentUser: { id: "cashier", name: "Caixa" } },
     isSupabaseReady: () => true, ensureActiveWarehouse: () => true, activeWarehouseCode: () => warehouse,
     normalizeSku: value => value, normalizeText: value => String(value || ""), normalizeReplenishmentPriority: () => "NORMAL",
     getOpenRequestBySku: async () => existing,

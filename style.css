@@ -6563,3 +6563,36 @@ body.role-atendente .replenishment-layout {
   margin-inline-start: .5rem;
   margin-block: .2rem;
 }
+
+.replenishment-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.replenishment-operational-table {
+  width: 100%;
+  min-width: 940px;
+  border-collapse: collapse;
+}
+.replenishment-operational-table :is(th, td) {
+  padding: 5px 8px;
+  font-size: .85rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.replenishment-table-description > span {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.replenishment-operational-table .replenishment-table-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.replenishment-sku-heading th { background: var(--panel-soft, #edf3fa); }
+.replenishment-table-actions { white-space: normal; }
+.replenishment-table-actions summary { cursor: pointer; }
+.replenishment-table-actions[open] { min-width: 180px; }
+
+.replenishment-table-scroll { min-width: 0; }

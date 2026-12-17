@@ -1,3 +1,5 @@
+import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
+import { replenishmentOperationalTable, canAssignReplenishmentInBatch } from "./src/replenishment-operational-table.js";
 import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
 import { operationalControlSignals } from "./src/operational-control.js";
 import { canCompleteReplenishmentInBatch, completeReplenishmentBatch, replenishmentBatchVersion } from "./src/replenishment-batch.js";
@@ -407,6 +409,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     loading: false,
     warehouseFilter: "ALL"
   };
+  var replenishmentOutbox, replenishmentOutboxRender = 0, replenishmentOutboxSending = new Set();
+  var replenishmentAssignmentSelection = { scope: "", versions: new Map(), userId: "" };
   var replenishmentBatchSelection = { scope: "", versions: new Map() };
   var replenishmentState = {
     sync: null,
@@ -5897,6 +5901,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     button.disabled = true;
     try {
       if (!isSupabaseReady() || !canUseNetwork()) throw new Error("Conecte-se ao Supabase para exportar os pedidos atualizados.");
+      if (!IS_CP_ALAMO) {
+        var pending;
+        try { pending = await getReplenishmentOutbox().list(replenishmentOutboxScope(userId, warehouse)); }
+        catch (error) {
+          recordPerformanceError("reposicao-exportacao-envios-locais", error);
+          if (!window.confirm("Não foi possível verificar envios locais. Exportar somente pedidos confirmados no servidor?")) return;
+          pending = [];
+        }
+        if (pending.length && !window.confirm("Há " + pending.length + " envio(s) pendente(s) neste dispositivo. Eles não entram nesta exportação. Continuar?")) return;
+        if (activeWarehouseCode() !== warehouse || authState.currentUser?.id !== userId) return;
+      }
       if (!window.XLSX) throw new Error("Biblioteca xlsx nao carregada.");
       var response = await fetch("/templates/materiais-reposicao.xlsx");
       if (!response.ok) throw new Error("Nao foi possivel carregar o modelo de materiais.");
@@ -6316,7 +6331,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       createdById: authState.currentUser.id
     };
     if (activeWarehouseCode() !== warehouse || authState.currentUser !== actor) throw new Error("Usuário ou estoque mudou. Reabra a solicitação.");
-    var response = await insertReplenishmentRequest(request, idempotencyKey, clientActionId);
+    var response = await insertReplenishmentRequest(request, idempotencyKey, clientActionId, data.requireIdempotency);
     if (response.error && isDuplicateKeyError(response.error)) {
       var duplicated = await findReplenishmentByIdempotencyKey(idempotencyKey);
       if (duplicated) return duplicated;
@@ -6331,15 +6346,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     if (response.error) throw response.error;
     var saved = fromDbReplenishmentRequest(response.data);
+    if (!IS_CP_ALAMO && (authState.currentUser !== actor || activeWarehouseCode() !== warehouse)) return saved;
     upsertById(replenishmentState.requests, saved);
     replenishmentState.lastCreatedSignature = signature;
     replenishmentState.lastCreatedAt = Date.now();
     createReplenishmentNotification(saved, "created");
-    await loadTaskCenterData({ force: true });
+    if (IS_CP_ALAMO) await loadTaskCenterData({ force: true });
+    else void loadTaskCenterData({ force: true }).catch(function (error) {
+      recordPerformanceError("reposicao-atualizar-apos-envio", error);
+    });
     return saved;
   }
 
-  async function insertReplenishmentRequest(request, idempotencyKey, clientActionId) {
+  async function insertReplenishmentRequest(request, idempotencyKey, clientActionId, requireIdempotency) {
     var payload = Object.assign(toDbReplenishmentRequest(request), {
       idempotency_key: idempotencyKey,
       request_id: idempotencyKey,
@@ -6355,7 +6374,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         .single();
       if (!response.error || isDuplicateKeyError(response.error)) return response;
       var missingColumn = getMissingReplenishmentIdempotencyColumn(response.error);
-      if (!missingColumn || !Object.prototype.hasOwnProperty.call(payload, missingColumn)) return response;
+      if (!missingColumn || (requireIdempotency && missingColumn === "idempotency_key") || !Object.prototype.hasOwnProperty.call(payload, missingColumn)) return response;
       delete payload[missingColumn];
     }
     return supabaseDb
@@ -9542,6 +9561,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if ($("replenishmentList")) {
       $("replenishmentList").addEventListener("click", handleReplenishmentActionClick);
       $("replenishmentList").addEventListener("change", handleReplenishmentActionChange);
+      $("replenishmentList").addEventListener("toggle", function (event) {
+        var details = event.target;
+        if (!details.open || !details.matches(".replenishment-table-actions")) return;
+        var host = details.querySelector("[data-replenishment-table-photo]");
+        var context = stockVerificationContext();
+        if (host && context && !host.dataset.mounted) {
+          host.dataset.mounted = "true";
+          mountProductPhoto(host, context, host.dataset.replenishmentTablePhoto, { compact: true, editable: false });
+        }
+      }, true);
+      $("replenishmentOutboxList").addEventListener("click", retryReplenishmentOutbox);
     }
     if ($("replenishmentSuggestionsList")) $("replenishmentSuggestionsList").addEventListener("click", handleReplenishmentSuggestionClick);
     document.querySelectorAll("[data-replenishment-filter]").forEach(function (button) {
@@ -10814,7 +10844,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (batchList.querySelector("[data-replenishment-batch-select]")) {
       batchList.insertAdjacentHTML("afterbegin", '<div class="replenishment-actions" role="group" aria-label="Conclusão em lote"><label><input type="checkbox" data-replenishment-batch-all> Selecionar todos visíveis</label><span data-replenishment-batch-summary aria-live="polite"></span><button type="button" class="secondary-button" data-replenishment-batch-clear>Desmarcar todos</button><button type="button" class="primary-button" data-replenishment-batch-complete>Concluir selecionados</button><button type="button" class="secondary-button" data-replenishment-batch-complete-all>Concluir lote visível</button></div>');
     }
+    if (batchList.querySelector("[data-replenishment-assign-select]")) {
+      var options = getAssignableUsersByWarehouse(activeWarehouseCode()).map(function (user) {
+        return '<option value="' + escapeHtml(user.id) + '">' + escapeHtml(user.name || user.username) + '</option>';
+      }).join("");
+      batchList.insertAdjacentHTML("afterbegin", '<div class="replenishment-actions" role="group" aria-label="Atribuição em lote"><label><input type="checkbox" data-replenishment-assign-all> Selecionar todos para atribuição</label><span data-replenishment-assign-summary aria-live="polite">0 pedidos · 0 un.</span><select data-replenishment-assign-user aria-label="Responsável do lote"><option value="">Selecionar responsável</option>' + options + '</select><button type="button" class="primary-button" data-replenishment-assign-batch disabled>Atribuir selecionados</button></div>');
+    }
     syncReplenishmentBatchSelection(batchList);
+    restoreReplenishmentAssignmentSelection(batchList);
+    void renderReplenishmentOutbox();
     var photoContext = stockVerificationContext();
     if (photoContext) $("replenishmentList").querySelectorAll("[data-replenishment-photo-sku]").forEach(function (host) {
       mountProductPhoto(host, photoContext, host.dataset.replenishmentPhotoSku, {compact:true, editable:false});
@@ -10889,20 +10927,49 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var eligibleStreets = new Set(route.filter(function (entry) {
       return entry.address && eligibleReplenishmentBatchRow(entry.item);
     }).map(function (entry) { return entry.address.rua; }));
-    var lastGroup = "";
-    return route.map(function (entry) {
-      var group = entry.priority + ":" + (entry.address ? entry.address.rua : "");
-      var heading = "";
-      if (lastGroup !== group) {
-        lastGroup = group;
-        var title = entry.address ? "Rua " + entry.address.rua : "Sem localização definida";
-        var street = entry.address && entry.address.rua;
-        var hasEligible = street && eligibleStreets.delete(street);
-        heading = '<h3 class="replenishment-route-heading">' + (entry.priority === 0 ? "Cliente urgente · " : "") + escapeHtml(title) +
-          (hasEligible ? ' <button type="button" class="secondary-button" data-replenishment-batch-street="' + escapeHtml(street) + '">Selecionar elegíveis da rua</button>' : '') + "</h3>";
+    return replenishmentOperationalTable(route, {
+      skuKey: normalizeSkuKey,
+      rowHtml: replenishmentOperationalRow,
+      streetAction: function (street) {
+        return street && eligibleStreets.delete(street)
+          ? ' <button type="button" class="secondary-button" data-replenishment-batch-street="' + escapeHtml(street) + '">Selecionar elegíveis da rua</button>'
+          : "";
       }
-      return heading + replenishmentCardHtml(entry.item, entry.address);
-    }).join("");
+    });
+  }
+
+  function replenishmentOperationalRow(entry) {
+    var item = entry.item, address = entry.address;
+    var canManage = isAdminOrSupervisor();
+    var canWork = authState.currentUser && (item.responsavelId === authState.currentUser.id || canManage);
+    var stockAvailable = replenishmentCurrentStockAvailable(item);
+    var checkbox = "";
+    var label = escapeHtml("Selecionar pedido " + item.codigoMaterial + " de " + (item.solicitadoPorNome || "solicitante"));
+    if (canWork && eligibleReplenishmentBatchRow(item)) {
+      checkbox = '<input type="checkbox" data-replenishment-batch-select data-street="' + escapeHtml(address?.rua || "") + '" value="' + escapeHtml(item.id) + '" aria-label="' + label + '">';
+    } else if (eligibleReplenishmentAssignment(item)) {
+      checkbox = '<input type="checkbox" data-replenishment-assign-select value="' + escapeHtml(item.id) + '" aria-label="' + label + '">';
+    }
+    return [
+      '<tr data-replenishment-id="' + escapeHtml(item.id) + '"><td>' + checkbox + '</td>',
+      '<th scope="row">' + escapeHtml(item.codigoMaterial) + '</th>',
+      '<td class="replenishment-table-description"><span title="' + escapeHtml(item.nomeMaterial || "") + '">' + escapeHtml(item.nomeMaterial || "—") + '</span></td>',
+      '<td>' + escapeHtml(address?.code || "Sem localização") + '</td>',
+      ...[item.requestedQty, item.attendedQty, item.pendingQty].map(function (qty) { return '<td class="replenishment-table-number">' + formatQty(qty) + '</td>'; }),
+      '<td>' + escapeHtml(item.responsavelNome || "—") + '</td>',
+      '<td><span class="status-badge ' + statusBadgeClass(item.status) + '">' + escapeHtml(displayReplenishmentStatus(item.status)) + '</span></td>',
+      '<td><details class="replenishment-table-actions"><summary>Ações</summary>',
+      '<div data-replenishment-table-photo="' + escapeHtml(item.codigoMaterial) + '"></div>',
+      '<strong>' + escapeHtml(item.nomeMaterial || "—") + '</strong>',
+      '<div><small>Saldo Loja: ' + formatQty(item.storeQty) + ' · Captação: ' + (stockAvailable === null ? "Não confirmado" : formatQty(stockAvailable)) + '</small></div>',
+      replenishmentScheduleHtml(item),
+      '<small>Solicitado por ' + escapeHtml(item.solicitadoPorNome || "—") + ' · ' + escapeHtml(formatDateTime(item.createdAt)) + '</small>',
+      item.observacao ? '<p>' + escapeHtml(item.observacao) + '</p>' : '',
+      replenishmentCancellationRequestHtml(item, false),
+      replenishmentActionsHtml(item, canManage, canWork, address, true),
+      communicationShareButton("REPLENISHMENT", item.id, "Compartilhar"),
+      '</details></td></tr>'
+    ].join("");
   }
 
   function applyReplenishmentRoleView(attendantView) {
@@ -11152,7 +11219,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return "Sem localizacao";
   }
 
-  function replenishmentActionsHtml(item, canManage, canWork, routeAddress) {
+  function replenishmentActionsHtml(item, canManage, canWork, routeAddress, selectionInTable) {
     var actions = [];
     var futureScheduled = replenishmentIsScheduledForFuture(item);
     if (!futureScheduled && canClaimReplenishmentRequest(item)) actions.push("<button class=\"primary-button\" data-replenishment-claim=\"" + escapeHtml(item.id) + "\" type=\"button\">Puxar pedido</button>");
@@ -11167,7 +11234,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     if (canManage && item.status !== "CANCELADO" && item.status !== "CONCLUIDO") actions.push("<button class=\"danger-button\" data-replenishment-cancel=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (item.cancellationRequestedAt ? "Confirmar cancelamento" : "Cancelar") + "</button>");
     if (isGlobalAdminUser(authState.currentUser) && item.isTest) actions.push("<button class=\"danger-button\" data-replenishment-delete=\"" + escapeHtml(item.id) + "\" type=\"button\">Excluir teste</button>");
-    if (canWork && eligibleReplenishmentBatchRow(item)) {
+    if (!selectionInTable && canWork && eligibleReplenishmentBatchRow(item)) {
       actions.push('<label><input type="checkbox" data-replenishment-batch-select data-street="' + escapeHtml(routeAddress?.rua || "") + '" value="' + escapeHtml(item.id) + '"> Selecionar</label>');
     }
     return "<div class=\"replenishment-actions\">" + actions.join("") + "</div>";
@@ -11348,6 +11415,115 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return selectedRadioValue(radioName || "replenishmentServiceType", "PROGRAMADA") === "IMEDIATA" ? "IMEDIATA" : "PROGRAMADA";
   }
 
+  function getReplenishmentOutbox() {
+    if (!replenishmentOutbox) replenishmentOutbox = createReplenishmentOutbox(window.indexedDB);
+    return replenishmentOutbox;
+  }
+
+  async function renderReplenishmentOutbox() {
+    var panel = $("replenishmentOutboxPanel");
+    if (!panel || IS_CP_ALAMO) return;
+    var generation = ++replenishmentOutboxRender, actor = authState.currentUser, warehouse = activeWarehouseCode();
+    if (!actor || !warehouse) { panel.hidden = true; return; }
+    var list = $("replenishmentOutboxList");
+    var scope = replenishmentOutboxScope(actor.id, warehouse);
+    if (panel.dataset.scope !== scope) {
+      panel.hidden = true;
+      panel.dataset.scope = scope;
+      list.replaceChildren();
+      setStatus("replenishmentOutboxStatus", "", "");
+    }
+    try {
+      var pending = await getReplenishmentOutbox().list(scope);
+      if (generation !== replenishmentOutboxRender || authState.currentUser !== actor || warehouse !== activeWarehouseCode()) return;
+      panel.hidden = pending.length === 0;
+      list.replaceChildren();
+      pending.sort(function (a, b) { return a.at.localeCompare(b.at); }).forEach(function (row) {
+        var item = document.createElement("li");
+        item.appendChild(document.createTextNode("SKU " + row.data.codigoMaterial + " · " + formatQty(row.data.requestedQty) + " un. · " + formatDateTime(row.at) + " "));
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary-button";
+        button.textContent = "Reenviar";
+        button.dataset.replenishmentOutboxRetry = row.id;
+        button.disabled = !canUseNetwork() || replenishmentOutboxSending.has(row.id);
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+    } catch (error) {
+      recordPerformanceError("reposicao-envios-locais", error);
+    }
+  }
+
+  async function submitReplenishmentWithOutbox(data, statusId) {
+    if (IS_CP_ALAMO) return createReplenishmentRequest(data);
+    var actor = authState.currentUser, warehouse = activeWarehouseCode();
+    var sku = normalizeSku(data.codigoMaterial), qty = Number(data.requestedQty);
+    if (!actor || !warehouse || !sku || !Number.isFinite(qty) || qty <= 0) throw new Error("Informe um SKU e uma quantidade maior que zero.");
+    var scope = replenishmentOutboxScope(actor.id, warehouse);
+    var outbox = getReplenishmentOutbox();
+    var row = { id: data.idempotencyKey, at: nowIso(), data: {
+      codigoMaterial: sku, requestedQty: qty, storeQty: Number(data.storeQty || 0),
+      priority: data.priority, serviceType: data.serviceType, observation: normalizeText(data.observation)
+    } };
+    try { await outbox.put(scope, row); }
+    catch (error) {
+      if (isSupabaseReady() && canUseNetwork() && authState.currentUser === actor && warehouse === activeWarehouseCode()) return createReplenishmentRequest(data);
+      throw new Error("Não foi possível guardar o pedido neste dispositivo. Confira a conexão e tente novamente.");
+    }
+    try {
+      if (!isSupabaseReady() || !canUseNetwork() || authState.currentUser !== actor || warehouse !== activeWarehouseCode()) {
+        setStatus(statusId, "Pedido guardado neste dispositivo. Consulte Envios pendentes para reenviar.", "warning");
+        return null;
+      }
+      replenishmentOutboxSending.add(row.id);
+      var saved = await sendPendingReplenishment(outbox, scope, row, createReplenishmentRequest);
+      if (!saved) await outbox.remove(scope, row.id);
+      return saved;
+    } catch (error) {
+      if (isSupabaseTransientNetworkError(error) || isCancelledRequest(error) || isServiceRestricted(error) ||
+          Number(error.status) >= 500 || !canUseNetwork()) {
+        setStatus(statusId, "Envio sem confirmação. O pedido permanece em Envios pendentes neste dispositivo.", "warning");
+        return null;
+      }
+      await outbox.remove(scope, row.id);
+      throw error;
+    } finally {
+      replenishmentOutboxSending.delete(row.id);
+      void renderReplenishmentOutbox();
+    }
+  }
+
+  async function retryReplenishmentOutbox(event) {
+    var button = event.target.closest("[data-replenishment-outbox-retry]");
+    var actor = authState.currentUser, warehouse = activeWarehouseCode();
+    if (!button || !actor || !canUseNetwork()) return;
+    var id = button.dataset.replenishmentOutboxRetry;
+    if (replenishmentOutboxSending.has(id)) return;
+    var scope = replenishmentOutboxScope(actor.id, warehouse);
+    replenishmentOutboxSending.add(id);
+    button.disabled = true;
+    try {
+      var outbox = getReplenishmentOutbox();
+      var row = await outbox.read(scope, id);
+      if (!row || authState.currentUser !== actor || activeWarehouseCode() !== warehouse) return;
+      var saved = await sendPendingReplenishment(outbox, scope, row, createReplenishmentRequest);
+      if (authState.currentUser !== actor || activeWarehouseCode() !== warehouse) return;
+      if (saved) {
+        renderReplenishmentRealtimeViews();
+        showToast("Envio confirmado.", "success");
+      }
+      setStatus("replenishmentOutboxStatus", saved ? "Envio confirmado." : "Pedido mantido nos envios pendentes.", saved ? "success" : "warning");
+    } catch (error) {
+      if (authState.currentUser === actor && activeWarehouseCode() === warehouse) {
+        setStatus("replenishmentOutboxStatus", "Envio sem confirmação: " + formatSupabaseError(error), "warning");
+      }
+    } finally {
+      replenishmentOutboxSending.delete(id);
+      void renderReplenishmentOutbox();
+    }
+  }
+
   async function handleCreateReplenishment(event) {
     event.preventDefault();
     if (replenishmentState.saving) return;
@@ -11365,7 +11541,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         ? button.dataset.idempotencyKey
         : createIdempotencyKey([activeWarehouseCode(), "REPOSICAO", authState.currentUser && authState.currentUser.id, $("replenishmentSkuInput").value, $("replenishmentRequestQtyInput").value, priority]);
       if (button) button.dataset.idempotencyKey = idempotencyKey;
-      var created = await createReplenishmentRequest({
+      var created = await submitReplenishmentWithOutbox({
         codigoMaterial: $("replenishmentSkuInput").value,
         storeQty: $("replenishmentStoreQtyInput").value,
         requestedQty: $("replenishmentRequestQtyInput").value,
@@ -11375,7 +11551,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         productInfo: replenishmentState.currentProduct,
         idempotencyKey: idempotencyKey,
         clientActionId: idempotencyKey
-      });
+      }, "replenishmentCreateStatus");
       if (!created) return;
       if ($("replenishmentForm")) $("replenishmentForm").reset();
       updateReplenishmentScheduleUi();
@@ -11429,6 +11605,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       } finally {
         endTransferAction(target);
       }
+      return;
+    }
+    if (target.hasAttribute("data-replenishment-assign-batch")) {
+      await assignSelectedReplenishments(target);
       return;
     }
     if (target.hasAttribute("data-replenishment-batch-street")) {
@@ -11550,6 +11730,70 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  function eligibleReplenishmentAssignment(row) {
+    return !IS_CP_ALAMO && canAssignReplenishmentInBatch(row, authState.currentUser, activeWarehouseCode(), row && replenishmentIsScheduledForFuture(row));
+  }
+
+  function restoreReplenishmentAssignmentSelection(root) {
+    var scope = replenishmentOutboxScope(authState.currentUser?.id, activeWarehouseCode());
+    if (replenishmentAssignmentSelection.scope !== scope) {
+      replenishmentAssignmentSelection = { scope: scope, versions: new Map(), userId: "" };
+    }
+    var retained = new Map();
+    root.querySelectorAll("[data-replenishment-assign-select]").forEach(function (box) {
+      var row = getReplenishmentById(box.value);
+      box.checked = eligibleReplenishmentAssignment(row) &&
+        replenishmentAssignmentSelection.versions.get(box.value) === replenishmentBatchVersion(row);
+      if (box.checked) retained.set(box.value, replenishmentBatchVersion(row));
+    });
+    replenishmentAssignmentSelection.versions = retained;
+    var select = root.querySelector("[data-replenishment-assign-user]");
+    if (select) select.value = replenishmentAssignmentSelection.userId;
+    updateReplenishmentAssignmentSummary(root);
+  }
+
+  function updateReplenishmentAssignmentSummary(root) {
+    var selected = Array.from(root.querySelectorAll("[data-replenishment-assign-select]:checked"), function (box) {
+      return getReplenishmentById(box.value);
+    }).filter(eligibleReplenishmentAssignment);
+    var all = root.querySelector("[data-replenishment-assign-all]");
+    if (!all) return [];
+    replenishmentAssignmentSelection.versions = new Map(selected.map(function (row) { return [row.id, replenishmentBatchVersion(row)]; }));
+    replenishmentAssignmentSelection.userId = root.querySelector("[data-replenishment-assign-user]").value;
+    var total = root.querySelectorAll("[data-replenishment-assign-select]").length;
+    all.checked = total > 0 && selected.length === total;
+    all.indeterminate = selected.length > 0 && selected.length < total;
+    var units = selected.reduce(function (sum, row) { return sum + Number(row.requestedQty || 0); }, 0);
+    root.querySelector("[data-replenishment-assign-summary]").textContent = selected.length + " pedidos · " + formatQty(units) + " un.";
+    root.querySelector("[data-replenishment-assign-batch]").disabled = !selected.length || !root.querySelector("[data-replenishment-assign-user]").value;
+    return selected;
+  }
+
+  async function assignSelectedReplenishments(button) {
+    var root = $("replenishmentList");
+    var rows = updateReplenishmentAssignmentSummary(root);
+    var userId = root.querySelector("[data-replenishment-assign-user]")?.value;
+    var actor = authState.currentUser, warehouse = activeWarehouseCode();
+    var user = authState.users.find(function (entry) { return entry.id === userId; });
+    if (!rows.length || !userCanReceiveReplenishmentInWarehouse(user, warehouse)) return;
+    if (!window.confirm("Atribuir " + rows.length + " pedidos a " + (user.name || user.username) + "?")) return;
+    if (!beginTransferAction("reposicao:atribuir-lote", button, "Atribuindo...")) return;
+    try {
+      var result = await completeReplenishmentBatch(rows, {
+        current: getReplenishmentById,
+        eligible: function (row) { return authState.currentUser === actor && activeWarehouseCode() === warehouse && eligibleReplenishmentAssignment(row); },
+        complete: function (id) { return assignReplenishmentRequest(id, userId); }
+      });
+      if (authState.currentUser !== actor || activeWarehouseCode() !== warehouse) return;
+      if (result.failed.length) {
+        try { await refreshReplenishmentData(); }
+        catch (error) { recordPerformanceError("reposicao-atribuir-lote-atualizar", error); }
+      } else renderReplenishmentRealtimeViews();
+      setStatus("replenishmentQueueStatus", result.completed.length + " atribuídos." +
+        (result.failed.length ? " Confira os pedidos sem confirmação: " + result.failed.map(function (entry) { return entry.sku; }).join(", ") + "." : ""), result.failed.length ? "warning" : "success");
+    } finally { endTransferAction(button); }
+  }
+
   function eligibleReplenishmentBatchRow(row) {
     return !IS_CP_ALAMO && canCompleteReplenishmentInBatch(row, authState.currentUser, activeWarehouseCode(), row && replenishmentIsScheduledForFuture(row));
   }
@@ -11580,6 +11824,16 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function handleReplenishmentActionChange(event) {
     if (isAttendant()) return;
+    if (event.target.matches("[data-replenishment-assign-all], [data-replenishment-assign-select], [data-replenishment-assign-user]")) {
+      var assignRoot = $("replenishmentList");
+      if (event.target.hasAttribute("data-replenishment-assign-all")) {
+        assignRoot.querySelectorAll("[data-replenishment-assign-select]").forEach(function (box) {
+          box.checked = event.target.checked && eligibleReplenishmentAssignment(getReplenishmentById(box.value));
+        });
+      }
+      updateReplenishmentAssignmentSummary(assignRoot);
+      return;
+    }
     if (event.target.matches("[data-replenishment-batch-all], [data-replenishment-batch-select]")) {
       var root = $("replenishmentList");
       var boxes = event.target.hasAttribute("data-replenishment-batch-all")
@@ -11692,7 +11946,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         ? button.dataset.idempotencyKey
         : createIdempotencyKey([activeWarehouseCode(), "REPOSICAO-SUGESTAO", authState.currentUser && authState.currentUser.id, suggestion.sku, $("suggestionRequestQtyInput") ? $("suggestionRequestQtyInput").value : suggestion.suggestedReplenishmentQty, priority]);
       if (button) button.dataset.idempotencyKey = idempotencyKey;
-      var created = await createReplenishmentRequest({
+      var created = await submitReplenishmentWithOutbox({
         codigoMaterial: suggestion.sku,
         storeQty: suggestion.storeAvailable === null || suggestion.storeAvailable === undefined ? 0 : suggestion.storeAvailable,
         requestedQty: $("suggestionRequestQtyInput") ? $("suggestionRequestQtyInput").value : suggestion.suggestedReplenishmentQty,
@@ -11713,7 +11967,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         },
         idempotencyKey: idempotencyKey,
         clientActionId: idempotencyKey
-      });
+      }, "replenishmentSuggestionModalStatus");
       if (!created) return;
       closeReplenishmentSuggestionModal();
       await refreshReplenishmentData();

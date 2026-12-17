@@ -657,6 +657,11 @@
             <span>Pesquisar toda a fila</span>
             <input id="replenishmentQueueSearch" type="search" placeholder="SKU, produto ou responsável" aria-label="Pesquisar toda a fila" autocomplete="off" style="width:100%;margin-top:4px">
           </label>
+          <section id="replenishmentOutboxPanel" class="panel" hidden>
+            <h3>Envios pendentes neste dispositivo</h3>
+            <ul id="replenishmentOutboxList"></ul>
+            <div id="replenishmentOutboxStatus" class="inline-status" role="status"></div>
+          </section>
           <div id="replenishmentList" class="replenishment-list"></div>
           <div id="replenishmentQueueStatus" class="inline-status"></div>
         </section>
