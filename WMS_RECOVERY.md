@@ -23,3 +23,5 @@ Validação local: 18 testes direcionados, lint dos arquivos modificados e build
 Base desta revisão: produção f72b634 (PR #159). O Dashboard reaproveita a fila visível, as conferências existentes e os lotes já carregados. O roteiro das ruas reutiliza a ordem numérica e o guarda de elegibilidade existentes. A migration de saldo zero substitui a exceção datada e conserva a verificação de estoque na unidade; sua validação local cobre SKU com zero inicial, saldo zero, ausente, nulo e negativo. Nenhuma solicitação real deve ser gravada como teste.
 
 A disponibilidade de dados para giro, custos, validade e disponibilidade de colaboradores precisa ser confirmada antes de usar essas informações em recomendações. Não houve habilitação de classificação de desempenho, movimentação de saldos, novo provedor ou serviço pago.
+
+Supabase registrou a migration 20261217193720. Passaram 23 testes direcionados, lint e build. O Chromium confirmou a prévia de Transferências com 1, 24, 50 e 100 SKUs e a regressão de navegação em seis larguras, incluindo casos dos perfis Atendente e Operador.

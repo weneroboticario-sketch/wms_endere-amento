@@ -18,7 +18,7 @@ test("SKU 87064 accepts confirmed zero and rejects missing, unknown, and negativ
         ('VDAR','CAPTACAO','87064',true,null),
         ('VDSI','CAPTACAO','87064',false,0);
     `);
-    const migration = new URL("../supabase/migrations/20261218100000_wms_allow_confirmed_zero_replenishment.sql", import.meta.url);
+    const migration = new URL("../supabase/migrations/20261217193720_wms_allow_confirmed_zero_replenishment.sql", import.meta.url);
     await db.exec(await readFile(migration, "utf8"));
     await db.exec(`create trigger guard before insert on requests
       for each row execute function private.guard_wms_replenishment_available_stock()`);
