@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Regressão visual da prévia de transferências</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="transferencias"></main>
+  <script type="module">
+  import { transferPreviewRowsHtml } from "/src/transfer-preview.js";
+  import { stockImportSummaryHtml } from "/src/stock-import-notice.js";
+
+  const count = Number(new URLSearchParams(location.search).get("count") || 1);
+  const documentHtml = await (await fetch("/index.html")).text();
+  const parsed = new DOMParser().parseFromString(documentHtml, "text/html");
+  const layout = parsed.querySelector(".transfer-preview-layout");
+  layout.firstElementChild.remove();
+  document.querySelector("main").append(layout);
+  const current = "Loja · Última importação: 17/12/2026, 10:30:00 (presente na última carga)";
+  const stale = "Captação · Ausente na carga completa — última importação registrada: 16/12/2026, 08:00:00";
+  const items = Array.from({ length: count }, (_, index) => ({
+    sku: String(87064 + index),
+    description: "Descrição longa de produto para testar o alinhamento dos saldos e a altura das linhas na prévia de transferência",
+    requestedQty: 25, storeAvailable: 20, captureAvailable: 12,
+    suggestedStoreQty: 13, suggestedCaptureQty: 12,
+    originSuggested: "Captação + Loja", suggestedLocation: "R03-RK01-L01-D",
+    previewStockFreshness: index === 0 ? current + " | " + stale : current
+  }));
+  const summary = document.getElementById("transferPreviewImportSummary");
+  summary.hidden = false;
+  summary.innerHTML = stockImportSummaryHtml([
+    { warehouse_code: "VDCG", source_type: "LOJA", finished_at: "17/12/2026, 10:30" },
+    { warehouse_code: "VDCG", source_type: "CAPTACAO", finished_at: "17/12/2026, 11:00" }
+  ], "VDCG", String);
+  document.getElementById("transferPreviewRows").innerHTML = transferPreviewRowsHtml(items, {
+    formatQty: String, originLabel: String, locationLabel: item => item.suggestedLocation
+  });
+  document.body.dataset.ready = "true";
+  </script>
+</body>
+</html>

@@ -6455,3 +6455,96 @@ body.role-atendente .replenishment-layout {
 
 /* Unique transfer ID beneath My Transfers display name. */
 .transfer-card-identifier { display: block; margin: -2px 0 8px; color: #536b7b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* The transfer preview uses the full work area and scrolls only inside its table. */
+#transferencias .transfer-preview-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#transferencias .transfer-preview-scroll .transfer-preview-table {
+  min-width: 940px;
+}
+
+#transferencias .transfer-preview-scroll .transfer-preview-table :is(th, td) {
+  min-width: 0;
+  padding: 5px 8px;
+  vertical-align: middle;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+#transferencias .transfer-preview-table :is(th, td).transfer-preview-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.transfer-preview-unit {
+  font-size: .75em;
+}
+
+.transfer-preview-description > span {
+  display: block;
+  max-width: clamp(180px, 22vw, 360px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.transfer-preview-status .stock-import-notices {
+  margin-top: 2px;
+}
+
+.stock-import-notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block: 4px;
+}
+
+.stock-import-notices[hidden] {
+  display: none;
+}
+
+.stock-import-chip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--panel-soft, #edf3fa);
+  color: var(--text, #152c45);
+  font-size: .75rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.stock-import-chip--warning {
+  background: #fff3d8;
+  color: #744700;
+}
+
+.transfer-preview-errors {
+  white-space: normal;
+  max-width: 260px;
+}
+
+.transfer-preview-errors summary {
+  cursor: pointer;
+}
+
+.transfer-preview-errors ul {
+  margin: 4px 0;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  #transferencias .transfer-preview-scroll .transfer-preview-table :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--panel, #fff);
+  }
+}
+
+.transfer-preview-status .stock-import-chip {
+  white-space: nowrap;
+}
