@@ -1,3 +1,5 @@
+import { stockImportNoticesHtml, stockImportSummaryHtml } from "./src/stock-import-notice.js";
+import { transferPreviewRowsHtml } from "./src/transfer-preview.js";
 import { parseSeparationSpreadsheet } from './src/transfer-separation-spreadsheet.js';
 import { combineTransferExcelPreviews } from './src/transfer-excel-batch.js';
 import { openSkuPhotoLookup } from "./src/sku-photo-lookup.js";
@@ -10926,7 +10928,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<span><small>Localizacao CAPTACAO</small><b>" + escapeHtml(location) + "</b></span>",
       item.hasOpenRequest ? "<span><small>Pedido aberto</small><b>" + escapeHtml(displayReplenishmentStatus(item.openRequestStatus) + " | " + (item.openRequestRequester || "Solicitante não informado") + " | " + formatQty(item.openRequestPending || 0) + " un. pendentes" + (item.openRequestResponsible ? " | Responsável: " + item.openRequestResponsible : "")) + "</b></span>" : "",
       "</div>",
-      item.importFreshness ? "<p class=\"sku-unified-warning\">" + escapeHtml(item.importFreshness) + "</p>" : "",
+      item.importFreshness ? "<div class=\"stock-import-notices\">" + stockImportNoticesHtml(item.importFreshness) + "</div>" : "",
       isRupture ? "" : "<div class=\"replenishment-actions\"><button class=\"primary-button\" data-create-replenishment-from-suggestion=\"" + escapeHtml(item.sku) + "\" type=\"button\">Criar pedido</button></div>",
       "</article>"
     ].join("");
@@ -11134,7 +11136,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         "<span><small>Quantidade disponivel</small><b>" + escapeHtml(product.captureBalance === null ? "Consultando..." : formatQty(product.captureBalance)) + "</b></span>",
         "</div>"
       ].join("");
-      if (product.importFreshness) $("replenishmentProductCard").appendChild(skuHubTextElement("p", product.importFreshness, "sku-unified-warning"));
+      if (product.importFreshness) $("replenishmentProductCard").appendChild(stockImportNoticeElement(product.importFreshness));
       appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", replenishmentHasNoAvailableStock(product.captureBalance), true);
       return;
     }
@@ -11148,7 +11150,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "</div>",
       product.balanceWarning ? "<em>" + escapeHtml(product.balanceWarning) + "</em>" : ""
     ].join("");
-    if (product.importFreshness) $("replenishmentProductCard").appendChild(skuHubTextElement("p", product.importFreshness, "sku-unified-warning"));
+    if (product.importFreshness) $("replenishmentProductCard").appendChild(stockImportNoticeElement(product.importFreshness));
       appendReplenishmentVerificationTools($("replenishmentProductCard"), product.sku, "REPOSICAO", replenishmentHasNoAvailableStock(product.captureBalance), true);
   }
 
@@ -12232,6 +12234,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (old && old.id!==batch.id) invalidateStockCacheForWarehouseSource(warehouseCode,batch.source_type,[]);
       });
       stockFreshnessState.batches = nextBatches;
+      renderTransferPreviewImportSummary();
       renderStockFreshnessAlert();
     } catch (error) {
       recordPerformanceError("stock-freshness", error);
@@ -15507,6 +15510,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     ].join("");
   }
 
+  function stockImportNoticeElement(message) {
+    var block = document.createElement("div");
+    block.className = "stock-import-notices";
+    block.innerHTML = stockImportNoticesHtml(message);
+    return block;
+  }
+
   function renderTransferPreview() {
     if (!$("transferPreviewRows")) return;
     var groups = transferState.previewGroups || [];
@@ -15524,10 +15534,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       ].join("") : "<div class=\"empty-state\">Nenhuma previa carregada.</div>";
     }
     if ($("transferPreviewGroups")) $("transferPreviewGroups").innerHTML = groups.length ? groups.map(transferPreviewGroupHtml).join("") : "";
-    $("transferPreviewRows").innerHTML = transferState.previewItems.length ? transferState.previewItems.map(function (item) {
-      var status = item.errors && item.errors.length ? item.errors.join("; ") : (item.stockAlertMessage || "OK");
-      return "<tr><td>" + escapeHtml(item.sku) + "</td><td>" + escapeHtml(item.description) + "</td><td>" + formatQty(item.requestedQty) + " " + escapeHtml(item.unit || "UN") + "</td><td>" + transferStockSnapshotCell(item) + "</td><td>" + escapeHtml(transferOriginSuggestionLabel(item.originSuggested)) + "</td><td>" + escapeHtml(transferLocationLabel(item)) + "</td><td>" + escapeHtml(status) + "</td></tr>";
-    }).join("") : "<tr><td colspan=\"7\">Nenhuma previa carregada.</td></tr>";
+    renderTransferPreviewImportSummary();
+    $("transferPreviewRows").innerHTML = transferPreviewRowsHtml(transferState.previewItems, {
+      formatQty: formatQty,
+      originLabel: transferOriginSuggestionLabel,
+      locationLabel: transferLocationLabel
+    });
+  }
+
+  function renderTransferPreviewImportSummary() {
+    var summary = $("transferPreviewImportSummary");
+    if (!summary) return;
+    summary.hidden = IS_CP_ALAMO || !transferState.previewItems.length;
+    summary.innerHTML = summary.hidden ? "" : stockImportSummaryHtml(stockFreshnessState.batches, activeWarehouseCode(), formatDateTime);
   }
 
   function transferPreviewGroupHtml(group) {
@@ -18100,7 +18119,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     grid.appendChild(available);
     card.appendChild(grid);
     if (options.cachedStock) card.appendChild(skuHubTextElement("p","Saldos locais não confirmados"+(options.cachedAt?" — consulta em "+formatDateTime(options.cachedAt):"")+". Confira antes de separar.","sku-unified-warning"));
-    if (suggestion.importFreshness) card.appendChild(skuHubTextElement("p", suggestion.importFreshness, "sku-unified-warning"));
+    if (suggestion.importFreshness) card.appendChild(stockImportNoticeElement(suggestion.importFreshness));
     var replenishment = skuHubTextElement("div", "", "sku-unified-replenishment");
     replenishment.appendChild(skuHubTextElement("h4","Reposição"));
     if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": zeroException ? "Saldo 0 — solicitação liberada hoje. Confira o estoque físico e a entrada da NF." : "Sem saldo disponível na Captação.","sku-unified-warning"));
@@ -19728,6 +19747,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     item.stockBaseFound = suggestion.baseFound !== false;
     item.stockAlert = suggestion.stockAlert === true || /Não atualizado|Ausente na carga|não confirmada|não confirmadas/.test(suggestion.importFreshness || "");
     item.stockAlertMessage = [suggestion.alertMessage || suggestion.operationalMessage || "", suggestion.importFreshness || ""].filter(Boolean).join(" | ");
+    item.previewStockFreshness = suggestion.importFreshness || "";
     item.operationalMessage = suggestion.operationalMessage || suggestion.alertMessage || "";
     item.suggestedLocation = suggestion.captureLocation || "";
     item.captureLocationSnapshot = suggestion.captureLocation || "";
@@ -19871,20 +19891,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (item && item.stockBaseFound === false && (value === null || value === undefined || value === "")) return "não encontrado";
     if (value === null || value === undefined || value === "") return "não encontrado";
     return formatQty(value);
-  }
-
-  function transferStockSnapshotCell(item) {
-    var pieces = [
-      "<div class=\"transfer-stock-snapshot" + (item.stockAlert ? " alert" : "") + "\">",
-      "<span>Saldo loja <b>" + escapeHtml(transferStockValueLabel(item.storeAvailable, null)) + "</b></span>",
-      "<span>Saldo captação <b>" + escapeHtml(transferStockValueLabel(item.captureAvailable, item)) + "</b></span>",
-      "<span>Retirar captação <b>" + formatQty(item.suggestedCaptureQty || 0) + "</b></span>",
-      !IS_CP_ALAMO && item.stockAlertMessage ? "<small>" + escapeHtml(item.stockAlertMessage) + "</small>" : ""
-    ];
-    if (Number(item.suggestedStoreQty || 0) > 0) pieces.push("<span>Retirar loja <b>" + formatQty(item.suggestedStoreQty || 0) + "</b></span>");
-    if (Number(item.quantityShortage || 0) > 0) pieces.push("<span class=\"danger-text\">Faltante <b>" + formatQty(item.quantityShortage) + "</b></span>");
-    pieces.push("</div>");
-    return pieces.join("");
   }
 
   function transferStockLabel(item) {

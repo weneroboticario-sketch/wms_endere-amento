@@ -788,7 +788,7 @@
         </section>
 
         <section class="transfer-section" id="newTransferSection" hidden>
-          <div class="dashboard-layout">
+          <div class="dashboard-layout transfer-preview-layout">
             <section class="panel">
               <div class="panel-header">
                 <h3>Nova Transferência</h3>
@@ -826,17 +826,21 @@
               </div>
               <div id="transferPreviewSummary" class="transfer-preview-summary"></div>
               <div id="transferPreviewGroups" class="transfer-preview-groups"></div>
-              <div class="table-wrap">
-                <table>
+              <div id="transferPreviewImportSummary" class="stock-import-notices" aria-label="Últimas importações da base" hidden></div>
+              <div class="table-wrap transfer-preview-scroll" role="region" aria-label="Prévia dos itens da transferência" tabindex="0">
+                <table class="transfer-preview-table" aria-label="Itens da transferência">
                   <thead>
                     <tr>
-                      <th>Código</th>
-                      <th>Descrição</th>
-                      <th>Qtd</th>
-                      <th>Base de estoque</th>
-                      <th>Origem sugerida</th>
-                      <th>Localização</th>
-                      <th>Status</th>
+                      <th scope="col">SKU</th>
+                      <th scope="col">Descrição</th>
+                      <th scope="col" class="transfer-preview-number">Qtd.</th>
+                      <th scope="col" class="transfer-preview-number">Saldo Loja</th>
+                      <th scope="col" class="transfer-preview-number">Saldo Captação</th>
+                      <th scope="col" class="transfer-preview-number">Retirar Loja</th>
+                      <th scope="col" class="transfer-preview-number">Retirar Captação</th>
+                      <th scope="col">Origem</th>
+                      <th scope="col">Localização</th>
+                      <th scope="col">Status</th>
                     </tr>
                   </thead>
                   <tbody id="transferPreviewRows"></tbody>
