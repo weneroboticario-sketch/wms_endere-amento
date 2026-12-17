@@ -1,3 +1,4 @@
+import { operationalControlSignals } from "./src/operational-control.js";
 import { canCompleteReplenishmentInBatch, completeReplenishmentBatch, replenishmentBatchVersion } from "./src/replenishment-batch.js";
 import { stockImportNoticesHtml, stockImportSummaryHtml } from "./src/stock-import-notice.js";
 import { transferPreviewRowsHtml } from "./src/transfer-preview.js";
@@ -10526,8 +10527,40 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return ["PENDENTE", "ATRIBUIDO", "EM_SEPARACAO", "ATENDIDO_PARCIAL"].indexOf(request.status) >= 0;
     }).length);
 
+    renderOperationalControl();
     renderTransferDashboardAlert();
     renderReplenishmentLeaderSummary();
+  }
+
+  function renderOperationalControl() {
+    var panel = $("dashboardOperationalControl");
+    if (!panel) return;
+    var enabled = !IS_CP_ALAMO && isAdminOrSupervisor() && !isGlobalDashboardScope();
+    var signals = enabled ? operationalControlSignals({
+      warehouse: activeWarehouseCode(),
+      replenishments: getVisibleReplenishmentRequests(),
+      conferences: getVisibleTransfers().filter(function (transfer) {
+        return isXmlConferenceTransfer(transfer) && transfer.status !== "CANCELADA" && !isFinalTransferStatus(transfer.status);
+      }),
+      batches: stockFreshnessState.batches
+    }).filter(function (signal) { return canAccessScreen(signal.screen); }) : [];
+    panel.hidden = signals.length === 0;
+    var list = $("dashboardOperationalSignals");
+    list.replaceChildren();
+    signals.forEach(function (signal) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary-button operational-control-entry";
+      button.append(skuHubTextElement("strong", signal.count + " · " + signal.title),
+        skuHubTextElement("small", signal.detail));
+      button.addEventListener("click", async function () {
+        await showScreen(signal.screen);
+        if (signal.filter && getActiveScreenId() === signal.screen) {
+          document.querySelector('[data-replenishment-filter="' + signal.filter + '"]')?.click();
+        }
+      });
+      list.appendChild(button);
+    });
   }
 
   async function renderDashboardSkuQuickSearch() {
@@ -10796,6 +10829,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function replenishmentRouteHtml(route) {
+    var eligibleStreets = new Set(route.filter(function (entry) {
+      return entry.address && eligibleReplenishmentBatchRow(entry.item);
+    }).map(function (entry) { return entry.address.rua; }));
     var lastGroup = "";
     return route.map(function (entry) {
       var group = entry.priority + ":" + (entry.address ? entry.address.rua : "");
@@ -10803,7 +10839,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (lastGroup !== group) {
         lastGroup = group;
         var title = entry.address ? "Rua " + entry.address.rua : "Sem localização definida";
-        heading = '<h3 class="replenishment-route-heading">' + (entry.priority === 0 ? "Cliente urgente · " : "") + escapeHtml(title) + "</h3>";
+        var street = entry.address && entry.address.rua;
+        var hasEligible = street && eligibleStreets.delete(street);
+        heading = '<h3 class="replenishment-route-heading">' + (entry.priority === 0 ? "Cliente urgente · " : "") + escapeHtml(title) +
+          (hasEligible ? ' <button type="button" class="secondary-button" data-replenishment-batch-street="' + escapeHtml(street) + '">Selecionar elegíveis da rua</button>' : '') + "</h3>";
       }
       return heading + replenishmentCardHtml(entry.item, entry.address);
     }).join("");
@@ -10996,7 +11035,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "</div>",
       item.observacao && item.observacao.trim() !== "0" ? "<div class=\"replenishment-request-message\"><span>" + (item.status === "SEM_ESTOQUE" ? "Motivo do não atendimento" : "Mensagem do solicitante") + "</span><strong>" + escapeHtml(item.observacao) + "</strong></div>" : "",
       replenishmentCancellationRequestHtml(item, false),
-      replenishmentActionsHtml(item, canManage, canWork),
+      replenishmentActionsHtml(item, canManage, canWork, routeAddress),
       item.motivoCancelamento ? "<p class=\"replenishment-note danger-text\">" + escapeHtml(item.motivoCancelamento) + "</p>" : "",
       "</article>"
     ].join("");
@@ -11056,7 +11095,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return "Sem localizacao";
   }
 
-  function replenishmentActionsHtml(item, canManage, canWork) {
+  function replenishmentActionsHtml(item, canManage, canWork, routeAddress) {
     var actions = [];
     var futureScheduled = replenishmentIsScheduledForFuture(item);
     if (!futureScheduled && canClaimReplenishmentRequest(item)) actions.push("<button class=\"primary-button\" data-replenishment-claim=\"" + escapeHtml(item.id) + "\" type=\"button\">Puxar pedido</button>");
@@ -11072,7 +11111,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (canManage && item.status !== "CANCELADO" && item.status !== "CONCLUIDO") actions.push("<button class=\"danger-button\" data-replenishment-cancel=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (item.cancellationRequestedAt ? "Confirmar cancelamento" : "Cancelar") + "</button>");
     if (isGlobalAdminUser(authState.currentUser) && item.isTest) actions.push("<button class=\"danger-button\" data-replenishment-delete=\"" + escapeHtml(item.id) + "\" type=\"button\">Excluir teste</button>");
     if (canWork && eligibleReplenishmentBatchRow(item)) {
-      actions.push('<label><input type="checkbox" data-replenishment-batch-select value="' + escapeHtml(item.id) + '"> Selecionar</label>');
+      actions.push('<label><input type="checkbox" data-replenishment-batch-select data-street="' + escapeHtml(routeAddress?.rua || "") + '" value="' + escapeHtml(item.id) + '"> Selecionar</label>');
     }
     return "<div class=\"replenishment-actions\">" + actions.join("") + "</div>";
   }
@@ -11102,14 +11141,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return hours + "h " + String(minutes).padStart(2, "0") + "min";
   }
 
-  function replenishmentZeroStockException(value, date) {
-    return !IS_CP_ALAMO && activeWarehouseCode() === "VDCG" &&
-      replenishmentHasNoAvailableStock(value) && Number(value) === 0 &&
-      (date || new Date()).toLocaleDateString("sv-SE", { timeZone: "America/Campo_Grande" }) === "2026-12-16";
+  function replenishmentAllowsConfirmedZero(value) {
+    return !IS_CP_ALAMO && replenishmentHasNoAvailableStock(value) && Number(value) === 0;
   }
 
   function replenishmentStockBlocked(value) {
-    return !IS_CP_ALAMO && replenishmentHasNoAvailableStock(value) && !replenishmentZeroStockException(value);
+    return !IS_CP_ALAMO && replenishmentHasNoAvailableStock(value) && !replenishmentAllowsConfirmedZero(value);
   }
 
   function renderReplenishmentProductCard(product) {
@@ -11119,7 +11156,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var available = $("replenishmentAvailableQty");
     if (available) {
       available.hidden = !product || !product.sku;
-      available.textContent = blocked ? "Reposição bloqueada: produto sem saldo disponível na Captação. Atualize a consulta quando houver saldo." : product && replenishmentZeroStockException(product.captureBalance) ? "Saldo 0 — solicitação liberada hoje. Confira o estoque físico e a entrada da NF." : product && product.captureBalance !== null && product.captureBalance !== undefined
+      available.textContent = blocked ? "Reposição bloqueada: produto sem saldo disponível na Captação. Atualize a consulta quando houver saldo." : product && replenishmentAllowsConfirmedZero(product.captureBalance) ? "Saldo 0 — solicitação permitida. Confira o estoque físico e a entrada da NF." : product && product.captureBalance !== null && product.captureBalance !== undefined
         ? "Disponível para repor: " + formatQty(product.captureBalance) + " un."
         : "Consultando quantidade disponível…";
     }
@@ -11337,6 +11374,17 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
       return;
     }
+    if (target.hasAttribute("data-replenishment-batch-street")) {
+      var streetRoot = $("replenishmentList");
+      syncReplenishmentBatchSelection(streetRoot);
+      streetRoot.querySelectorAll("[data-replenishment-batch-select]").forEach(function (box) {
+        if (box.dataset.street !== target.dataset.replenishmentBatchStreet) return;
+        var row = getReplenishmentById(box.value);
+        if (eligibleReplenishmentBatchRow(row)) replenishmentBatchSelection.versions.set(box.value, replenishmentBatchVersion(row));
+      });
+      syncReplenishmentBatchSelection(streetRoot);
+      return;
+    }
     if (target.hasAttribute("data-replenishment-batch-clear")) {
       replenishmentBatchSelection.versions.clear();
       syncReplenishmentBatchSelection($("replenishmentList"));
@@ -11547,11 +11595,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (programOption) programOption.checked = true;
     updateReplenishmentScheduleUi();
     setStatus("replenishmentSuggestionModalStatus", suggestion.hasOpenRequest ? "Já solicitado por " + (suggestion.openRequestRequester || "colaborador não identificado") + " | " + formatQty(suggestion.openRequestPending || 0) + " un. pendentes | " + displayReplenishmentStatus(suggestion.openRequestStatus) + ". Confira antes de criar outro." : "", suggestion.hasOpenRequest ? "warning" : "");
-    var noAvailableStock = replenishmentStockBlocked(suggestion.captureAvailable);
+    var noAvailableStock = (!IS_CP_ALAMO && suggestion.captureFound === false) || replenishmentStockBlocked(suggestion.captureAvailable);
     var confirmButton = $("replenishmentSuggestionModal").querySelector("button[type='submit']");
     if (confirmButton && !IS_CP_ALAMO) confirmButton.disabled = noAvailableStock;
     if (noAvailableStock) setStatus("replenishmentSuggestionModalStatus", "Reposição bloqueada: produto sem saldo disponível na Captação. Atualize a consulta quando houver saldo.", "warning");
-    else if (replenishmentZeroStockException(suggestion.captureAvailable) && !suggestion.hasOpenRequest) setStatus("replenishmentSuggestionModalStatus", "Saldo 0 — solicitação liberada hoje. Confira o estoque físico e a entrada da NF.", "warning");
+    else if (replenishmentAllowsConfirmedZero(suggestion.captureAvailable) && !suggestion.hasOpenRequest) setStatus("replenishmentSuggestionModalStatus", "Saldo 0 — solicitação permitida. Confira o estoque físico e a entrada da NF.", "warning");
     $("replenishmentSuggestionModal").hidden = false;
     if ($("suggestionRequestQtyInput") && !noAvailableStock && !window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) $("suggestionRequestQtyInput").focus();
   }
@@ -11566,7 +11614,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     event.preventDefault();
     var suggestion = replenishmentState.activeSuggestion;
     if (!suggestion) return;
-    if (replenishmentStockBlocked(suggestion.captureAvailable)) {
+    if ((!IS_CP_ALAMO && suggestion.captureFound === false) || replenishmentStockBlocked(suggestion.captureAvailable)) {
       setStatus("replenishmentSuggestionModalStatus", "Reposição bloqueada: produto sem saldo disponível na Captação.", "warning");
       return;
     }
@@ -12281,6 +12329,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (old && old.id!==batch.id) invalidateStockCacheForWarehouseSource(warehouseCode,batch.source_type,[]);
       });
       stockFreshnessState.batches = nextBatches;
+      if (getActiveScreenId() === "dashboard") renderOperationalControl();
       renderTransferPreviewImportSummary();
       renderStockFreshnessAlert();
     } catch (error) {
@@ -18153,7 +18202,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var grid = skuHubTextElement("div", "", "sku-unified-balances sku-hub-grid");
     var stockUnverified = !!stockError || !stockSuggestion;
     var noAvailableStock = replenishmentHasNoAvailableStock(suggestion.captureAvailable);
-    var zeroException = !stockUnverified && replenishmentZeroStockException(suggestion.captureAvailable);
+    var zeroException = !stockUnverified && suggestion.captureFound !== false && replenishmentAllowsConfirmedZero(suggestion.captureAvailable);
     function stockValue(value, found) { return stockUnverified && !options.cachedStock ? "—" : found===false || value==null ? "—" : formatQty(value); }
     grid.appendChild(skuHubTile("Saldo Loja",stockValue(suggestion.storeAvailable,suggestion.storeFound)));
     if (!attendantView) {
@@ -18169,7 +18218,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (suggestion.importFreshness) card.appendChild(stockImportNoticeElement(suggestion.importFreshness));
     var replenishment = skuHubTextElement("div", "", "sku-unified-replenishment");
     replenishment.appendChild(skuHubTextElement("h4","Reposição"));
-    if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": zeroException ? "Saldo 0 — solicitação liberada hoje. Confira o estoque físico e a entrada da NF." : "Sem saldo disponível na Captação.","sku-unified-warning"));
+    if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": zeroException ? "Saldo 0 — solicitação permitida. Confira o estoque físico e a entrada da NF." : "Sem saldo disponível na Captação.","sku-unified-warning"));
     var actions = skuHubTextElement("div", "", "sku-unified-actions");
     var create = skuHubTextElement("button","Solicitar reposição","primary-button");
     create.type="button";create.dataset.skuCreateReplenishment=sku;

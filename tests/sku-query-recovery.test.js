@@ -21,6 +21,7 @@ function harness(options={}) {
     $:id=>{if(!elements.has(id))elements.set(id,{replaceChildren(){},hidden:true});return elements.get(id);},
     firstSkuValue:s=>s,normalizeSkuKey:s=>s,findBySku:()=>[],isAttendant:()=>false,
     skuRecentStock:recent,stockState:{positionCache:{}},stockCacheKey:()=>"",fastSkuPreview(){},
+    supabaseDb:null,showOfficialSkuImage:async()=>{},findProductName:()=>"",refreshStockFreshness:async()=>{},
     clearSkuSearchInput(){input.value="";},recordPerformanceMetric(){},setStatus(){},
     canUseNetwork:()=>!options.offline,isSupabaseReady:()=>true,isServiceRestricted:e=>e.status===402,
     isCancelledRequest:e=>e.code==="57014"||e.name==="AbortError",
