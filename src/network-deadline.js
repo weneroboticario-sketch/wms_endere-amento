@@ -17,7 +17,7 @@ export function createBoundedAuthFetch(fetcher = (...args) => globalThis.fetch(.
   return async function boundedAuthFetch(input, options = {}) {
     const url = new URL(typeof input === "string" ? input : input.url || input.href);
     if (!url.pathname.startsWith("/auth/v1/")) return fetcher(input, options);
-    const controller = new AbortController();
+    const controller = new globalThis.AbortController();
     const parent = options.signal || input.signal;
     const abortFromParent = () => controller.abort(parent.reason);
     if (parent?.aborted) abortFromParent();
