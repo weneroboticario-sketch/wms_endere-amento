@@ -4,7 +4,7 @@ import { createBoundedAuthFetch, installTimeoutCompatibility } from "../src/netw
 
 test("legacy Android supports timeout without native AbortSignal.timeout", async () => {
   const LegacySignal = {};
-  installTimeoutCompatibility(LegacySignal, AbortController);
+  installTimeoutCompatibility(LegacySignal, globalThis.AbortController);
   const signal = LegacySignal.timeout(5);
   await new Promise(resolve => signal.addEventListener("abort", resolve, { once: true }));
   assert.equal(signal.aborted, true);
@@ -19,7 +19,7 @@ test("auth request is aborted at the deadline with no retry", async () => {
   assert.equal(calls, 1);
 });
 test("caller cancellation is propagated and non-auth calls are unchanged", async () => {
-  const parent = new AbortController();
+  const parent = new globalThis.AbortController();
   let received;
   const fetcher = createBoundedAuthFetch((_url, options) => { received = options; return Promise.resolve("ok"); });
   parent.abort();
@@ -32,6 +32,6 @@ test("caller cancellation is propagated and non-auth calls are unchanged", async
 test("native timeout is preserved", () => {
   const native = () => {};
   const type = { timeout: native };
-  installTimeoutCompatibility(type, AbortController);
+  installTimeoutCompatibility(type, globalThis.AbortController);
   assert.equal(type.timeout, native);
 });
