@@ -36,9 +36,9 @@ try {
         horizontal: box.scrollWidth > box.clientWidth,
         viewportOverflow: document.documentElement.scrollWidth > window.innerWidth,
         cellsVisible: [...main.querySelectorAll("[data-id] > :is(td,th)")].every(cell => cell.getBoundingClientRect().right <= box.getBoundingClientRect().right + 1),
-        quantities: [...main.querySelectorAll("[data-id=p1] .replenishment-table-number")].map(cell => ({ text: cell.textContent, label: getComputedStyle(cell, "::before").content })),
-        descriptionVisible: (() => { const span = main.querySelector(".replenishment-table-description > span"); return span.scrollWidth <= span.clientWidth + 1 && getComputedStyle(span).whiteSpace === "normal"; })(),
-        desktopTable: getComputedStyle(main.querySelector(".replenishment-operational-table")).display === "table" };
+        quantities: [...main.querySelectorAll("[data-id=p1] .replenishment-table-number")].map(cell => ({ text: cell.textContent, label: window.getComputedStyle(cell, "::before").content })),
+        descriptionVisible: (() => { const span = main.querySelector(".replenishment-table-description > span"); return span.scrollWidth <= span.clientWidth + 1 && window.getComputedStyle(span).whiteSpace === "normal"; })(),
+        desktopTable: window.getComputedStyle(main.querySelector(".replenishment-operational-table")).display === "table" };
     });
     assert.equal(result.rows, 2);
     assert.equal(result.groups, 1);
