@@ -6596,3 +6596,191 @@ body.role-atendente .replenishment-layout {
 .replenishment-table-actions[open] { min-width: 180px; }
 
 .replenishment-table-scroll { min-width: 0; }
+
+
+/* A single responsive queue: preserve request IDs, controls and table semantics.
+   Narrow screens show each request as a compact, vertically readable card. */
+@media (max-width: 940px) {
+  #replenishmentList,
+  .replenishment-table-scroll {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .replenishment-table-scroll {
+    overflow: visible;
+    overscroll-behavior-inline: auto;
+  }
+  .replenishment-operational-table,
+  .replenishment-operational-table > tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .replenishment-operational-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .replenishment-operational-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    gap: 4px 6px;
+    min-width: 0;
+    margin: 0 0 8px;
+    padding: 8px;
+    border: 1px solid var(--line, #dfe7f1);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .replenishment-operational-table > tbody > tr > :is(th, td) {
+    display: block;
+    position: static;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    font-size: .85rem;
+    line-height: 1.35;
+  }
+  .replenishment-operational-table > tbody > :is(.replenishment-street-heading, .replenishment-sku-heading) {
+    padding: 7px 9px;
+    margin: 8px 0 5px;
+    background: #edf4fa;
+  }
+  .replenishment-operational-table > tbody > :is(.replenishment-street-heading, .replenishment-sku-heading) > th {
+    grid-column: 1 / -1;
+  }
+  .replenishment-street-heading button {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .replenishment-operational-table > tbody > tr:not(.replenishment-street-heading, .replenishment-sku-heading) > :nth-child(1) {
+    grid-area: 1 / 1 / 2 / 2;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+  }
+  .replenishment-operational-table > tbody > tr > td:first-child input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    cursor: pointer;
+  }
+  .replenishment-operational-table > tbody > tr > th:nth-child(2) {
+    grid-area: 1 / 2 / 2 / 4;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(9) {
+    grid-area: 1 / 4 / 2 / 7;
+    justify-self: end;
+  }
+  .replenishment-operational-table .status-badge {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: .75rem;
+    padding: 3px 7px;
+    min-height: 24px;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(3) {
+    grid-column: 1 / -1;
+    font-weight: 650;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(3) > span {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(4) {
+    grid-column: 1 / -1;
+    color: #075dbc;
+    font-weight: 750;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(4)::before {
+    content: "Localização: ";
+    color: var(--muted, #526a88);
+    font-weight: 500;
+  }
+  .replenishment-operational-table > tbody > tr > :is(td:nth-child(5), td:nth-child(6), td:nth-child(7)) {
+    grid-column: span 2;
+    align-self: stretch;
+    padding: 6px 3px;
+    border-radius: 6px;
+    background: #f1f5fa;
+    font-size: 1.05rem;
+    font-weight: 750;
+    text-align: center;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(5)::before { content: "Solicitada"; }
+  .replenishment-operational-table > tbody > tr > td:nth-child(6)::before { content: "Atendida"; }
+  .replenishment-operational-table > tbody > tr > td:nth-child(7)::before { content: "Pendente"; }
+  .replenishment-operational-table > tbody > tr > :is(td:nth-child(5), td:nth-child(6), td:nth-child(7))::before {
+    display: block;
+    color: #526a88;
+    font-weight: 500;
+    font-size: .72rem;
+    line-height: 1.25;
+    margin-bottom: 2px;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(7) {
+    background: #e6f1ff;
+    color: #085cbc;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(8) {
+    grid-column: 1 / 5;
+    color: #526a88;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(8)::before {
+    content: "Responsável: ";
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(10) {
+    grid-column: 5 / 7;
+    justify-self: stretch;
+  }
+  .replenishment-operational-table > tbody > tr > td:nth-child(10):has(details[open]) {
+    grid-column: 1 / -1;
+  }
+  .replenishment-operational-table .replenishment-table-actions,
+  .replenishment-operational-table .replenishment-table-actions[open] {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .replenishment-table-actions > summary {
+    min-height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px;
+    border: 1px solid var(--line, #dfe7f1);
+    border-radius: 6px;
+    font-weight: 700;
+    color: #075dbc;
+  }
+  .replenishment-table-actions > summary::before { content: "▸"; margin-right: 4px; }
+  .replenishment-table-actions[open] > summary::before { content: "▾"; }
+  .replenishment-table-actions :is(button, select, input, img) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
