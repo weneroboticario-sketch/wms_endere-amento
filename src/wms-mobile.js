@@ -116,7 +116,7 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
     // Transfer status already has a change handler; keep the same filter and permissions.
     const separating=document.querySelector(".transfer-summary-grid>div:nth-child(2)");
     if(separating){const handler=event=>{if(event.type==="keydown"&&!["Enter"," "].includes(event.key))return;if(event.type==="keydown")event.preventDefault();const select=$("transferStatusFilter");select.value="EM_SEPARACAO";select.dispatchEvent(new window.Event("change",{bubbles:true}));};separating.tabIndex=0;separating.setAttribute("role","button");separating.addEventListener("click",handler);separating.addEventListener("keydown",handler);restores.push(()=>{separating.removeEventListener("click",handler);separating.removeEventListener("keydown",handler);separating.removeAttribute("role");separating.removeAttribute("tabindex");});}
-    composer=wrapPanel(document.querySelector(".replenishment-create-panel"),"Novo pedido",Plus,"mobile-compose");
+    composer=document.querySelector(".replenishment-compose") || wrapPanel(document.querySelector(".replenishment-create-panel"),"Novo pedido",Plus,"mobile-compose");
     const openedComposer=composer;openedComposer?.addEventListener("toggle",()=>{if(openedComposer.open&&openedComposer.isConnected)$("replenishmentSkuInput").focus();});
     wrapPanel($("replenishmentSuggestionsPanel"),"Sugestões de abastecimento",Box,"mobile-secondary-disclosure");
     const skuActions=document.querySelector("#consultaSku .operational-actions");

@@ -2,7 +2,7 @@ export function buildReplenishmentExportRows(requests, warehouseCode) {
   const totals = new Map();
   const seen = new Set();
   for (const request of requests) {
-    if (request.warehouse_code !== warehouseCode || request.is_deleted === true || request.export_batch_id ||
+    if (request.warehouse_code !== warehouseCode || request.is_deleted === true || request.is_test === true || request.export_batch_id || request.exported_at ||
         !["CONCLUIDO", "ENTREGUE_NA_LOJA"].includes(request.status)) continue;
     if (seen.has(request.id)) continue;
     seen.add(request.id);

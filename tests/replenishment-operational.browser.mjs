@@ -18,10 +18,10 @@ try {
       main.id = "reposicao";
       main.style.padding = "12px";
       document.documentElement.classList.add("wms-mobile-v1");
-      main.classList.add("mobile-module");
+      main.classList.add("mobile-module","wms-replenishment-compact");
       await import("/src/wms-mobile.css");
-      main.innerHTML = '<section class="panel replenishment-queue-panel"><div id="replenishmentList" class="replenishment-list">' + replenishmentOperationalTable(route, {
-        rowHtml: ({ item }) => `<tr data-id="${item.id}" data-replenishment-id="${item.id}"><td><input type="checkbox" aria-label="Selecionar ${item.id}" data-replenishment-batch-select value="${item.id}"></td><th scope="row">${item.codigoMaterial}</th><td class="replenishment-table-description"><span>CLASH EXTREME DESODORANTE COLÔNIA COM DESCRIÇÃO LONGA 100ml</span></td><td>R01-RK01-L01-A</td><td class="replenishment-table-number">12</td><td class="replenishment-table-number">4</td><td class="replenishment-table-number">8</td><td>Responsável com nome comprido</td><td><span class="status-badge pending">Em atendimento</span></td><td><details class="replenishment-table-actions"><summary>Ações</summary><button>Testar atendimento individual</button></details></td></tr>`,
+      main.innerHTML = '<section class="panel replenishment-queue-panel"><div id="replenishmentList" class="replenishment-list"><div class="replenishment-batch-bar"><div class="replenishment-batch-choice"><label><input type="checkbox">Todos visíveis</label><strong>0 selecionados</strong></div><div class="replenishment-batch-controls"><button>Atender selecionados</button><button>Concluir selecionados</button></div></div>' + replenishmentOperationalTable(route, {
+        rowHtml: ({ item }) => `<tr data-id="${item.id}" data-replenishment-id="${item.id}"><td><input type="checkbox" aria-label="Selecionar ${item.id}" data-operational-select value="${item.id}"></td><th scope="row">${item.codigoMaterial}</th><td class="replenishment-table-description"><div class="replenishment-row-product"><div class="replenishment-row-photo" aria-label="Foto do produto">Foto</div><span>CLASH EXTREME DESODORANTE COLÔNIA COM DESCRIÇÃO LONGA 100ml</span></div></td><td>R01-RK01-L01-A</td><td class="replenishment-table-number">12</td><td class="replenishment-table-number">4</td><td class="replenishment-table-number">8</td><td>Responsável com nome comprido</td><td><span class="status-badge pending">Em atendimento</span></td><td><details class="replenishment-table-actions"><summary>Ações</summary><div class="replenishment-action-menu"><button>Testar atendimento individual</button></div></details></td></tr>`,
         streetAction: () => '<button class="secondary-button" type="button">Selecionar elegíveis da rua</button>'
       }) + "</div></section>";
       const box = main.querySelector(".replenishment-table-scroll");
@@ -37,10 +37,12 @@ try {
         viewportOverflow: document.documentElement.scrollWidth > window.innerWidth,
         cellsVisible: [...main.querySelectorAll("[data-id] > :is(td,th)")].every(cell => cell.getBoundingClientRect().right <= box.getBoundingClientRect().right + 1),
         quantities: [...main.querySelectorAll("[data-id=p1] .replenishment-table-number")].map(cell => ({ text: cell.textContent, label: window.getComputedStyle(cell, "::before").content })),
-        descriptionVisible: (() => { const span = main.querySelector(".replenishment-table-description > span"); return span.scrollWidth <= span.clientWidth + 1 && window.getComputedStyle(span).whiteSpace === "normal"; })(),
+        descriptionVisible: (() => { const span = main.querySelector(".replenishment-row-product > span"); return span.scrollWidth <= span.clientWidth + 1 && window.getComputedStyle(span).whiteSpace === "normal"; })(),
+        photoVisible: [...main.querySelectorAll(".replenishment-row-photo")].every(photo => photo.getBoundingClientRect().width > 0 && photo.getBoundingClientRect().height > 0),
         desktopTable: window.getComputedStyle(main.querySelector(".replenishment-operational-table")).display === "table" };
     });
     assert.equal(result.rows, 2);
+    assert.equal(result.photoVisible, true);
     assert.equal(result.groups, 1);
     assert.equal(result.viewportOverflow, false);
     if (width <= 940) {

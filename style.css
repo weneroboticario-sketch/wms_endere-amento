@@ -6784,3 +6784,77 @@ body.role-atendente .replenishment-layout {
     overflow-wrap: anywhere;
   }
 }
+
+/* WMS replenishment: compact workspace, persistent selection and visible product image. */
+#reposicao.wms-replenishment-compact .replenishment-layout {
+  display:flex; flex-direction:column; gap:8px; margin-bottom:8px;
+}
+#reposicao.wms-replenishment-compact .replenishment-leader-panel { order:-1; padding:10px 12px; }
+#reposicao.wms-replenishment-compact .replenishment-leader-panel .panel-header,
+#reposicao.wms-replenishment-compact .replenishment-create-panel > .panel-header { display:none; }
+#reposicao.wms-replenishment-compact .replenishment-create-panel { padding:0; min-height:0; }
+#reposicao.wms-replenishment-compact .replenishment-compose > summary {
+  cursor:pointer; display:block; color:#075dbc; font-weight:700; padding:10px 14px;
+}
+#reposicao.wms-replenishment-compact .replenishment-compose > form { padding:0 12px 12px; }
+#reposicao.wms-replenishment-compact .replenishment-summary-grid { gap:5px; margin:0 0 6px; }
+#reposicao.wms-replenishment-compact .replenishment-summary-grid > div { padding:7px; min-height:0; }
+#reposicao.wms-replenishment-compact .replenishment-summary-grid strong { font-size:1.2rem; }
+#reposicao.wms-replenishment-compact .replenishment-filters { gap:5px; margin:0; }
+#reposicao.wms-replenishment-compact .replenishment-filters button { min-height:34px; padding:5px 9px; font-size:.8rem; }
+#reposicao.wms-replenishment-compact #replenishmentExportPanel:not([hidden]) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 12px; margin:0 0 8px;
+}
+#reposicao.wms-replenishment-compact #replenishmentExportTitle { font-size:.85rem; margin:0; }
+#reposicao.wms-replenishment-compact #replenishmentExportPanel > details { font-size:.78rem; }
+#reposicao.wms-replenishment-compact #replenishmentExportPanel > details[open] { flex-basis:100%; }
+#reposicao.wms-replenishment-compact #replenishmentExportForm { order:-1; margin:0; }
+#reposicao.wms-replenishment-compact #replenishmentExportForm .button-row { margin:0; }
+#reposicao.wms-replenishment-compact #replenishmentExportStatus:empty { display:none; }
+#reposicao.wms-replenishment-compact #replenishmentExportStatus:not(:empty) { flex-basis:100%; }
+#reposicao.wms-replenishment-compact #replenishmentQueueDescription { display:none; }
+#reposicao.wms-replenishment-compact .replenishment-queue-panel { padding:10px; }
+#reposicao.wms-replenishment-compact .replenishment-queue-panel .panel-header { margin-bottom:5px; }
+#reposicao.wms-replenishment-compact .replenishment-queue-search { margin:6px 0 !important; }
+.replenishment-batch-bar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px 10px; padding:7px; margin-bottom:6px; background:#f0f6ff; border:1px solid #d3e3f9; border-radius:8px; }
+.replenishment-batch-choice,.replenishment-batch-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+.replenishment-batch-choice label { display:flex; align-items:center; gap:5px; margin:0; font-size:.8rem; }
+.replenishment-batch-choice strong { font-size:.8rem; }
+.replenishment-batch-bar :is(button,select) { min-height:36px; padding:5px 9px; font-size:.8rem; white-space:normal; min-width:0; }
+.replenishment-batch-bar input[type="checkbox"] { width:20px; height:20px; flex-shrink:0; margin:0; }
+.replenishment-row-product { display:flex; align-items:center; gap:8px; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.replenishment-row-product > span { flex:1; min-width:0; }
+.replenishment-row-photo { width:46px; height:50px; flex:0 0 46px; overflow:hidden; display:grid; place-items:center; border-radius:6px; background:#f5f8fb; }
+.replenishment-row-photo img { width:44px !important; height:48px !important; object-fit:contain; }
+.replenishment-row-photo :is(button,figure,div) { max-width:100%; max-height:100%; min-width:0; padding:0 !important; margin:0 !important; }
+.replenishment-row-photo small { font-size:9px; }
+.replenishment-action-menu { padding:8px; background:#fff; border:1px solid #dfe7f1; border-radius:8px; }
+.replenishment-action-menu .replenishment-actions { gap:4px; }
+.replenishment-action-menu button { min-height:34px; padding:5px 8px; }
+.replenishment-street-heading [data-operational-street] { margin:2px 8px; padding:4px 8px; min-height:30px; font-size:.75rem; }
+@media(min-width:941px) {
+  #reposicao.wms-replenishment-compact .replenishment-table-scroll { overflow:visible; }
+  #reposicao.wms-replenishment-compact .replenishment-operational-table { min-width:0; table-layout:auto; }
+  #reposicao.wms-replenishment-compact .replenishment-operational-table :is(td,th) { padding:4px 5px; white-space:normal; overflow-wrap:anywhere; vertical-align:middle; }
+  #reposicao.wms-replenishment-compact .replenishment-table-description { min-width:140px; }
+  .replenishment-table-actions { position:relative; }
+  .replenishment-table-actions[open] { min-width:0; }
+  .replenishment-table-actions[open] > .replenishment-action-menu { position:absolute; right:0; top:100%; width:290px; z-index:8; box-shadow:0 6px 18px #102c4526; }
+}
+@media(max-width:940px) {
+  #reposicao.wms-replenishment-compact .replenishment-summary-grid > div { padding:5px; }
+  #reposicao.wms-replenishment-compact .replenishment-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #reposicao.wms-replenishment-compact #replenishmentExportPanel:not([hidden]) { gap:5px 9px; padding:7px; }
+  #reposicao.wms-replenishment-compact #replenishmentExportTitle { display:none; }
+  .replenishment-batch-bar { top:64px; display:grid; gap:5px; padding:6px; }
+  .replenishment-batch-choice { justify-content:space-between; flex-wrap:wrap; }
+  .replenishment-batch-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .replenishment-batch-controls :is(button,select) { width:100%; min-height:40px; font-size:.75rem; }
+  .replenishment-operational-table > tbody > tr[data-replenishment-id] { padding:7px; gap:4px 6px; margin-bottom:6px; }
+  .replenishment-operational-table > tbody > tr[data-replenishment-id] > td:first-child { min-height:36px; }
+  .replenishment-row-product { gap:7px; }
+  .replenishment-row-photo { width:46px; height:50px; }
+  .replenishment-operational-table > tbody > tr > td:nth-child(4) { padding-left:53px; }
+  .replenishment-operational-table > tbody > tr > :is(td:nth-child(5),td:nth-child(6),td:nth-child(7)) { padding:4px 2px; }
+  .replenishment-table-actions > summary { min-height:36px; }
+}
