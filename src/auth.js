@@ -80,3 +80,21 @@ export async function invokeUserAdministration(client, payload) {
 }
 
 export const AUTH_EMAIL_DOMAIN = String((import.meta.env && import.meta.env.VITE_AUTH_EMAIL_DOMAIN) || DEFAULT_AUTH_DOMAIN).trim().toLowerCase();
+
+/** Bound a read query even on older mobile browsers lacking AbortSignal.timeout. */
+export async function queryWithDeadline(query, milliseconds, platform = globalThis) {
+  const controller = typeof platform.AbortController === "function" ? new platform.AbortController() : null;
+  let timer;
+  try {
+    const deadline = new Promise((_, reject) => {
+      timer = platform.setTimeout(() => {
+        if (controller) controller.abort();
+        reject(new Error("Tempo limite ao conectar com o WMS. Tente novamente."));
+      }, milliseconds);
+    });
+    const request = controller && typeof query.abortSignal === "function" ? query.abortSignal(controller.signal) : query;
+    return await Promise.race([Promise.resolve(request), deadline]);
+  } finally {
+    if (timer !== undefined) platform.clearTimeout(timer);
+  }
+}
