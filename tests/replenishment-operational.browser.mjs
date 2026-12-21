@@ -10,7 +10,7 @@ try {
     await page.goto(url);
     await page.locator("body[data-ready=true]").waitFor();
     const result = await page.evaluate(async () => {
-      const { replenishmentOperationalTable } = await import("/src/replenishment-operational-table.js");
+      const { replenishmentOperationalTable, replenishmentRowActionMarkup, toggleReplenishmentRowDetails } = await import("/src/replenishment-operational-table.js");
       const { createReplenishmentOutbox, replenishmentOutboxScope } = await import("/src/replenishment-outbox.js");
       const address = { rua: "1", code: "R01-RK01-L01-A" };
       const route = ["p1", "p2"].map(id => ({ item: { id, codigoMaterial: "87064" }, priority: 1, address }));
@@ -21,9 +21,10 @@ try {
       main.classList.add("mobile-module","wms-replenishment-compact");
       await import("/src/wms-mobile.css");
       main.innerHTML = '<section class="panel replenishment-queue-panel"><div id="replenishmentList" class="replenishment-list"><div class="replenishment-batch-bar"><div class="replenishment-batch-choice"><label><input type="checkbox">Todos visíveis</label><strong>0 selecionados</strong></div><div class="replenishment-batch-controls"><button>Atender selecionados</button><button>Concluir selecionados</button></div></div>' + replenishmentOperationalTable(route, {
-        rowHtml: ({ item }) => `<tr data-id="${item.id}" data-replenishment-id="${item.id}"><td><input type="checkbox" aria-label="Selecionar ${item.id}" data-operational-select value="${item.id}"></td><th scope="row">${item.codigoMaterial}</th><td class="replenishment-table-description"><div class="replenishment-row-product"><div class="replenishment-row-photo" aria-label="Foto do produto">Foto</div><span>CLASH EXTREME DESODORANTE COLÔNIA COM DESCRIÇÃO LONGA 100ml</span></div></td><td>R01-RK01-L01-A</td><td class="replenishment-table-number">12</td><td class="replenishment-table-number">4</td><td class="replenishment-table-number">8</td><td>Responsável com nome comprido</td><td><span class="status-badge pending">Em atendimento</span></td><td><details class="replenishment-table-actions"><summary>Ações</summary><div class="replenishment-action-menu"><button>Testar atendimento individual</button></div></details></td></tr>`,
+        rowHtml: ({ item }) => `<tr data-id="${item.id}" data-replenishment-id="${item.id}"><td><input type="checkbox" aria-label="Selecionar ${item.id}" data-operational-select value="${item.id}"></td><th scope="row">${item.codigoMaterial}</th><td class="replenishment-table-description"><div class="replenishment-row-product"><div class="replenishment-row-photo" aria-label="Foto do produto">Foto</div><span>CLASH EXTREME DESODORANTE COLÔNIA COM DESCRIÇÃO LONGA 100ml</span></div></td><td>R01-RK01-L01-A</td><td class="replenishment-table-number">12</td><td class="replenishment-table-number">4</td><td class="replenishment-table-number">8</td><td>Responsável com nome comprido</td><td><span class="status-badge pending">Em atendimento</span></td>${replenishmentRowActionMarkup(item.id,{key:"claim",label:"Puxar pedido"},"<button>Testar atendimento individual</button>")}`,
         streetAction: () => '<button class="secondary-button" type="button">Selecionar elegíveis da rua</button>'
       }) + "</div></section>";
+      main.addEventListener("click", event => { const control=event.target.closest("[data-replenishment-row-more]"); if(control)toggleReplenishmentRowDetails(main,control); });
       const box = main.querySelector(".replenishment-table-scroll");
       const outbox = createReplenishmentOutbox(window.indexedDB);
       const scope = replenishmentOutboxScope("operator", "VDCG");
@@ -55,11 +56,19 @@ try {
       assert.deepEqual(result.quantities.map(q => q.label.replaceAll('"', "")), ["Solicitada", "Atendida", "Pendente"]);
       assert.equal(result.desktopTable, false);
     } else assert.equal(result.desktopTable, true);
-    await page.locator("[data-id=p1] summary").click();
-    await page.getByRole("button", { name: "Testar atendimento individual" }).click();
-    assert.equal(await page.locator("[data-id=p1] details").evaluate(node => node.open), true);
-    if (width <= 940) assert.equal(await page.locator(".replenishment-table-scroll").evaluate(node => node.scrollWidth > node.clientWidth), false);
-    await page.locator("[data-id=p1] summary").click();
+    for (const mode of ["list","cards"]) {
+      await page.locator("#replenishmentList").evaluate((node, mode) => node.classList.toggle("replenishment-view-cards", mode==="cards"), mode);
+      assert.equal(await page.locator("[data-id=p1] [data-replenishment-claim]").isVisible(),true);
+      await page.locator("[data-id=p1] [data-replenishment-row-more]").click();
+      assert.equal(await page.locator("#replenishment-detail-p1").isVisible(),true);
+      assert.equal(await page.locator("#replenishment-detail-p1").evaluate(row=>row.getBoundingClientRect().top>=row.previousElementSibling.getBoundingClientRect().bottom-1),true);
+      await page.locator("#replenishment-detail-p1").getByRole("button", {name:"Testar atendimento individual"}).click();
+      assert.equal(await page.locator(".replenishment-table-scroll").evaluate(node=>node.scrollWidth>node.clientWidth+1),false);
+      await page.locator("[data-id=p2] [data-replenishment-row-more]").click();
+      assert.equal(await page.locator("#replenishment-detail-p1").isVisible(),false);
+      assert.equal(await page.locator("#replenishment-detail-p2").isVisible(),true);
+      await page.locator("[data-id=p2] [data-replenishment-row-more]").click();
+    }
     await page.getByRole("checkbox", { name: "Selecionar p2" }).check();
     assert.equal(await page.getByRole("checkbox", { name: "Selecionar p1" }).isChecked(), false);
     await page.reload();
