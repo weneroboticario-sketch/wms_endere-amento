@@ -1,5 +1,5 @@
 import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
-import { replenishmentOperationalTable, canAssignReplenishmentInBatch } from "./src/replenishment-operational-table.js";
+import { replenishmentOperationalTable, canAssignReplenishmentInBatch, replenishmentRowActionMarkup, toggleReplenishmentRowDetails, primaryReplenishmentAction } from "./src/replenishment-operational-table.js";
 import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
 import { operationalControlSignals } from "./src/operational-control.js";
 import { canCompleteReplenishmentInBatch, completeReplenishmentBatch, replenishmentBatchVersion } from "./src/replenishment-batch.js";
@@ -37,6 +37,7 @@ import {
   requestPasswordRecovery,
   refreshCurrentAuthSession,
   retryLoginLookup,
+  queryWithDeadline,
   signInWithUsername,
   signOutAuthSession
 } from "./src/auth.js";
@@ -593,8 +594,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!document.hidden) updateReplenishmentScheduleUi();
       });
     }
-    if (!IS_CP_ALAMO) prepareCompactReplenishment();
-    if (!IS_CP_ALAMO) initializeWmsMobile({ navigate: showScreen, canAccess: canAccessScreen, isAuthenticated: function () { return Boolean(authState.currentUser); } });
+    if (!IS_CP_ALAMO) {
+      try { prepareCompactReplenishment(); initializeWmsMobile({ navigate: showScreen, canAccess: canAccessScreen, isAuthenticated: function () { return Boolean(authState.currentUser); } }); }
+      catch (error) { recordPerformanceError("interface-mobile", error); }
+    }
     bindSessionInactivityMonitor();
     bindTaskAudioUnlock();
     updateConnectivityUi();
@@ -7415,9 +7418,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function loadLoginProfile(session) {
     var response = await readLoginData(function () {
-      return supabaseDb.from("wms_users").select(userSelectColumnList().join(","))
-        .eq("auth_user_id", session.user.id).eq("active", true)
-        .abortSignal(window.AbortSignal.timeout(10000));
+      var query = supabaseDb.from("wms_users").select(userSelectColumnList().join(","))
+        .eq("auth_user_id", session.user.id).eq("active", true);
+      return queryWithDeadline(query, 10000);
     });
     if (response.error) throw new Error("Não foi possível consultar suas permissões. Tente novamente.");
     var rows = (response.data || []).filter(function (row) { return row.archived !== true; });
@@ -7444,7 +7447,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (login.indexOf("@") === -1) {
       var resolvedLogin = await (IS_CP_ALAMO ? withLoginDeadline : readLoginData)(function () {
         var query = supabaseDb.rpc("wms_resolve_login_email", { p_identifier: login });
-        return IS_CP_ALAMO ? query : query.abortSignal(window.AbortSignal.timeout(10000));
+        return IS_CP_ALAMO ? query : queryWithDeadline(query, 10000);
       });
       if (!IS_CP_ALAMO && resolvedLogin.error) throw new Error(serviceFailureMessage(resolvedLogin.error) || "Não foi possível localizar seu usuário ou matrícula. Tente novamente.");
       if (!resolvedLogin.error && resolvedLogin.data && String(resolvedLogin.data).trim()) {
@@ -7455,6 +7458,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("loginStatus", serviceFailureMessage(resolvedLogin.error), "error");
       return;
     }
+    setStatus("loginStatus", "Validando credenciais...", "warning");
     var authResponse = await withLoginDeadline(function () { return signInWithUsername(supabaseDb, authLoginIdentifier, password, AUTH_EMAIL_DOMAIN); });
     if (authResponse.error || !authResponse.data || !authResponse.data.session) {
       setStatus("loginStatus", (!IS_CP_ALAMO && serviceFailureMessage(authResponse.error)) || "Usuario ou senha invalidos", "error");
@@ -7462,6 +7466,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var user;
     if (!IS_CP_ALAMO) {
+      setStatus("loginStatus", "Verificando acesso ao estoque...", "warning");
       user = await loadLoginProfile(authResponse.data.session);
     } else {
     await ensureWarehousesLoaded();
@@ -7749,8 +7754,52 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     select.hidden = allowed.length <= 1;
   }
 
+  function requestFirstPasswordChange() {
+    return new Promise(function(resolve) {
+      var shell = $("loginShell"), original = $("loginForm");
+      var form = document.createElement("form");
+      form.className = "login-card";
+      form.id = "firstPasswordChangeForm";
+      form.innerHTML = '<h2>Alterar senha de primeiro acesso</h2><p class="muted">Para proteger sua conta, defina uma nova senha antes de acessar o WMS.</p><label for="firstPasswordNew">Nova senha (8 ou mais caracteres)</label><input type="password" id="firstPasswordNew" autocomplete="new-password" minlength="8" required><label for="firstPasswordConfirm">Confirme a nova senha</label><input type="password" id="firstPasswordConfirm" autocomplete="new-password" minlength="8" required><button type="submit" class="primary-button wide-button">Salvar nova senha</button><button type="button" class="secondary-button wide-button" data-first-password-cancel>Voltar ao login</button><div class="inline-status" role="status" data-first-password-status></div>';
+      var input = form.querySelector("#firstPasswordNew"), confirm = form.querySelector("#firstPasswordConfirm"), status = form.querySelector("[data-first-password-status]");
+      if ($("loginPasswordInput")) $("loginPasswordInput").value = "";
+      original.hidden = true;
+      shell.append(form);
+      function cleanup() { input.value = ""; confirm.value = ""; form.remove(); original.hidden = false; }
+      form.addEventListener("submit", function(event) {
+        event.preventDefault();
+        if (input.value.length < 8 || confirm.value !== input.value) { status.textContent = "As senhas devem ser iguais e ter pelo menos 8 caracteres."; status.className = "inline-status error"; return; }
+        var password = input.value;
+        input.value = ""; confirm.value = "";
+        form.querySelectorAll("button,input").forEach(function(element) { element.disabled = true; });
+        status.textContent = "Salvando nova senha..."; status.className = "inline-status warning";
+        resolve({password:password, cleanup:cleanup});
+      });
+      form.querySelector("[data-first-password-cancel]").addEventListener("click", function() { cleanup(); resolve(null); });
+      input.focus();
+    });
+  }
+
   async function enforceFirstPasswordChange(user) {
     if (!user || !user.mustChangePassword) return true;
+    if (!IS_CP_ALAMO) {
+      var entry = await requestFirstPasswordChange();
+      if (!entry) {
+        await withLoginDeadline(function() {return signOutAuthSession(supabaseDb);}).catch(function(){});
+        showLogin("A troca da senha temporária é obrigatória.", "warning");
+        return false;
+      }
+      try {
+        await withLoginDeadline(function() { return changeOwnPassword(supabaseDb, entry.password); });
+        await withLoginDeadline(function() { return invokeUserAdministration(supabaseDb, {action:"complete-password-change"}); });
+        user.mustChangePassword = false;
+        return true;
+      } catch(error) {
+        await withLoginDeadline(function() {return signOutAuthSession(supabaseDb);}).catch(function(){});
+        showLogin("Não foi possível confirmar a atualização da senha. Entre novamente.", "error");
+        return false;
+      } finally { entry.password = ""; entry.cleanup(); }
+    }
     var password = window.prompt("Primeiro acesso: informe uma nova senha com pelo menos 8 caracteres.");
     if (!password || password.length < 8) {
       await withLoginDeadline(function () { return signOutAuthSession(supabaseDb); }).catch(function () {});
@@ -10886,7 +10935,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       ? useRoute ? replenishmentRouteHtml(limited) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
       : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
     var batchList = $("replenishmentList");
-    if (useRoute) renderOperationalBatchToolbar(batchList);
+    if (useRoute) { renderOperationalBatchToolbar(batchList); renderReplenishmentDisplayChoice(batchList); }
+    else batchList.classList.remove("replenishment-view-cards");
     if (!useRoute && batchList.querySelector("[data-replenishment-batch-select]")) {
       batchList.insertAdjacentHTML("afterbegin", '<div class="replenishment-actions" role="group" aria-label="Conclusão em lote"><label><input type="checkbox" data-replenishment-batch-all> Selecionar todos visíveis</label><span data-replenishment-batch-summary aria-live="polite"></span><button type="button" class="secondary-button" data-replenishment-batch-clear>Desmarcar todos</button><button type="button" class="primary-button" data-replenishment-batch-complete>Concluir selecionados</button><button type="button" class="secondary-button" data-replenishment-batch-complete-all>Concluir lote visível</button></div>');
     }
@@ -10926,6 +10976,26 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var prefix = activeWarehouseCode() + " · Filtro: " + filter + " · ";
     var current = confirmed && !replenishmentState.syncFailure && canUseNetwork() && Date.now()-confirmed < 180000;
     setStatus("replenishmentSyncIndicator", prefix + (current ? "Servidor confirmado às " + formatDateTime(new Date(confirmed).toISOString()) : "Fila local ou desatualizada — toque em Atualizar fila" + (confirmed ? " (última confirmação: " + formatDateTime(new Date(confirmed).toISOString()) + ")" : "")), current ? "success" : "warning");
+  }
+
+  function replenishmentDisplayMode() {
+    try { return localStorage.getItem("wms-replenishment-view") === "list" ? "list" : "cards"; }
+    catch (_) { return "cards"; }
+  }
+
+  function renderReplenishmentDisplayChoice(root) {
+    var mode = replenishmentDisplayMode();
+    root.classList.toggle("replenishment-view-cards", mode === "cards");
+    root.insertAdjacentHTML("afterbegin", '<div class="replenishment-view-choice" role="group" aria-label="Visualização da fila"><button type="button" class="secondary-button" data-replenishment-view="cards" aria-pressed="' + (mode === "cards") + '">Cartões</button><button type="button" class="secondary-button" data-replenishment-view="list" aria-pressed="' + (mode === "list") + '">Lista compacta</button></div>');
+  }
+
+  function setReplenishmentDisplayMode(root, mode) {
+    if (mode !== "cards" && mode !== "list") return;
+    try { localStorage.setItem("wms-replenishment-view", mode); } catch (_) {}
+    root.classList.toggle("replenishment-view-cards", mode === "cards");
+    root.querySelectorAll("[data-replenishment-view]").forEach(function(button) {
+      button.setAttribute("aria-pressed", String(button.dataset.replenishmentView === mode));
+    });
   }
 
   function prepareCompactReplenishment() {
@@ -11162,6 +11232,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var stockAvailable = replenishmentCurrentStockAvailable(item);
     var checkbox = "";
     var label = escapeHtml("Selecionar pedido " + item.codigoMaterial + " de " + (item.solicitadoPorNome || "solicitante"));
+    var primary = primaryReplenishmentAction(item, {canClaim: canClaimReplenishmentRequest(item), canWork: !!canWork, future: replenishmentIsScheduledForFuture(item)});
     if (operationalBatchEligible(item)) {
       checkbox = '<input type="checkbox" data-operational-select data-street="' + escapeHtml(address?.rua || "") + '" value="' + escapeHtml(item.id) + '" aria-label="' + label + '">';
     }
@@ -11173,15 +11244,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       ...[item.requestedQty, item.attendedQty, item.pendingQty].map(function (qty) { return '<td class="replenishment-table-number">' + formatQty(qty) + '</td>'; }),
       '<td>' + escapeHtml(item.responsavelNome || "—") + '</td>',
       '<td><span class="status-badge ' + statusBadgeClass(item.status) + '">' + escapeHtml(displayReplenishmentStatus(item.status)) + '</span></td>',
-      '<td><details class="replenishment-table-actions"><summary>Ações</summary><div class="replenishment-action-menu">',
-      '<div><small>Saldo Loja: ' + formatQty(item.storeQty) + ' · Captação: ' + (stockAvailable === null ? "Não confirmado" : formatQty(stockAvailable)) + '</small></div>',
+      replenishmentRowActionMarkup(item.id, primary, [
+      '<div class="replenishment-detail-stock"><small>Saldo Loja: ' + formatQty(item.storeQty) + ' · Captação: ' + (stockAvailable === null ? "Não confirmado" : formatQty(stockAvailable)) + '</small></div>',
       replenishmentScheduleHtml(item),
       '<small>Solicitado por ' + escapeHtml(item.solicitadoPorNome || "—") + ' · ' + escapeHtml(formatDateTime(item.createdAt)) + '</small>',
       item.observacao ? '<p>' + escapeHtml(item.observacao) + '</p>' : '',
       replenishmentCancellationRequestHtml(item, false),
-      replenishmentActionsHtml(item, canManage, canWork, address, true),
-      communicationShareButton("REPLENISHMENT", item.id, "Compartilhar"),
-      '</div></details></td></tr>'
+      replenishmentActionsHtml(item, canManage, canWork, address, true, primary?.key),
+      communicationShareButton("REPLENISHMENT", item.id, "Compartilhar")
+      ].join(""))
     ].join("");
   }
 
@@ -11432,7 +11503,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return "Sem localizacao";
   }
 
-  function replenishmentActionsHtml(item, canManage, canWork, routeAddress, selectionInTable) {
+  function replenishmentActionsHtml(item, canManage, canWork, routeAddress, selectionInTable, excludedAction) {
     var actions = [];
     var futureScheduled = replenishmentIsScheduledForFuture(item);
     if (!futureScheduled && canClaimReplenishmentRequest(item)) actions.push("<button class=\"primary-button\" data-replenishment-claim=\"" + escapeHtml(item.id) + "\" type=\"button\">Puxar pedido</button>");
@@ -11450,6 +11521,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!selectionInTable && canWork && eligibleReplenishmentBatchRow(item)) {
       actions.push('<label><input type="checkbox" data-replenishment-batch-select data-street="' + escapeHtml(routeAddress?.rua || "") + '" value="' + escapeHtml(item.id) + '"> Selecionar</label>');
     }
+    if (excludedAction) actions = actions.filter(function (action) { return !action.includes("data-replenishment-" + excludedAction + "="); });
     return "<div class=\"replenishment-actions\">" + actions.join("") + "</div>";
   }
 
@@ -11820,6 +11892,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       }
       return;
     }
+    if (target.hasAttribute("data-replenishment-view")) { setReplenishmentDisplayMode($("replenishmentList"), target.dataset.replenishmentView); return; }
+    if (target.hasAttribute("data-replenishment-row-more")) { toggleReplenishmentRowDetails($("replenishmentList"), target); return; }
     if (target.matches("[data-operational-action], [data-operational-street], [data-operational-clear]")) {
       await handleOperationalBatchClick(target);
       return;

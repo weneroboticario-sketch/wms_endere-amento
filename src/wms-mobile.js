@@ -153,6 +153,6 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
     observer.observe(sidebar,{subtree:true,attributes:true,attributeFilter:["hidden","class"]});observer.observe(document.body,{attributes:true,attributeFilter:["class"]});if($("topTaskCount"))observer.observe($("topTaskCount"),{childList:true,characterData:true,subtree:true});if($("caixaPendingCount"))observer.observe($("caixaPendingCount"),{childList:true,characterData:true,subtree:true});
   }
   function schedule(){window.cancelAnimationFrame(frame);frame=window.requestAnimationFrame(refresh);}
-  const observer=new window.MutationObserver(schedule);media.addEventListener("change",schedule);refresh();
+  const observer=new window.MutationObserver(schedule);if(typeof media.addEventListener==="function")media.addEventListener("change",schedule);else if(typeof media.addListener==="function")media.addListener(schedule);refresh();
   return {refresh:schedule};
 }
