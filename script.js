@@ -5215,7 +5215,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           .order("codigo_material", { ascending: true })
           .order("id", { ascending: true });
         if (sourceType) query = query.eq("source_type", sourceType);
-        return queryWithDeadline(query.range(from, from + pageSize - 1), 30000);
+        return query.range(from, from + pageSize - 1).abortSignal(window.AbortSignal.timeout(30000));
       });
       if (response.error && isMissingColumnError(response.error)) {
         response = await runSupabaseRequestWithRetry("fetch-stock-positions-legacy", function () {
@@ -5227,7 +5227,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
             .order("codigo_material", { ascending: true })
             .order("id", { ascending: true });
           if (sourceType) fallbackQuery = fallbackQuery.eq("source_type", sourceType);
-          return queryWithDeadline(fallbackQuery.range(from, from + pageSize - 1), 30000);
+          return fallbackQuery.range(from, from + pageSize - 1).abortSignal(window.AbortSignal.timeout(30000));
         });
       }
       if (response.error) throw response.error;
