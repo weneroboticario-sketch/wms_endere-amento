@@ -37,3 +37,30 @@ export function canAssignReplenishmentInBatch(row, actor, warehouse, future = fa
     row.status === "PENDENTE" && !row.responsavelId && Number(row.attendedQty) === 0 &&
     !row.isDeleted && !row.cancellationRequestedAt && !future);
 }
+
+/** The primary action remains visible; secondary controls expand in a separate row. */
+export function primaryReplenishmentAction(row, {canClaim = false, canWork = false, future = false} = {}) {
+  if (future) return null;
+  if (canClaim && row.status === "PENDENTE") return {key:"claim", label:"Puxar pedido"};
+  if (!canWork) return null;
+  if (row.status === "ATRIBUIDO") return {key:"start", label:"Iniciar"};
+  if (["EM_SEPARACAO","ATENDIDO_PARCIAL"].includes(row.status)) return {key:"attend", label:"Atender"};
+  if (row.status === "SEPARADO" && Number(row.attendedQty) > 0) return {key:"complete", label:"Concluir"};
+  return null;
+}
+
+export function replenishmentRowActionMarkup(id, primary, detailsHtml) {
+  const escaped = escapeHtml(id);
+  const detailId = "replenishment-detail-" + escaped;
+  const action = primary ? `<button class="primary-button" type="button" data-replenishment-${primary.key}="${escaped}">${escapeHtml(primary.label)}</button>` : "";
+  return `<td class="replenishment-row-actions"><div class="replenishment-row-controls">${action}<button type="button" class="secondary-button" data-replenishment-row-more aria-controls="${detailId}" aria-expanded="false">Detalhes</button></div></td></tr><tr class="replenishment-detail-row" id="${detailId}" hidden><td colspan="10"><div class="replenishment-detail-panel">${detailsHtml}</div></td></tr>`;
+}
+
+export function toggleReplenishmentRowDetails(root, button) {
+  const row = button.closest("[data-replenishment-id]")?.nextElementSibling;
+  if (!row?.classList.contains("replenishment-detail-row") || row.id !== button.getAttribute("aria-controls")) return;
+  const opening = row.hidden;
+  root.querySelectorAll(".replenishment-detail-row").forEach(detail => {detail.hidden = true;});
+  root.querySelectorAll("[data-replenishment-row-more]").forEach(control => control.setAttribute("aria-expanded","false"));
+  if (opening) {row.hidden = false; button.setAttribute("aria-expanded","true");}
+}
