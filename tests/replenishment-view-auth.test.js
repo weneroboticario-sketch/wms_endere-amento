@@ -6,14 +6,14 @@ import { queryWithDeadline } from "../src/auth.js";
 import { primaryReplenishmentAction, replenishmentRowActionMarkup } from "../src/replenishment-operational-table.js";
 test("mobile reads work without AbortSignal.timeout", async()=>{
   let signal;
-  const platform={AbortController, setTimeout, clearTimeout};
+  const platform={AbortController:globalThis.AbortController, setTimeout, clearTimeout};
   const result=await queryWithDeadline({abortSignal(s){signal=s;return Promise.resolve({data:"ok"});}},100,platform);
   assert.equal(result.data,"ok");
   assert.equal(signal.aborted,false);
 });
 test("legacy mobile deadline cancels stalled read and clears timer",async()=>{
   let signal;
-  await assert.rejects(queryWithDeadline({abortSignal(s){signal=s;return new Promise(()=>{});}},10,{AbortController,setTimeout,clearTimeout}),/Tempo limite/);
+  await assert.rejects(queryWithDeadline({abortSignal(s){signal=s;return new Promise(()=>{});}},10,{AbortController:globalThis.AbortController,setTimeout,clearTimeout}),/Tempo limite/);
   assert.equal(signal.aborted,true);
   await assert.rejects(queryWithDeadline(new Promise(()=>{}),10,{setTimeout,clearTimeout}),/Tempo limite/);
 });
