@@ -21,7 +21,7 @@ test('snapshot completo zera ausentes mantendo o registro ativo',async()=>{
   const start=source.indexOf('async function saveStockImportBatch(');
   const imp=source.slice(start,start+26000);
   assert.match(imp,/var snapshotZeroPositions = currentRows\.filter/);
-  assert.match(imp,/if \(importMode !== "CARGA_COMPLETA"\) return false/);
+  assert.match(imp,/if \(!captureSafety && importMode !== "CARGA_COMPLETA"\) return false/);
   assert.match(imp,/totalFisico: 0/);
   assert.match(imp,/totalAlocado: 0/);
   assert.match(imp,/totalDisponivel: 0/);
@@ -30,10 +30,10 @@ test('snapshot completo zera ausentes mantendo o registro ativo',async()=>{
   assert.doesNotMatch(imp,/IMPORTACAO BLOQUEADA PARA PROTEGER SALDOS/);
 });
 
-test('carga parcial manual preserva posicoes simplesmente ausentes',async()=>{
+test('carga parcial fora da CAPTAÇÃO WMS preserva posições ausentes',async()=>{
   const source=await readFile(new URL('../script.js',import.meta.url),'utf8');
   assert.match(source,/importMode = importMode === "CARGA_PARCIAL" \? "CARGA_PARCIAL" : "CARGA_COMPLETA"/);
-  assert.match(source,/if \(importMode !== "CARGA_COMPLETA"\) return false/);
+  assert.match(source,/if \(!captureSafety && importMode !== "CARGA_COMPLETA"\) return false/);
 });
 
 test('active false fica restrito a limpeza estrutural, nao a ausencia de snapshot',async()=>{
@@ -41,6 +41,6 @@ test('active false fica restrito a limpeza estrutural, nao a ausencia de snapsho
   const start=source.indexOf('var deactivatedPositions = currentRows.filter');
   const block=source.slice(start,start+1800);
   assert.match(block,/return duplicateActiveIds\[position\.id\] \|\| obsoleteCaptureAddress\(position\) \|\| \(completeCapture && becameUnlocated\)/);
-  assert.match(block,/if \(captureSafety && importMode !== "CARGA_COMPLETA"\) return false/);
+  assert.match(block,/if \(captureSafety && importMode !== "CARGA_COMPLETA"\) return obsoleteCaptureAddress\(position\) \|\| \(incomingSkuKeys\.has\(skuKey\) && duplicateActiveIds\[position\.id\]\)/);
   assert.doesNotMatch(block,/!incomingKeys/);
 });
