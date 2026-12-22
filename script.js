@@ -3908,14 +3908,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && parsed.ignored === 0;
       // O catálogo inclui milhares de posições zeradas e históricas; seu tamanho
       // não é a cobertura esperada de um snapshot de todos os SKUs com saldo.
-      // Nunca converter silenciosamente um snapshot integral em carga filtrada.
-      if (captureSafety && importMode === "CARGA_COMPLETA" && !completeCapture) {
+      // No WMS CAPTAÇÃO ambos os modos são snapshots de saldo: a diferença
+      // do modo parcial não autoriza manter quantidades antigas.
+      if (captureSafety && (parsed.errors.length !== 0 || parsed.ignored !== 0)) {
         throw new Error("Snapshot CAPTAÇÃO não validado: há linhas ignoradas ou conflitos. Revise o arquivo; nenhum saldo ausente foi alterado.");
       }
       function obsoleteCaptureAddress(position) {
         return (captureSafety || completeCapture) && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
       }
-      if (captureSafety && importMode === "CARGA_COMPLETA") {
+      if (captureSafety) {
         var absentCount = currentRows.filter(function (row) {
           return !incomingSkuKeys.has(normalizeSkuKey(row.codigoMaterial)) && !duplicateActiveIds[row.id] &&
             (Number(row.totalFisico || 0) !== 0 || Number(row.totalAlocado || 0) !== 0 || Number(row.totalDisponivel || 0) !== 0);
@@ -3966,9 +3967,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           updatedAt: now
         })));
       });
-      // Em modo snapshot completo, ausência no arquivo significa saldo operacional zero.
-      // O registro continua ativo; não usamos active=false para representar falta de saldo.
-      // Carga parcial continua disponível apenas quando o operador deseja preservar ausentes.
+      // CAPTAÇÃO WMS: ausência no arquivo significa saldo operacional zero nos dois modos.
+      // O registro continua ativo com última localização e presença histórica.
+      // A carga parcial de LOJA e CP ÁLAMO mantém sua regra original.
       updateLocalStockBatchProgress(batchId, {
         imported_rows: captureSafety ? alreadyConfirmed : metrics.unchanged,
         inserted_rows: metrics.inserted,
@@ -4015,7 +4016,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (validated !== parsed.rows.length) throw new Error("Validação incompleta. Reenvie o mesmo arquivo para retomar; os saldos ausentes não foram alterados.");
       }
       var snapshotZeroPositions = currentRows.filter(function (position) {
-        if (importMode !== "CARGA_COMPLETA") return false;
+        if (!captureSafety && importMode !== "CARGA_COMPLETA") return false;
         var operationalKey = stockPositionOperationalKey(sourceType, position, warehouseCode);
         if (!operationalKey || incomingKeys[operationalKey]) return false;
         if (duplicateActiveIds[position.id] || obsoleteCaptureAddress(position)) return false;
@@ -4095,7 +4096,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         errorRows: parsed.errors.length,
         status: "COMPLETED",
         importMode: importMode,
-        notes: "Importacao de estoque " + stockSourceLabel(sourceType) + " (" + stockImportModeLabel(importMode) + "): " + metrics.inserted + " novo(s), " + metrics.updated + " atualizado(s), " + metrics.unchanged + " igual(is), " + metrics.zeroed + " zerado(s) por ausencia sem inativar, " + metrics.deactivated + " limpeza(s) estrutural(is), " + metrics.negative + " negativo(s), " + metrics.locationBindingsSynced + " endereco(s) sincronizado(s), " + metrics.locationBindingsCreated + " endereco(s) criado(s), " + metrics.locationBindingDuplicatesRemoved + " duplicidade(s) removida(s), " + metrics.unlocatedBindingsRemoved + " vinculo(s) sem localizacao removido(s)." + (!IS_CP_ALAMO ? " [rastreio_sku_v2]" : "")
+        notes: "Importacao de estoque " + stockSourceLabel(sourceType) + " (" + stockImportModeLabel(importMode) + "): " + metrics.inserted + " novo(s), " + metrics.updated + " atualizado(s), " + metrics.unchanged + " igual(is), " + metrics.zeroed + " zerado(s) por ausencia sem inativar, " + metrics.deactivated + " limpeza(s) estrutural(is), " + metrics.negative + " negativo(s), " + metrics.locationBindingsSynced + " endereco(s) sincronizado(s), " + metrics.locationBindingsCreated + " endereco(s) criado(s), " + metrics.locationBindingDuplicatesRemoved + " duplicidade(s) removida(s), " + metrics.unlocatedBindingsRemoved + " vinculo(s) sem localizacao removido(s)." + (!IS_CP_ALAMO ? " [rastreio_sku_v2]" : "") + (captureSafety ? " [saldo_snapshot_v1]" : "")
       }));
       updateLocalStockBatchProgress(batchId, {
         imported_rows: parsed.rows.length,
@@ -5023,7 +5024,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var when = date ? formatDateTime(date) : "não registrada";
       if (!latest || (date && Date.parse(date)>Date.parse(skuImportDate(latest)))) return label + " · Última importação registrada: " + when + " (carga atual não confirmada)";
       if (hasLatest) return label + " · Última importação: " + when + (tracked && latest.import_mode==="CARGA_PARCIAL" && rows.some(function(p){return p.lastSeenBatchId!==latest.id;}) ? " (algumas posições não confirmadas na carga parcial)" : " (presente na última carga)");
-      var warning = tracked ? (latest.import_mode==="CARGA_PARCIAL" ? "Não atualizado na carga filtrada" : (source==="CAPTACAO" ? "Ausente no snapshot — saldo zerado, última localização preservada" : "Ausente na carga completa")) : "Presença na última carga não confirmada (histórico anterior ao rastreio)";
+      var captureSnapshot = source === "CAPTACAO" && (latest.import_mode === "CARGA_COMPLETA" || String(latest.notes || "").includes("[saldo_snapshot_v1]"));
+      var warning = tracked ? (captureSnapshot ? "Ausente no snapshot — saldo zerado, última localização preservada" : latest.import_mode==="CARGA_PARCIAL" ? "Não atualizado na carga parcial anterior" : "Ausente na carga completa") : "Presença na última carga não confirmada (histórico anterior ao rastreio)";
       return label + " · " + warning + " — última importação registrada: " + when;
     }).join(" | ");
   }
