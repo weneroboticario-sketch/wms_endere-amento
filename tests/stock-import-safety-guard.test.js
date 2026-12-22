@@ -7,7 +7,8 @@ test('importar estoque seleciona snapshot completo por padrao',async()=>{
   const start=html.indexOf('id="stockImportModeInput"');
   const section=html.slice(start,html.indexOf('</select>',start));
   assert.ok(section.indexOf('value="CARGA_COMPLETA"')<section.indexOf('value="CARGA_PARCIAL"'));
-  assert.match(section,/Snapshot atual/);
+  assert.match(section,/Snapshot integral de saldo/);
+  assert.match(section,/ausentes zerados, localização preservada/);
 });
 
 test('fallback da importacao usa CARGA_COMPLETA',async()=>{
