@@ -30,7 +30,8 @@ test("verify persisted source positions before absence-based changes",()=>{
  const body=slice("saveStockImportBatch","insertStockBatchWithFallback");
  assert.ok(body.indexOf("validated !== parsed.rows.length")<body.indexOf("var snapshotZeroPositions"));
  assert.ok(body.indexOf("validated !== parsed.rows.length")<body.indexOf("var deactivatedPositions"));
- assert.match(body,/captureSafety && importMode === "CARGA_COMPLETA" && \(!completeCapture \|\| parsed.rows.length < currentRows.length \* 0.9\)/);
+ assert.match(body,/captureSafety && importMode === "CARGA_COMPLETA" && !completeCapture/);
+ assert.doesNotMatch(body,/parsed.rows.length < currentRows.length \* 0.9/);
  assert.match(body,/position.lastSeenBatchId === batchId && stockPositionComparable/);
  assert.match(body,/latest.request_id === requestId && latest.imported_by_id === batch.imported_by_id/);
  assert.match(body,/imported_rows: captureSafety \? confirmedRows/);
@@ -77,7 +78,7 @@ export function captureHarness({failStamp=false,failStampAt=0,wrongVerification=
  });
  vm.runInContext(s.match(/  function stockPositionComparable\([^]*?\n  }/)[0],ctx);
  vm.runInContext(slice("saveStockImportBatch","insertStockBatchWithFallback"),ctx);
- const parsed={rows:[{codigoMaterial:"1",totalDisponivel:12,totalFisico:12,totalAlocado:0},{codigoMaterial:"2",totalDisponivel:8,totalFisico:8,totalAlocado:0}],errors:[],ignored:0};
+ const parsed={rows:[{codigoMaterial:"1",totalDisponivel:12,totalFisico:12,totalAlocado:0,semLocalizacao:true},{codigoMaterial:"2",totalDisponivel:8,totalFisico:8,totalAlocado:0,semLocalizacao:true}],errors:[],ignored:0};
  return {events,rows,get batch(){return batch},run: (input=parsed)=>ctx.saveStockImportBatch("CAPTACAO","stock.xlsx",JSON.parse(JSON.stringify(input)),"CARGA_COMPLETA"),parsed};
 }
 test("failure after a committed chunk records partial confirmation and same file resumes without writing it twice",async()=>{
@@ -99,26 +100,28 @@ test("failed final confirmation does not permit any snapshot cleanup",async()=>{
  assert.equal(h.batch.status,"FAILED");
  assert.ok(!h.events.some(e=>e.qty===0||e.deactivation||e.completed));
 });
-test("undersized snapshot preserves absent position and records partial mode",async()=>{
+test("snapshot compacto não confirmado cancela sem gravar saldos nem converter o modo",async()=>{
  const h=captureHarness();
- const result=await h.run({...h.parsed,rows:h.parsed.rows.slice(0,1)});
- assert.equal(result.importMode,"CARGA_PARCIAL");
+ const rows=h.parsed.rows.slice(0,1).map(row=>({...row,semLocalizacao:true}));
+ await assert.rejects(h.run({...h.parsed,rows}),/Importação cancelada/);
+ assert.equal(h.batch.status,"FAILED");
+ assert.equal(h.rows.get("1").totalDisponivel,10);
  assert.equal(h.rows.get("2").totalDisponivel,8);
- assert.ok(!h.events.some(e=>e.qty===0||e.deactivation));
+ assert.ok(!h.events.some(e=>e.write||e.deactivation));
 });
 
 test("32,941-position capture safely resumes after thousands of persisted stamps",async()=>{
- const input=Array.from({length:32941},(_,i)=>({codigoMaterial:String(10000+i),codigoEndereco:i%7===0?"R01-RK01-L01-A":"",nomeMaterial:"Produto "+i,totalDisponivel:i%12,totalFisico:i%12,totalAlocado:0,isSellable:true}));
+ const input=Array.from({length:32941},(_,i)=>({codigoMaterial:String(10000+i),codigoEndereco:i%7===0?"R01-RK01-L01-A":"",semLocalizacao:i%7!==0,nomeMaterial:"Produto "+i,totalDisponivel:i%12,totalFisico:i%12,totalAlocado:0,isSellable:true}));
  const initial=input.map((row,i)=>[row.codigoMaterial,{...row,id:"existing-"+i,active:true,lastSeenBatchId:"previous",totalDisponivel:i<25?row.totalDisponivel+1:row.totalDisponivel}]);
  const h=captureHarness({initialRows:initial,failStampAt:11740});
- const parsed={rows:input,ignored:1,errors:[]};
+ const parsed={rows:input,ignored:0,errors:[]};
  await assert.rejects(h.run(parsed),/timeout/);
  assert.equal(h.batch.imported_rows,11765);
  const id=h.batch.id;
  const result=await h.run(parsed);
  assert.equal(h.batch.id,id);
  assert.equal(h.batch.status,"COMPLETED");
- assert.equal(result.importMode,"CARGA_PARCIAL");
+ assert.equal(result.importMode,"CARGA_COMPLETA");
  assert.equal(h.rows.size,32941);
  assert.equal([...h.rows.values()].filter(row=>row.lastSeenBatchId===id).length,32941);
  assert.equal(h.events.filter(event=>Object.hasOwn(event,"write")).length,25);
