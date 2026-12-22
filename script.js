@@ -449,8 +449,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   var stockFreshnessState = { batches: [], generation: 0, loading: false };
   var addressingPresenceController = null;
   var stockState = {
+    batchesLoaded: false,
     batches: [],
-    summary: { loja: 0, captacao: 0, updatedAt: "" },
+    summary: { loja: null, captacao: null, updatedAt: "" },
     positionCache: {},
     lookupTimer: null,
     tablesAvailable: true,
@@ -3387,7 +3388,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   async function performStockOperationalLoad(warehouse, actor) {
     var startedAt = performance.now();
     stockState.batches = [];
-    stockState.summary = { loja: 0, captacao: 0, updatedAt: "" };
+    stockState.batchesLoaded = false;
+    stockState.summary = { loja: null, captacao: null, updatedAt: "" };
     if (!isSupabaseReady()) return false;
     try {
       if (!stockState.importing) {
@@ -3406,6 +3408,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (activeWarehouseCode() !== warehouse || !authState.currentUser || authState.currentUser.id !== actor) return false;
       if (batchResponse.error) throw batchResponse.error;
       stockState.batches = batchResponse.data || [];
+      stockState.batchesLoaded = true;
       stockState.summary.loja = stockResults[1];
       stockState.summary.captacao = stockResults[2];
       var latestCompleted = stockState.batches.find(function (batch) { return batch.status === "COMPLETED"; });
@@ -10682,10 +10685,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function renderDashboard() {
-    var captacaoTotal = Number((stockState.summary && stockState.summary.captacao) || 0);
-    $("metricSkus").textContent = captacaoTotal || "-";
-    $("metricLocations").textContent = captacaoTotal || "-";
-    $("metricBindings").textContent = stockState.batches ? stockState.batches.length : 0;
+    var captacaoTotal = stockState.summary.captacao;
+    $("metricSkus").textContent = captacaoTotal ?? "—";
+    $("metricLocations").textContent = captacaoTotal ?? "—";
+    $("metricBindings").textContent = stockState.batchesLoaded ? stockState.batches.length : "—";
     $("metricUpdated").textContent = stockState.summary && stockState.summary.updatedAt ? formatDateTime(stockState.summary.updatedAt) : "-";
     setTextIfExists("metricTransfersOpen", getVisibleTransfers().filter(function (transfer) {
       return transfer.status !== "CANCELADA" && !isFinalTransferStatus(transfer.status);
@@ -12951,7 +12954,16 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     alert.textContent = "Atenção: a base de estoque está há mais de 4 horas sem atualização em " + activeWarehouseCode() + ". " +
       sources.map(function (source) {
         return (source.sourceType === "LOJA" ? "Loja" : "Captação") + ": última carga em " + formatDateTime(new Date(source.updatedAt).toISOString());
-      }).join(". ") + ". Para consultar saldos mais precisos, recomendamos alimentar novamente essas bases. Este aviso é informativo; você pode continuar usando o sistema normalmente.";
+      }).join(". ") + ".";
+    if (canAccessScreen("baseEstoque")) {
+      var openBase = document.createElement("button");
+      openBase.type = "button";
+      openBase.className = "secondary-button";
+      openBase.style.marginInlineStart = "0.5rem";
+      openBase.textContent = "Abrir Base de Estoque";
+      openBase.onclick = function () { void showScreen("baseEstoque"); };
+      alert.append(openBase);
+    }
   }
 
   function applyReplenishmentRealtimePayload(payload) {
@@ -18459,13 +18471,21 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     $("skuResults").replaceChildren();$("skuResultCards").replaceChildren();$("skuResultActions").hidden=true;$("allocateSkuSearchButton").hidden=true;
     fastSkuPreview(sku,locations,false);
-    clearSkuSearchInput();recordPerformanceMetric("lastSkuQueryMs",start);
+    var input = $("skuSearchInput");
+    if (!window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) input.focus();
+    if (document.activeElement === input) input.setSelectionRange(0, input.value.length);
+    recordPerformanceMetric("lastSkuQueryMs",start);
     setStatus("skuSearchStatus","Consultando em segundo plano…","warning");
     var render=function(){
       if(!current())return;
       if(!stockFinished){fastSkuPreview(sku,locations,addressConfirmed);return;}
       var fallback=!!stockError&&!!recent;
       var view=fallback?buildStockSuggestion(sku,0,recent.positions,warehouse):stockSuggestion;
+      if (!stockError && view?.baseFound === false && !locations.length && !view.name && (addressConfirmed || isAttendant())) {
+        renderSkuOperationalHub("", [], null, "");
+        setStatus("skuSearchStatus", "SKU " + sku + " não encontrado no estoque " + warehouse + ".", "warning");
+        return;
+      }
       renderSkuOperationalHub(sku,locations,view,stockError,{addressConfirmed:addressConfirmed,cachedStock:fallback,cachedAt:fallback?recent.at:""});
       void showOfficialSkuImage({client:supabaseDb,root:$("skuOperationalHub"),sku:sku,name:findProductName(sku)||(locations[0]&&locations[0].productName)});
       var failedStatus = canUseNetwork() ? "Não foi possível confirmar o saldo no servidor. Atualize a consulta." : "Sem conexão. Atualize a consulta quando a conexão voltar.";
@@ -18827,7 +18847,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (suggestion.importFreshness) card.appendChild(stockImportNoticeElement(suggestion.importFreshness));
     var replenishment = skuHubTextElement("div", "", "sku-unified-replenishment");
     replenishment.appendChild(skuHubTextElement("h4","Reposição"));
-    if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": "Sem saldo disponível na Captação. Use Verificar estoque.","sku-unified-warning"));
+    if (stockUnverified || noAvailableStock || suggestion.captureFound===false) replenishment.appendChild(skuHubTextElement("p",stockUnverified?"Saldo não confirmado. Atualize a consulta.": suggestion.captureFound===false ? "SKU ausente na base da Captação." : "Sem saldo disponível na Captação. Use Verificar estoque.","sku-unified-warning"));
     var actions = skuHubTextElement("div", "", "sku-unified-actions");
     var create = skuHubTextElement("button","Solicitar reposição","primary-button");
     create.type="button";create.dataset.skuCreateReplenishment=sku;

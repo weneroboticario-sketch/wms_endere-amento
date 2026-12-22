@@ -6922,3 +6922,7 @@ body.role-atendente .replenishment-layout {
   #reposicao .replenishment-operational-table > tbody > tr.replenishment-detail-row > td { display:block; padding:0; min-height:0; }
   #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > tr[data-replenishment-id] { padding:9px; }
 }
+
+.task-center-create-panel {
+  grid-column: 1 / -1;
+}

@@ -14,7 +14,7 @@ export function mountCommunication({root,api,actor,warehouse,getUser,current,onO
  button('Nova conversa','data-new="DIRECT"',true)+(leader(getUser())?button('Novo grupo','data-new="GROUP"')+button('Novo comunicado','data-new="ANNOUNCEMENT"'):'')+
  button('Solicitações','data-requests')+button('Preferências','data-preferences')+button('Atualizar','data-refresh')+'</div></header>'+
  '<p data-status role="status" aria-live="polite"></p><section data-request-panel hidden></section>'+
- '<div class="comm-layout"><aside class="comm-sidebar"><label>Pesquisar conversa<input type="search" data-search placeholder="Pesquisar colaborador ou conversa"></label>'+
+ '<div class="comm-layout"><aside class="comm-sidebar"><label>Pesquisar conversa<input type="search" data-search placeholder="Nome ou conversa"></label>'+
  '<div class="comm-tabs">'+[['ALL','Todas'],['DIRECT','Individuais'],['GROUP','Grupos'],['PENDING','Pendentes']].map(([key,text])=>button(text,'data-filter="'+key+'"')).join('')+'</div>'+
  '<div data-conversations></div>'+button('Conversas anteriores','data-more-conversations')+'</aside>'+
  '<section class="comm-thread" data-thread><p>Escolha uma conversa ou inicie um atendimento.</p></section></div>';

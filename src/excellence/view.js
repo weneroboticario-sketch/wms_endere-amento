@@ -330,9 +330,11 @@ export async function mountExcellence(root,{service,actorId,leader,admin}){
  }
 
  async function registerInitiative(){
+  if(!cycle){setStatus("O registro de iniciativas requer um ciclo disponível.");return;}
   const title=window.prompt('Título da iniciativa:');if(!title)return;
   const description=window.prompt('Ação realizada e resultado esperado/obtido:');if(!description)return;
   await rpc('INITIATIVE',{title,description});await loadDashboard();
+  setStatus('Iniciativa registrada.');
  }
  function initiativesCard(compact=true){
   const card=node('section',undefined,'ex-card ex-initiatives-card');
