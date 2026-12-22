@@ -35,8 +35,23 @@ test("ausente perde os três saldos mas continua ativo com endereço e presença
  assert.equal(rows[0].codigoEndereco,"R01-RK07-L02-C");assert.equal(rows[0].active,true);
  assert.equal(rows[0].lastSeenBatchId,"historical");
 });
-test("arquivo explicitamente filtrado não zera SKUs fora do filtro",async()=>{
+test("carga parcial CAPTAÇÃO também zera ausentes e preserva localização",async()=>{
  const context=fixture("CARGA_PARCIAL");vm.runInNewContext(guard,context);
+ let rows=[];context.upsertStockImportPositions=async values=>{rows=values;};
+ await vm.runInNewContext("(async()=>{"+zeroBody+"})()",context);
+ assert.equal(context.importMode,"CARGA_PARCIAL");
+ assert.equal(rows.length,1); assert.equal(rows[0].totalFisico,0);
+ assert.equal(rows[0].totalAlocado,0); assert.equal(rows[0].totalDisponivel,0);
+ assert.equal(rows[0].codigoEndereco,"R01-RK07-L02-C");
+ assert.equal(rows[0].lastSeenBatchId,"historical");
+});
+test("carga parcial CAPTAÇÃO também protege contra arquivo inválido ou não confirmado",()=>{
+ assert.throws(()=>vm.runInNewContext(guard,fixture("CARGA_PARCIAL",true,1)),/não validado/);
+ assert.throws(()=>vm.runInNewContext(guard,fixture("CARGA_PARCIAL",false)),/cancelada/);
+});
+test("carga parcial fora da CAPTAÇÃO WMS mantém a regra original",async()=>{
+ const context=fixture("CARGA_PARCIAL");context.captureSafety=false;context.sourceType="LOJA";
+ vm.runInNewContext(guard,context);
  context.upsertStockImportPositions=async()=>assert.fail("Não deve zerar");
  await vm.runInNewContext("(async()=>{"+zeroBody+"})()",context);
  assert.equal(context.metrics.zeroed,0);
