@@ -3916,11 +3916,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         return (captureSafety || completeCapture) && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
       }
       if (captureSafety && importMode === "CARGA_COMPLETA") {
-        var keysForConfirmation = new Set(parsed.rows.map(function (row) {
-          return stockPositionOperationalKey(sourceType, row, warehouseCode);
-        }));
         var absentCount = currentRows.filter(function (row) {
-          return !keysForConfirmation.has(stockPositionOperationalKey(sourceType, row, warehouseCode)) &&
+          return !incomingSkuKeys.has(normalizeSkuKey(row.codigoMaterial)) && !duplicateActiveIds[row.id] &&
             (Number(row.totalFisico || 0) !== 0 || Number(row.totalAlocado || 0) !== 0 || Number(row.totalDisponivel || 0) !== 0);
         }).length;
         if (absentCount && !window.confirm("Confirme que o arquivo contém TODOS os produtos com saldo da CAPTAÇÃO deste estoque, sem filtros. " + absentCount + " posição(ões) ausentes ficarão com saldo físico, alocado e disponível zerados; suas últimas localizações serão preservadas. Cancelar não altera os saldos.")) {
