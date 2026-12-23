@@ -6884,7 +6884,7 @@ body.role-atendente .replenishment-layout {
 }
 #reposicao .replenishment-view-cards .replenishment-operational-table { display:block; width:100%; min-width:0; table-layout:auto; }
 #reposicao .replenishment-view-cards .replenishment-operational-table > thead { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-#reposicao .replenishment-view-cards .replenishment-operational-table > tbody { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; width:100%; min-width:0; margin-bottom:12px; }
+#reposicao .replenishment-view-cards .replenishment-operational-table > tbody { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; width:100%; min-width:0; margin-bottom:12px; }
 #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > tr { min-width:0; width:auto; max-width:100%; }
 #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > tr[data-replenishment-id] { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:center; gap:6px 8px; padding:12px; margin:0; border:1px solid #d3e1ed; border-radius:10px; background:#fff; }
 #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > tr[data-replenishment-id] > :is(td,th) { display:block; position:static; min-width:0; width:auto; max-width:100%; border:0; padding:0; white-space:normal; overflow-wrap:anywhere; text-align:left; background:transparent; }
@@ -6912,7 +6912,6 @@ body.role-atendente .replenishment-layout {
 #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > :is(.replenishment-street-heading,.replenishment-sku-heading,.replenishment-detail-row) { display:block; grid-column:1/-1; margin:0; }
 #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > :is(.replenishment-street-heading,.replenishment-sku-heading) > th { display:block; background:#e8f1fa; border:0; padding:7px 10px; border-radius:6px; }
 #reposicao .replenishment-view-cards .replenishment-detail-row > td { display:block; padding:0; width:100%; border:0; }
-@media(max-width:1150px) { #reposicao .replenishment-view-cards .replenishment-operational-table > tbody { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:940px) {
   #reposicao .replenishment-operational-table > tbody > tr[data-replenishment-id] > td:nth-child(10) { grid-column:1/-1; }
   #reposicao .replenishment-row-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
