@@ -98,3 +98,43 @@ export async function queryWithDeadline(query, milliseconds, platform = globalTh
     if (timer !== undefined) platform.clearTimeout(timer);
   }
 }
+
+/** Do not depend on AbortSignal.timeout/any (unavailable in older mobile browsers). */
+export async function fetchWithDeadline(input, options = {}, milliseconds = 10000, platform = globalThis) {
+  const signal = options.signal || input?.signal;
+  const controller = typeof platform.AbortController === "function" ? new platform.AbortController() : null;
+  const forwardAbort = () => controller?.abort();
+  let timer;
+  try {
+    if (signal?.aborted) forwardAbort();
+    else signal?.addEventListener("abort", forwardAbort, { once: true });
+    const deadline = new Promise((_, reject) => {
+      timer = platform.setTimeout(() => {
+        reject(new Error("Tempo limite ao conectar com o WMS. Tente novamente."));
+        controller?.abort();
+      }, milliseconds);
+    });
+    return await Promise.race([
+      platform.fetch(input, { ...options, ...(controller ? { signal: controller.signal } : {}) }),
+      deadline
+    ]);
+  } finally {
+    platform.clearTimeout(timer);
+    signal?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+/** Resolve the existing public login RPC without loading a stale persisted Auth session. */
+export async function lookupLoginEmail(url, publicKey, identifier, platform = globalThis) {
+  const headers = { apikey: publicKey, "Content-Type": "application/json" };
+  // Legacy anon JWTs can be sent as Bearer; publishable keys belong only in apikey.
+  if (publicKey.startsWith("eyJ")) headers.Authorization = "Bearer " + publicKey;
+  const response = await fetchWithDeadline(new URL("/rest/v1/rpc/wms_resolve_login_email", url).href, {
+    method: "POST", headers, credentials: "omit", cache: "no-store",
+    body: JSON.stringify({ p_identifier: identifier })
+  }, 10000, platform);
+  if (!response.ok) return { data: null, error: { status: response.status, message: "Falha HTTP na consulta de login." }, status: response.status };
+  const data = await response.json();
+  if (data !== null && typeof data !== "string") return { data: null, error: { status: 502, message: "Resposta inválida na consulta de login." }, status: 502 };
+  return { data, error: null, status: response.status };
+}
