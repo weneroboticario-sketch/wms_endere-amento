@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fetchWithDeadline, lookupLoginEmail, retryLoginLookup } from "../src/auth.js";
 
-function platform(fetch) { return { fetch, AbortController, setTimeout, clearTimeout }; }
+function platform(fetch) { return { fetch, AbortController: globalThis.AbortController, setTimeout, clearTimeout }; }
 
 test("lookup is anonymous and independent of previous persisted sessions", async () => {
   const p = platform(async (url, options) => {
@@ -36,7 +36,7 @@ test("read retries a temporary failure once", async () => {
 });
 
 test("fetch works without AbortSignal.timeout or AbortSignal.any and forwards abort", async () => {
-  const outer = new AbortController();
+  const outer = new globalThis.AbortController();
   const p = platform(async (_, options) => {
     assert.equal(options.signal.aborted,false);
     outer.abort();
