@@ -6923,6 +6923,22 @@ body.role-atendente .replenishment-layout {
   #reposicao .replenishment-view-cards .replenishment-operational-table > tbody > tr[data-replenishment-id] { padding:9px; }
 }
 
-.task-center-create-panel {
-  grid-column: 1 / -1;
+#taskCenterSection > .dashboard-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#taskCenterCreateForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+#taskCenterCreateForm > label {
+  display: grid;
+  gap: 4px;
+}
+
+#taskCenterCreateForm :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
 }
