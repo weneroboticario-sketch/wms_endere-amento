@@ -37,6 +37,7 @@ import {
   requestPasswordRecovery,
   refreshCurrentAuthSession,
   retryLoginLookup,
+  lookupLoginEmail,
   queryWithDeadline,
   signInWithUsername,
   signOutAuthSession
@@ -7443,10 +7444,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var authLoginIdentifier = login;
     if (login.indexOf("@") === -1) {
       var resolvedLogin = await (IS_CP_ALAMO ? withLoginDeadline : readLoginData)(function () {
-        var query = supabaseDb.rpc("wms_resolve_login_email", { p_identifier: login });
-        return IS_CP_ALAMO ? query : queryWithDeadline(query, 10000);
+        if (!IS_CP_ALAMO) return lookupLoginEmail(supabaseConfig.url, supabaseConfig.key, login);
+        return supabaseDb.rpc("wms_resolve_login_email", { p_identifier: login });
       });
-      if (!IS_CP_ALAMO && resolvedLogin.error) throw new Error(serviceFailureMessage(resolvedLogin.error) || "Não foi possível localizar seu usuário ou matrícula. Tente novamente.");
+      if (!IS_CP_ALAMO && resolvedLogin.error) {
+        var loginStatusCode = Number(resolvedLogin.status || resolvedLogin.error.status) || 0;
+        throw new Error(serviceFailureMessage(resolvedLogin.error) ||
+          "Falha na comunicação com o serviço de login (HTTP " + loginStatusCode + "). Não é necessário trocar a senha.");
+      }
       if (!resolvedLogin.error && resolvedLogin.data && String(resolvedLogin.data).trim()) {
         authLoginIdentifier = String(resolvedLogin.data).trim();
       }
