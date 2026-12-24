@@ -5556,6 +5556,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function classifyReplenishmentSuggestion(suggestion) {
+    // Materiais não comerciais continuam consultáveis, mas não geram reposição automática.
+    if (suggestion.sellable === false) return null;
     var hasStore = suggestion.storeAvailable !== null && suggestion.storeAvailable !== undefined;
     var loja = hasStore ? Number(suggestion.storeAvailable || 0) : null;
     var captacao = Number(suggestion.captureAvailable || 0);
@@ -5723,7 +5725,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("stockExportStatus", "Calculando sugestoes de reposicao...", "warning");
       var alerts = await getStockAlerts("");
       var rows = alerts.filter(function (alert) {
-        return Number(alert.suggestedReplenishmentQty || 0) > 0;
+        return alert.sellable === true && Number(alert.suggestedReplenishmentQty || 0) > 0;
       }).map(function (alert) {
         return {
           SKU: alert.sku,
