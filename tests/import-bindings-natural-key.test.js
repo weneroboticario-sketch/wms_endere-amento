@@ -59,7 +59,7 @@ test("actual import sync adopts database IDs and keeps both locations in all fou
     const locations=["R01-RK01-L01-A","R02-RK01-L01-A"];
     const calls=[];
     let nextId=0;
-    const context={state:{bindings:[]},stockImportOfficialLocationPlans:()=>locations.map(locationCode=>({sku:"00178",skuKey:"00178",locationCode,row:{nomeMaterial:"Produto"},parsed:{rua:1,rack:1,linha:1,letra:"A"}})),
+    const context={IS_CP_ALAMO:false,state:{bindings:[]},stockImportOfficialLocationPlans:()=>locations.map(locationCode=>({sku:"00178",skuKey:"00178",locationCode,row:{nomeMaterial:"Produto"},parsed:{rua:1,rack:1,linha:1,letra:"A"}})),
       fetchWarehouseRows:async()=>[],fromDbBinding:x=>x,toDbBinding:x=>x,
       bindingMatchesWarehouseCode:b=>b.warehouseCode===warehouseCode,
       locationKeyFromBinding:b=>b.locationCode,splitSkuValues:v=>[v],normalizeSkuKey:v=>v,
@@ -82,3 +82,4 @@ test("actual import sync adopts database IDs and keeps both locations in all fou
     assert.equal(calls.length,1);
   }
 });
+
