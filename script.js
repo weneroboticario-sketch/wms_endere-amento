@@ -1166,6 +1166,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return true;
     }
     if (screenId === "reposicao") {
+      // Refreshing the user list replaces currentUser. Do not invalidate an in-flight
+      // queue snapshot by launching both requests together on slow mobile networks.
+      if (!IS_CP_ALAMO) {
+        var usersLoaded = await ensureUsersLoaded({ repair: false });
+        if (!usersLoaded) updateSupabaseStatus("Nao foi possivel atualizar colaboradores. Exibindo os dados disponiveis.", "warning");
+        if (!authState.currentUser || !canAccessScreen("reposicao")) return false;
+        await (moduleLoadState.replenishment ? refreshReplenishmentData() : ensureReplenishmentDataLoaded());
+        return true;
+      }
       var replenishmentResults = await Promise.all([
         ensureUsersLoaded({ repair: false }),
         moduleLoadState.replenishment ? refreshReplenishmentData() : ensureReplenishmentDataLoaded()
