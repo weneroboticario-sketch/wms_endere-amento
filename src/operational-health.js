@@ -1,4 +1,4 @@
-export const MONITOR_RELEASE = "operational-health-2026-12-24";
+export const MONITOR_RELEASE = "queue-authoritative-sync-2026-12-24";
 export const HEARTBEAT_MS = 180000;
 
 export function getMonitorDeviceId(storage, createId) {

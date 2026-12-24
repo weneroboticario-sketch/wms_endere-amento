@@ -21,7 +21,7 @@ function context(role="ADMINISTRADOR", fail=false) {
     const q={select(){return q},eq(k,v){filters[k]=v;return q},neq(){return q},not(k,op,value){filters.active=value;return q},order(k){sort=k;return q},limit(){return q},gt(){return q},then(resolve){calls.push(filters);resolve(fail?{error:new Error("network unavailable")}:{data:sort==="updated_at"?[newRow]:[old,newRow]});}};
     return q;
   }
-  const c=vm.createContext({IS_CP_ALAMO:false,authState:{currentUser:actor},replenishmentState:state,moduleLoadState:{replenishment:false},
+  const c=vm.createContext({IS_CP_ALAMO:false,authState:{currentUser:actor},replenishmentState:state,realtimeState:{},moduleLoadState:{replenishment:false},
     performance:{now:()=>0},activeWarehouseCode:()=>"VDCG",isSupabaseReady:()=>true,canUseNetwork:()=>true,canAccessScreen:()=>true,
     hydrateReplenishmentDataFromCache:async()=>false,supabaseDb:{from:query},replenishmentRequestSelectColumns:()=>"*",isReplenishmentVisibleInActiveQueue,
     loadActiveReplenishmentPages,reconcileReplenishmentSnapshot,advanceReplenishmentCursor,fromDbReplenishmentRequest:r=>({...r,warehouseCode:r.warehouse_code}),
@@ -47,8 +47,8 @@ test("desktop and mobile get older unserved 49154 outside recent window, includi
 });
 test("failed refresh never labels cached queue confirmed, and refresh can retry after initial failure",async()=>{
   const {c,state,statuses,old}=context("ADMINISTRADOR",true);
-  state.requests=[{...old,warehouseCode:"VDCG"}]; state.sync={actor:c.authState.currentUser,warehouse:"VDCG",confirmedAt:Date.now()};
-  assert.equal(await c.refreshReplenishmentData(),true);
+  state.requests=[{...old,warehouseCode:"VDCG"}]; state.sync={actor:c.authState.currentUser,warehouse:"VDCG",confirmedAt:Date.now(),activeAt:Date.now()};
+  assert.equal(await c.refreshReplenishmentData(),false);
   assert.equal(state.requests.length,1);
   assert.equal(state.syncFailure,true);
   c.updateReplenishmentSyncIndicator();
