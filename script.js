@@ -5898,7 +5898,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       var previousRows = replenishmentState.requests.filter(function (row) { return row.warehouseCode === requestedWarehouseCode; });
       var mappedSnapshots = snapshots.map(function (rows) { return rows.map(fromDbReplenishmentRequest); });
       // Only terminal history is retained; missing active rows must disappear immediately.
-      if (activeOnly) mappedSnapshots.unshift(previousRows.filter(function (row) { return !isReplenishmentVisibleInActiveQueue(row); }));
+      if (activeOnly) {
+        var authoritativeIds = new Set(mappedSnapshots.flatMap(function (rows) { return rows.map(function (row) { return row.id; }); }));
+        mappedSnapshots.unshift(previousRows.filter(function (row) { return !isReplenishmentVisibleInActiveQueue(row) && !authoritativeIds.has(row.id); }));
+      }
       replenishmentState.requests = IS_CP_ALAMO ? recent.map(fromDbReplenishmentRequest) : reconcileReplenishmentSnapshot(previousRows, mappedSnapshots, routeChanges);
       replenishmentState.tablesAvailable = true;
       if (!IS_CP_ALAMO) replenishmentState.sync = {
@@ -6878,7 +6881,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!authState.currentUser || !request || request.isDeleted) return false;
     if (normalizeWarehouseCode(request.warehouseCode) !== activeWarehouseCode()) return false;
     // Visibility and permission to claim are different: never hide open work because availability is stale.
-    if (request.status === "PENDENTE" && !request.responsavelId) return true;
+    if (request.status === "PENDENTE" && (IS_CP_ALAMO ? canClaimReplenishmentRequest(request) : !request.responsavelId)) return true;
     return request.responsavelId === authState.currentUser.id;
   }
 
