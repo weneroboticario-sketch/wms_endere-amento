@@ -1,3 +1,4 @@
+import { buildWarehouseMap, renderWarehouseMap } from "./src/warehouse-map.js";
 import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
 import { replenishmentOperationalTable, canAssignReplenishmentInBatch, replenishmentRowActionMarkup, toggleReplenishmentRowDetails, primaryReplenishmentAction } from "./src/replenishment-operational-table.js";
 import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
@@ -7697,6 +7698,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function showLogin(message, type) {
+    if (!IS_CP_ALAMO) document.querySelectorAll(".operational-sku-drawer[open], .operational-request-drawer[open]").forEach(dialog => dialog.close());
+    warehouseMapClose?.();
     stopCaixaAlerts();
     if (communicationRuntime) { void communicationRuntime.dispose(); communicationRuntime = null; }
     communicationScope = ""; communicationStarting = null;
@@ -7825,6 +7828,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function switchActiveWarehouse(code) {
+    if (!IS_CP_ALAMO) document.querySelectorAll(".operational-sku-drawer[open], .operational-request-drawer[open]").forEach(dialog => dialog.close());
+    warehouseMapClose?.();
     code = normalizeWarehouseCode(code);
     if (!userCanAccessWarehouse(authState.currentUser, code)) {
       showToast("Seu usuario nao possui acesso ao estoque " + code + ".", "error");
@@ -9409,7 +9414,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
   }
 
+  var warehouseMapClose;
+
   async function showScreen(screenId) {
+    if (screenId !== "consultaPrateleira") warehouseMapClose?.();
     if (!authState.currentUser) {
       showLogin("Entre para acessar o sistema.", "warning");
       return;
@@ -9522,7 +9530,67 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return ["assistente", "conferencias", "historico"].indexOf(screenId) >= 0;
   }
 
+  function bindOperationalSearch(sidebar) {
+    const form = document.createElement("form");
+    form.className = "operational-module-search";
+    const input = document.createElement("input");
+    input.type = "search";
+    input.placeholder = "Buscar funcionalidade";
+    input.setAttribute("aria-label", input.placeholder);
+    input.setAttribute("list", "operationalModules");
+    const choices = document.createElement("datalist");
+    choices.id = "operationalModules";
+    const feedback = document.createElement("small");
+    feedback.setAttribute("role", "status");
+    function destinations() {
+      return [...sidebar.querySelectorAll(".menu-item[data-screen][title]")].filter(item =>
+        !item.hidden && item.getClientRects().length && canAccessScreen(item.dataset.screen));
+    }
+    input.addEventListener("focus", () => {
+      choices.replaceChildren(...destinations().map(item => {
+        const option = document.createElement("option");
+        option.value = item.title;
+        return option;
+      }));
+    });
+    form.onsubmit = event => {
+      event.preventDefault();
+      const key = text => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLocaleLowerCase("pt-BR");
+      const query = key(input.value);
+      if (!query) return;
+      const matches = destinations().filter(item => key(item.title).includes(query));
+      const selected = matches.find(item => key(item.title) === query) || (matches.length === 1 ? matches[0] : null);
+      feedback.textContent = selected ? "" : matches.length ? "Selecione uma sugestão." : "Funcionalidade não encontrada.";
+      if (selected) { input.value = ""; selected.click(); }
+    };
+    form.append(input,choices,feedback);
+    document.querySelector(".app-header-title")?.append(form);
+  }
+
   function bindEvents() {
+    if (!IS_CP_ALAMO) {
+      const shell = document.querySelector(".app-shell");
+      const sidebar = $("sidebar");
+      shell.classList.add("wms-operational-layout");
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "secondary-button operational-nav-toggle";
+      toggle.textContent = "Recolher menu";
+      toggle.setAttribute("aria-expanded", "true");
+      sidebar.querySelector(".brand").after(toggle);
+      for (const item of sidebar.querySelectorAll(".menu-item")) {
+        const label = Array.from(item.childNodes).filter(node => node.nodeType === 3)
+          .map(node => node.textContent.trim()).join(" ").trim();
+        if (label) { item.title = label; item.setAttribute("aria-label", label); }
+      }
+      bindOperationalSearch(sidebar);
+      toggle.onclick = () => {
+        const collapsed = shell.classList.toggle("operational-nav-collapsed");
+        toggle.textContent = collapsed ? "›" : "Recolher menu";
+        toggle.setAttribute("aria-label", collapsed ? "Expandir menu" : "Recolher menu");
+        toggle.setAttribute("aria-expanded", String(!collapsed));
+      };
+    }
     if ($("communicationAlert")) $("communicationAlert").querySelector("[data-dismiss-communication-alert]").onclick = function () { $("communicationAlert").hidden = true; };
     document.addEventListener("click", function (event) {
       var button = event.target.closest("[data-communication-share]");
@@ -9669,6 +9737,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
 
     $("shelfSearchButton").addEventListener("click", renderShelfSearch);
+    if (!IS_CP_ALAMO) bindWarehouseMap();
     $("shelfSearchInput").addEventListener("keydown", function (event) {
       if (event.key === "Enter") renderShelfSearch();
     });
@@ -10826,10 +10895,35 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return user.active !== false && user.archived !== true;
     }).length);
     setTextIfExists("metricTasksActive", getActiveUserTasks().length);
-    setTextIfExists("metricReplenishmentPending", getVisibleReplenishmentRequests().filter(function (request) {
+    setTextIfExists("metricReplenishmentPending", !IS_CP_ALAMO && (!replenishmentState.sync || replenishmentState.syncFailure) ? "—" : getVisibleReplenishmentRequests().filter(function (request) {
       return ["PENDENTE", "ATRIBUIDO", "EM_SEPARACAO", "ATENDIDO_PARCIAL"].indexOf(request.status) >= 0;
     }).length);
 
+    if (!IS_CP_ALAMO) {
+      const actions = [
+        ["metricSkus","baseEstoque"], ["metricLocations","baseEstoque"], ["metricBindings","baseEstoque"],
+        ["metricUpdated","baseEstoque"], ["metricReplenishmentPending","reposicao",""]
+      ];
+      for (const [id, screen, filter] of actions) {
+        const metric = $(id);
+        const parent = metric?.parentElement;
+        if (!parent) continue;
+        let action = parent.querySelector(".operational-metric-link");
+        if (!canAccessScreen(screen)) { action?.remove(); continue; }
+        if (!action) {
+          action = document.createElement("button");
+          action.type = "button";
+          action.className = "operational-metric-link";
+          action.textContent = "Abrir";
+          action.setAttribute("aria-label", "Abrir " + parent.querySelector("span").textContent);
+          parent.append(action);
+        }
+        action.onclick = async () => {
+          await showScreen(screen);
+          if (filter !== undefined && getActiveScreenId() === screen) document.querySelector('[data-replenishment-filter="' + filter + '"]')?.click();
+        };
+      }
+    }
     renderOperationalControl();
     renderTransferDashboardAlert();
     renderReplenishmentLeaderSummary();
@@ -10866,6 +10960,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
   }
 
+  let dashboardSkuSequence = 0;
+
   async function renderDashboardSkuQuickSearch() {
     if (!$("dashboardSkuQuickInput") || !$("dashboardSkuQuickResult")) return;
     var sku = firstSkuValue($("dashboardSkuQuickInput").value);
@@ -10875,9 +10971,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return;
     }
     var suggestion = null;
+    const sequence = ++dashboardSkuSequence;
+    const actor = authState.currentUser?.id;
+    const warehouse = activeWarehouseCode();
+    const current = () => IS_CP_ALAMO || (sequence === dashboardSkuSequence && actor === authState.currentUser?.id &&
+      warehouse === activeWarehouseCode() && getActiveScreenId() === "dashboard" &&
+      firstSkuValue($("dashboardSkuQuickInput").value) === sku);
+    if (!IS_CP_ALAMO) $("dashboardSkuQuickResult").textContent = "Consultando estoque…";
     try {
-      suggestion = await stockService().getReplenishmentSuggestion(sku, activeWarehouseCode());
+      suggestion = await stockService().getReplenishmentSuggestion(sku, warehouse);
+      if (!current()) return;
     } catch (error) {
+      if (!current()) return;
       recordPerformanceError("dashboard-consulta-captacao", error);
       $("dashboardSkuQuickResult").innerHTML = "<div class=\"inline-status error\">" + escapeHtml(missingStockSchemaMessage(error)) + "</div>";
       $("dashboardSkuQuickInput").select();
@@ -10896,12 +11001,90 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "<small>Loja: " + escapeHtml(suggestion.storeAvailable === null || suggestion.storeAvailable === undefined ? "Não importado" : formatQty(suggestion.storeAvailable)) + " | CAPTAÇÃO disponível: " + escapeHtml(formatQty(suggestion.captureAvailable)) + " | físico: " + escapeHtml(formatQty(suggestion.capturePhysical)) + " | alocado: " + escapeHtml(formatQty(suggestion.captureAllocated)) + "</small>",
       "</article>"
     ].join("");
+    if (!IS_CP_ALAMO) {
+      showDashboardSkuDrawer(sku, suggestion.captureLocation);
+      return;
+    }
     $("dashboardSkuQuickInput").value = "";
     $("dashboardSkuQuickInput").focus();
   }
 
+  function showDashboardSkuDrawer(sku, location) {
+    const result = $("dashboardSkuQuickResult");
+    const dialog = document.createElement("dialog");
+    dialog.className = "warehouse-map-dialog operational-sku-drawer";
+    dialog.setAttribute("aria-label", "Detalhes do SKU " + sku);
+    dialog.append(...result.childNodes);
+    function action(label, run) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary-button";
+      button.textContent = label;
+      button.onclick = run;
+      dialog.append(button);
+    }
+    action("Fechar", () => dialog.close());
+    if (canAccessScreen("consultaSku")) action("Consultar SKU", async () => {
+      dialog.close();
+      await showScreen("consultaSku");
+      if (getActiveScreenId() !== "consultaSku") return;
+      $("skuSearchInput").value = sku;
+      void renderSkuSearch();
+    });
+    if (location && canAccessScreen("consultaPrateleira")) action("Consultar prateleira", async () => {
+      dialog.close();
+      await showScreen("consultaPrateleira");
+      if (getActiveScreenId() !== "consultaPrateleira") return;
+      $("shelfSearchInput").value = location;
+      void renderShelfSearch();
+    });
+    dialog.addEventListener("close", () => dialog.remove(), {once:true});
+    result.append(dialog);
+    dialog.showModal();
+  }
+
+  const replenishmentBoardStates = [
+    ["PENDENTE", "Na fila"], ["ATRIBUIDO", "Atribuído"], ["EM_SEPARACAO", "Em separação"],
+    ["ATENDIDO_PARCIAL", "Parcial"], ["SEPARADO", "Aguardando conclusão"], ["SEM_ESTOQUE", "Sem estoque"]
+  ];
+
+  function renderOperationalReplenishmentSummary(root) {
+    if (!replenishmentState.sync || replenishmentState.syncFailure) {
+      root.textContent = "Distribuição indisponível até confirmar os dados da fila.";
+      return;
+    }
+    const requests = getReplenishmentRequestsForCurrentView().filter(isReplenishmentVisibleInActiveQueue);
+    const chart = document.createElement("div");
+    chart.className = "operational-distribution";
+    for (const [status,label] of replenishmentBoardStates) {
+      if (status === "ATRIBUIDO") continue;
+      const count = requests.filter(item => matchesReplenishmentQueueFilter(item,status)).length;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary-button";
+      button.disabled = !canAccessScreen("reposicao");
+      const caption = document.createElement("span");
+      caption.textContent = label + " · " + count;
+      const bar = document.createElement("progress");
+      bar.value = count;
+      bar.max = Math.max(1, requests.length);
+      bar.setAttribute("aria-label", label);
+      button.append(caption,bar);
+      button.onclick = async () => {
+        await showScreen("reposicao");
+        if (getActiveScreenId() === "reposicao") document.querySelector('[data-replenishment-filter="' + status + '"]')?.click();
+      };
+      chart.append(button);
+    }
+    root.prepend(chart);
+  }
+
   function renderReplenishmentLeaderSummary() {
     if (!$("replenishmentLeaderSummary")) return;
+    if (!IS_CP_ALAMO && (!replenishmentState.sync || replenishmentState.syncFailure)) {
+      renderOperationalReplenishmentSummary($("replenishmentLeaderSummary"));
+      return;
+    }
     var requests = getVisibleReplenishmentRequests();
     var open = requests.filter(function (request) {
       return FINAL_REPLENISHMENT_STATUSES.indexOf(request.status) < 0;
@@ -10935,6 +11118,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       peopleHtml || "<span>Nenhum pedido em aberto.</span>",
       "</div>"
     ].join("");
+    if (!IS_CP_ALAMO) renderOperationalReplenishmentSummary($("replenishmentLeaderSummary"));
   }
 
   function replenishmentSummaryTile(label, value, tone) {
@@ -11058,7 +11242,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       loadMissingReplenishmentRouteAddresses(visible);
     }
     $("replenishmentList").innerHTML = limited.length
-      ? useRoute ? replenishmentRouteHtml(limited) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
+      ? useRoute ? (!IS_CP_ALAMO && replenishmentDisplayMode() === "board" ? replenishmentBoardHtml(limited) : replenishmentRouteHtml(limited)) : limited.map(function (item) { return attendantView ? attendantReplenishmentCardHtml(item) : replenishmentCardHtml(item); }).join("")
       : "<div class=\"empty-state\">" + (search ? "Nenhum pedido encontrado para esta pesquisa no filtro atual." : attendantView ? "Nenhum pedido pendente criado por voce neste estoque." : "Nenhum pedido pendente para o estoque " + escapeHtml(activeWarehouseCode()) + ".") + "</div>";
     var batchList = $("replenishmentList");
     if (useRoute) { renderOperationalBatchToolbar(batchList); renderReplenishmentDisplayChoice(batchList); }
@@ -11135,19 +11319,35 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function replenishmentDisplayMode() {
-    try { return localStorage.getItem("wms-replenishment-view") === "list" ? "list" : "cards"; }
+    try {
+      const mode = localStorage.getItem("wms-replenishment-view");
+      return mode === "list" || (!IS_CP_ALAMO && mode === "board") ? mode : "cards";
+    }
     catch (_) { return "cards"; }
   }
 
   function renderReplenishmentDisplayChoice(root) {
     var mode = replenishmentDisplayMode();
-    root.classList.toggle("replenishment-view-cards", mode === "cards");
+    root.classList.toggle("replenishment-view-cards", mode !== "list");
     root.insertAdjacentHTML("afterbegin", '<div class="replenishment-view-choice" role="group" aria-label="Visualização da fila"><button type="button" class="secondary-button" data-replenishment-view="cards" aria-pressed="' + (mode === "cards") + '">Cartões</button><button type="button" class="secondary-button" data-replenishment-view="list" aria-pressed="' + (mode === "list") + '">Lista compacta</button></div>');
+    if (!IS_CP_ALAMO) root.querySelector(".replenishment-view-choice").insertAdjacentHTML("beforeend", '<button type="button" class="secondary-button" data-replenishment-view="board" aria-pressed="' + (mode === "board") + '">Kanban</button>');
+  }
+
+  function replenishmentBoardHtml(route) {
+    const groups = new Map(replenishmentBoardStates.map(([status]) => [status, []]));
+    const other = [];
+    for (const entry of route) (groups.get(entry.item.status) || other).push(entry);
+    const columns = [...replenishmentBoardStates.map(([status,label]) => [label,groups.get(status)]), ["Outros estados", other]];
+    return '<div class="operational-board">' + columns.filter(([,items]) => items.length).map(([label, items]) =>
+      '<section class="operational-board-column"><h4>' + escapeHtml(label) + ' · ' + items.length +
+      '</h4>' + replenishmentRouteHtml(items) + '</section>').join("") + '</div>';
   }
 
   function setReplenishmentDisplayMode(root, mode) {
-    if (mode !== "cards" && mode !== "list") return;
+    if (mode !== "cards" && mode !== "list" && (IS_CP_ALAMO || mode !== "board")) return;
+    const previous = replenishmentDisplayMode();
     try { localStorage.setItem("wms-replenishment-view", mode); } catch (_) {}
+    if (previous === "board" || mode === "board") { renderReplenishment(); return; }
     root.classList.toggle("replenishment-view-cards", mode === "cards");
     root.querySelectorAll("[data-replenishment-view]").forEach(function(button) {
       button.setAttribute("aria-pressed", String(button.dataset.replenishmentView === mode));
@@ -12034,6 +12234,35 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  function openOperationalRequestDetails(trigger) {
+    const selected = trigger.closest("[data-replenishment-id]");
+    const detail = selected?.nextElementSibling;
+    if (!detail || detail.id !== trigger.getAttribute("aria-controls")) return;
+    const panel = detail.querySelector(".replenishment-detail-panel");
+    if (!panel) return;
+    const dialog = document.createElement("dialog");
+    dialog.className = "warehouse-map-dialog operational-request-drawer";
+    dialog.setAttribute("aria-label", "Detalhes do pedido de reposição");
+    const heading = document.createElement("h3");
+    heading.textContent = "Detalhes do pedido";
+    const close = document.createElement("button");
+    close.className = "secondary-button";
+    close.type = "button";
+    close.textContent = "Fechar";
+    close.autofocus = true;
+    close.onclick = () => dialog.close();
+    dialog.append(heading, close, panel);
+    $("replenishmentList").append(dialog);
+    trigger.setAttribute("aria-expanded", "true");
+    dialog.addEventListener("close", () => {
+      detail.firstElementChild.append(panel);
+      dialog.remove();
+      trigger.setAttribute("aria-expanded", "false");
+      if (trigger.isConnected) trigger.focus({preventScroll:true});
+    }, {once:true});
+    dialog.showModal();
+  }
+
   async function handleReplenishmentActionClick(event) {
     var target = event.target.closest("button");
     if (!target) return;
@@ -12059,7 +12288,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       return;
     }
     if (target.hasAttribute("data-replenishment-view")) { setReplenishmentDisplayMode($("replenishmentList"), target.dataset.replenishmentView); return; }
-    if (target.hasAttribute("data-replenishment-row-more")) { toggleReplenishmentRowDetails($("replenishmentList"), target); return; }
+    if (target.hasAttribute("data-replenishment-row-more")) {
+      if (IS_CP_ALAMO) toggleReplenishmentRowDetails($("replenishmentList"), target);
+      else openOperationalRequestDetails(target);
+      return;
+    }
     if (target.matches("[data-operational-action], [data-operational-street], [data-operational-clear]")) {
       await handleOperationalBatchClick(target);
       return;
@@ -19251,6 +19484,43 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function shelfCompactSummaryHtml(parsed,count) {
     return shelfCompactAddressHtml(parsed,count);
+  }
+
+  function bindWarehouseMap() {
+    const panel = document.createElement("details");
+    panel.className = "panel warehouse-map";
+    const heading = document.createElement("summary");
+    heading.textContent = "Mapa de Endereçamento";
+    const content = document.createElement("div");
+    panel.append(heading, content);
+    $("consultaPrateleira").append(panel);
+    panel.addEventListener("toggle", function () {
+      if (!panel.open || !authState.currentUser || !canAccessScreen("consultaPrateleira")) {
+        content.replaceChildren();
+        return;
+      }
+      const warehouse = activeWarehouseCode();
+      const positions = buildWarehouseMap(buildLinhaSeparacaoTemplateRows(warehouse), activeWarehouseBindings(),
+        normalizeLocation, locationKeyFromBinding, findProductName);
+      renderWarehouseMap(content, positions, {
+        warehouse,
+        consult: function (code) {
+          $("shelfSearchInput").value = code;
+          void renderShelfSearch();
+          $("shelfSearchInput").focus();
+        },
+        history: function (code) {
+          return state.history.filter(function (item) {
+            return item.warehouseCode === warehouse && item.location && locationKeyFromCode(item.location) === code;
+          }).slice().sort(function (a, b) { return String(b.datetime).localeCompare(String(a.datetime)); }).slice(0, 10);
+        }
+      });
+    });
+    function closeMap() {
+      panel.open = false;
+      content.replaceChildren();
+    }
+    warehouseMapClose = closeMap;
   }
 
   async function renderShelfSearch() {

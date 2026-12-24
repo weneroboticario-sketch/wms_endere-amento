@@ -6941,3 +6941,51 @@ body.role-atendente .replenishment-layout {
   width: 100%;
   min-width: 0;
 }
+
+.warehouse-map { margin-top: 14px; }
+.warehouse-map > summary { cursor: pointer; font-weight: 750; }
+.warehouse-map h3 { margin-block: 14px 4px; }
+.warehouse-map-controls, .warehouse-map-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block: 10px; }
+.warehouse-map-controls > * { flex: 1 1 145px; min-width: 0; }
+.warehouse-map-legend, .warehouse-map-metrics { color: #3f5875; }
+.warehouse-map-viewport { position: relative; overflow: auto; max-height: 62vh; border: 1px solid #cfdeed; border-radius: 8px; padding: 10px; background: #f4f8fc; }
+.warehouse-map-surface { min-width: max-content; }
+.warehouse-map-street { margin-block: 0 12px; }
+.warehouse-map-racks { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; }
+.warehouse-map-rack { padding: 6px; background: #fff; border: 1px solid #cfdeed; border-radius: 6px; }
+.warehouse-map-line { display: flex; align-items: center; gap: 3px; margin-top: 4px; }
+.warehouse-map-line small { min-width: 26px; font-variant-numeric: tabular-nums; }
+.warehouse-map .warehouse-map-cell { min-width: 30px; min-height: 30px; padding: 2px 4px; font-family: ui-monospace, monospace; font-weight: 700; border: 1px solid #9aafc5; border-radius: 4px; color: #21364d; background: #e7edf3; }
+.warehouse-map .warehouse-map-cell.is-bound { background: #d9f5e5; color: #145436; border-color: #5c9a77; }
+.warehouse-map .warehouse-map-cell.is-match { outline: 2px solid #9c6300; outline-offset: -2px; }
+.warehouse-map .warehouse-map-cell:focus-visible { outline: 3px solid #075dbc; }
+.warehouse-map-tooltip { padding: 6px 10px; background: #152d49; border-radius: 6px; color: #fff; margin-top: 6px; overflow-wrap: anywhere; }
+.warehouse-map-dialog { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(100%, 420px); max-width: 100%; height: 100dvh; max-height: 100dvh; padding: 20px; border: 1px solid #cfdeed; color: #152d49; overflow-wrap: anywhere; }
+.warehouse-map-dialog::backdrop { background: #10243b66; }
+.warehouse-map-dialog button { margin: 4px; }
+
+.wms-operational-layout { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.wms-operational-layout .operational-nav-toggle { margin: 0 8px 10px; }
+@media (min-width: 1025px) {
+  .wms-operational-layout.operational-nav-collapsed { --sidebar-width: 74px; }
+  .operational-nav-collapsed .sidebar .brand > div:nth-child(2),
+  .operational-nav-collapsed .sidebar :is(.menu-label,.user-card,.sidebar-note,.menu-badge) { display: none; }
+  .operational-nav-collapsed .sidebar .menu-item { font-size: 0; justify-content: center; gap: 0; padding-inline: 6px; }
+}
+@media (max-width: 1024px) { .wms-operational-layout .operational-nav-toggle { display: none; } }
+.wms-operational-layout #dashboard .metric-card { box-shadow: none; }
+.operational-distribution { display: grid; gap: 6px; }
+.operational-distribution button { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(65px, 2fr); gap: 10px; align-items: center; text-align: left; }
+.operational-distribution progress { width: 100%; accent-color: #0866d9; }
+.operational-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(280px, 85vw), 1fr); gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+.operational-board-column { min-width: 0; background: #f1f6fb; border-radius: 8px; padding: 8px; }
+.operational-board-column h4 { padding: 2px 4px 8px; margin: 0; }
+.operational-sku-drawer .dashboard-sku-result { display: grid; grid-template-columns: 1fr; margin-bottom: 12px; }
+.wms-operational-layout :is(button,input,select,summary):focus-visible { outline: 2px solid #075dbc; outline-offset: 2px; }
+.operational-metric-link { justify-self: start; padding: 4px 0; border: 0; color: #075dbc; background: transparent; font-weight: 650; }
+.operational-distribution + .replenishment-leader-grid { margin-top: 12px; }
+.operational-module-search { margin-top: 6px; }
+.operational-module-search input { width: min(260px, 100%); color: #102a43; background: #fff; }
+.operational-module-search small { display: block; }
+.operational-module-search small:empty { display: none; }
+.operational-request-drawer .replenishment-detail-panel { display: grid; gap: 10px; margin-top: 12px; }
