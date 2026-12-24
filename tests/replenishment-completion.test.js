@@ -40,6 +40,7 @@ test("partial completion closes the request and exports only the attended quanti
 
 test("completion is visible for authorized partial attendants and hidden without attendance or permission", () => {
   const context = vm.createContext({
+    IS_CP_ALAMO: false,
     replenishmentIsScheduledForFuture: () => false,
     eligibleReplenishmentBatchRow: () => false,
     canClaimReplenishmentRequest: () => false,
@@ -53,6 +54,9 @@ test("completion is visible for authorized partial attendants and hidden without
   for (const canManage of [false, true]) {
     assert.match(context.replenishmentActionsHtml(request, canManage, true), /data-replenishment-complete/);
   }
+  assert.match(context.replenishmentActionsHtml(request, false, true), /Concluir parcial/);
+  context.IS_CP_ALAMO = true;
+  assert.doesNotMatch(context.replenishmentActionsHtml(request, false, true), /Concluir parcial/);
   assert.doesNotMatch(context.replenishmentActionsHtml(request, false, false), /data-replenishment-complete/);
   assert.doesNotMatch(context.replenishmentActionsHtml({ ...request, attendedQty: 0 }, true, true), /data-replenishment-complete/);
 });
