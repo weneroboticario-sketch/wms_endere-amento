@@ -48,7 +48,7 @@ create table private.wms_capture_release_control_v4(singleton boolean primary ke
 insert into private.wms_capture_release_control_v4 values(true,false);
 revoke all on private.wms_capture_release_control_v4 from public,anon,authenticated;
 grant select on private.wms_capture_release_control_v4 to authenticated;
-create function private.wms_capture_guard_v4() returns trigger language plpgsql security invoker set search_path='' as $$
+create function private.wms_capture_guard_v4() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if new.warehouse_code='VDCG' and new.source_type='CAPTACAO' and new.status='PROCESSING'
  and coalesce((select enforce_atomic from private.wms_capture_release_control_v4 where singleton),false)
@@ -57,6 +57,7 @@ begin
  end if;
  return new;
 end $$;
+revoke all on function private.wms_capture_guard_v4() from public,anon,authenticated;
 create trigger wms_capture_guard_v4 before insert or update of status,request_id on public.wms_stock_import_batches for each row execute function private.wms_capture_guard_v4();
 create function private.wms_capture_sku_v4(v text) returns text language sql immutable security invoker set search_path='' as $$
  select case when trim(v) ~ '^[0-9]+$' then coalesce(nullif(ltrim(trim(v),'0'),''),'0') else trim(v) end
@@ -116,7 +117,7 @@ create function private.wms_capture_revision_v4() returns text language sql stab
  select md5(coalesce((select string_agg(md5(to_jsonb(p)::text),'' order by p.id) from public.wms_stock_positions p where p.warehouse_code='VDCG' and p.source_type='CAPTACAO' and p.active),'') ||
  coalesce((select string_agg(md5(to_jsonb(b)::text),'' order by b.id) from public.wms_bindings b where b.warehouse_code='VDCG'),''))
 $$;
-create function public.wms_capture_preview_v4(p_batch_id text,p_digest text) returns jsonb language plpgsql security invoker set search_path='' as $$
+create function public.wms_capture_preview_v4(p_batch_id text,p_digest text) returns jsonb language plpgsql security invoker set search_path='' set statement_timeout='45s' as $$
 declare m jsonb; absent integer; ins integer; upd integer; neg integer; base_revision text;
 begin
  m:=private.wms_capture_manifest_v4(p_batch_id,p_digest);
@@ -135,7 +136,7 @@ begin
  return jsonb_build_object('revision',base_revision,'total',jsonb_array_length(m),'absent',absent,'inserted',ins,'updated',upd,'unchanged',jsonb_array_length(m)-ins-upd,'negative',neg);
 end $$;
 create function public.wms_capture_finalize_v4(p_batch_id text,p_digest text,p_revision text,p_confirmed boolean,p_binding_plan jsonb)
-returns jsonb language plpgsql security invoker set search_path='' as $$
+returns jsonb language plpgsql security invoker set search_path='' set statement_timeout='55s' as $$
 declare m jsonb; b public.wms_stock_import_batches%rowtype; ts timestamptz:=now(); ins integer; upd integer; unch integer; n integer; z integer; d integer; neg integer; alerts integer; binding_chunk jsonb; result jsonb;
 begin
  if not private.wms_capture_access_v4() then raise exception 'Estoque não autorizado.' using errcode='42501'; end if;
