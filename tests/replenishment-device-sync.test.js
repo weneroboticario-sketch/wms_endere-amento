@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../script.js", import.meta.url), "utf8");
 const extraction = (start, end) => source.slice(source.indexOf(start), source.indexOf(end,source.indexOf(start)));
 const functions = extraction("  async function performReplenishmentLoad(", "  function persistReplenishmentQueueCache(")
  + extraction("  async function refreshReplenishmentData(", "  async function refreshReplenishmentFallback(")
- + extraction("  function updateReplenishmentSyncIndicator(", "  function prepareCompactReplenishment(");
+ + extraction("  function replenishmentQueueSyncState(", "  function prepareCompactReplenishment(");
 function context(role="ADMINISTRADOR", fail=false) {
   const actor={id:"actor",role};
   const old={id:"old",warehouse_code:"VDCG",codigo_material:"49154",status:"SEM_ESTOQUE",updated_at:"2026-12-19T17:41:34Z",quantidade_atendida:0,quantidade_pendente:6,solicitado_por_id:"actor"};
@@ -27,7 +27,7 @@ function context(role="ADMINISTRADOR", fail=false) {
     loadActiveReplenishmentPages,reconcileReplenishmentSnapshot,advanceReplenishmentCursor,fromDbReplenishmentRequest:r=>({...r,warehouseCode:r.warehouse_code}),
     writeModuleCacheForWarehouse:async()=>{},recordPerformanceMetric(){},recordPerformanceError(){},isMissingTransferTableError:()=>false,isMissingColumnError:()=>false,
     formatSupabaseError:e=>e.message,getActiveScreenId:()=>"reposicao",setStatus:(id,msg,type)=>statuses.push({id,msg,type}),renderReplenishment(){},renderOperatorTasksAlert(){},
-    displayReplenishmentStatus:s=>s,formatDateTime:s=>s,Date});
+    displayReplenishmentStatus:s=>s,formatDateTime:s=>s,$:()=>null,Date});
   vm.runInContext(functions,c);
   c.loadReplenishmentData=()=>c.performReplenishmentLoad("VDCG");
   return {c,state,calls,statuses,old};
@@ -53,5 +53,5 @@ test("failed refresh never labels cached queue confirmed, and refresh can retry 
   assert.equal(state.syncFailure,true);
   c.updateReplenishmentSyncIndicator();
   assert.equal(statuses.at(-1).type,"warning");
-  assert.match(statuses.at(-1).msg,/Fila local ou desatualizada/);
+  assert.match(statuses.at(-1).msg,/Reconectando — somente consulta/);
 });
