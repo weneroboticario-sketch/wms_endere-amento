@@ -1,3 +1,5 @@
+import "./src/wms-design-foundation.css";
+import "./src/wms-dashboard-design.css";
 import { buildWarehouseMap, renderWarehouseMap } from "./src/warehouse-map.js";
 import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
 import { replenishmentOperationalTable, canAssignReplenishmentInBatch, replenishmentRowActionMarkup, toggleReplenishmentRowDetails, primaryReplenishmentAction } from "./src/replenishment-operational-table.js";
@@ -7698,6 +7700,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function showLogin(message, type) {
+    if (!IS_CP_ALAMO) { dashboardRecentScope = ""; dashboardRecentLookups.clear(); }
     if (!IS_CP_ALAMO) document.querySelectorAll(".operational-sku-drawer[open], .operational-request-drawer[open]").forEach(dialog => dialog.close());
     warehouseMapClose?.();
     stopCaixaAlerts();
@@ -9444,9 +9447,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     document.querySelectorAll(".menu-item").forEach(function (item) {
       item.classList.toggle("active", item.dataset.screen === screenId);
+      if (!IS_CP_ALAMO) {
+        if (item.dataset.screen === screenId && !item.hidden) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      }
     });
     $("sidebar").classList.remove("open");
     updateModuleSubtitle(screenId);
+    if (!IS_CP_ALAMO) updateOperationalBreadcrumb(screenId);
     if (screenId === "ambientacao" && !IS_CP_ALAMO) {
       var ambientActor = authState.currentUser.id;
       var ambientWarehouse = activeWarehouseCode();
@@ -9530,6 +9538,24 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return ["assistente", "conferencias", "historico"].indexOf(screenId) >= 0;
   }
 
+  function updateOperationalBreadcrumb(screenId) {
+    const header = document.querySelector(".app-header-title");
+    if (!header) return;
+    const item = [...$("sidebar").querySelectorAll(".menu-item[data-screen]")]
+      .find(entry => entry.dataset.screen === screenId && !entry.hidden);
+    const section = item?.closest(".menu-section")?.querySelector(".menu-label")?.textContent?.trim();
+    const labels = { Operacao: "Operação", Gestao: "Gestão", Administracao: "Administração" };
+    const page = $(screenId)?.querySelector(".page-title h2")?.textContent?.trim();
+    const group = labels[section] || section || "WMS";
+    header.querySelector("span").textContent = group + " /";
+    header.querySelector("strong").textContent = page || item?.title || "Controle WMS";
+    const userName = $("topUserName");
+    const initials = userName?.textContent.trim().split(/\s+/).filter(part => /\p{L}/u.test(part)).slice(0,2)
+      .map(part => [...part][0]).join("").toUpperCase();
+    if (initials) userName.dataset.operationalInitials = initials;
+    else if (userName) delete userName.dataset.operationalInitials;
+  }
+
   function bindOperationalSearch(sidebar) {
     const form = document.createElement("form");
     form.className = "operational-module-search";
@@ -9571,7 +9597,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!IS_CP_ALAMO) {
       const shell = document.querySelector(".app-shell");
       const sidebar = $("sidebar");
-      shell.classList.add("wms-operational-layout");
+      shell.classList.add("wms-operational-layout", "wms-design-foundation");
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "secondary-button operational-nav-toggle";
@@ -9584,6 +9610,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (label) { item.title = label; item.setAttribute("aria-label", label); }
       }
       bindOperationalSearch(sidebar);
+      bindDashboardDesign();
       toggle.onclick = () => {
         const collapsed = shell.classList.toggle("operational-nav-collapsed");
         toggle.textContent = collapsed ? "›" : "Recolher menu";
@@ -10882,27 +10909,96 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return activeScreen ? activeScreen.id : "dashboard";
   }
 
+  function bindDashboardDesign() {
+    const root = $("dashboard");
+    const title = root.querySelector(".page-title");
+    const quick = root.querySelector(".dashboard-quick-panel");
+    root.classList.add("wms-dark-page", "wms-redesign-dashboard");
+    const context = document.createElement("p");
+    context.id = "dashboardWarehouseContext";
+    title.querySelector("div").append(context);
+    title.after(quick);
+    const hint = document.createElement("p");
+    hint.textContent = "Bipe a etiqueta ou digite o código para ver saldo e endereço.";
+    quick.querySelector("h3").after(hint);
+    quick.querySelector(".input-action").classList.add("dashboard-scan");
+    $("dashboardSkuQuickInput").setAttribute("aria-label", "Digite ou bipe o SKU");
+    $("dashboardSkuQuickResult").setAttribute("aria-live", "polite");
+    const recent = document.createElement("div");
+    recent.id = "dashboardRecentLookups";
+    recent.hidden = true;
+    quick.append(recent);
+    const actions = root.querySelector(".quick-actions");
+    const heading = document.createElement("h3");
+    heading.textContent = "Ações rápidas";
+    actions.prepend(heading);
+    $("metricUpdated").previousElementSibling.textContent = "Última atualização";
+    $("metricReplenishmentPending").previousElementSibling.textContent = "Reposições pendentes";
+    root.querySelector(".replenishment-dashboard-panel h3").textContent = "Reposição no estoque atual";
+  }
+
+  let dashboardRecentScope = "";
+  const dashboardRecentLookups = new Map();
+
+  function renderDashboardRecentLookups(sku, name) {
+    const root = $("dashboardRecentLookups");
+    if (!root) return;
+    const scope = authState.currentUser?.id + ":" + activeWarehouseCode();
+    if (scope !== dashboardRecentScope) {
+      dashboardRecentScope = scope;
+      dashboardRecentLookups.clear();
+    }
+    if (sku) {
+      dashboardRecentLookups.delete(sku);
+      dashboardRecentLookups.set(sku, name || "");
+      if (dashboardRecentLookups.size > 4) dashboardRecentLookups.delete(dashboardRecentLookups.keys().next().value);
+    }
+    root.replaceChildren();
+    root.hidden = dashboardRecentLookups.size === 0;
+    if (root.hidden) return;
+    const label = document.createElement("strong");
+    label.textContent = "Consultas desta sessão";
+    root.append(label);
+    for (const [code, description] of [...dashboardRecentLookups].reverse()) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "secondary-button";
+      chip.textContent = description ? code + " · " + description : code;
+      chip.onclick = () => {
+        $("dashboardSkuQuickInput").value = code;
+        void renderDashboardSkuQuickSearch();
+      };
+      root.append(chip);
+    }
+  }
+
   function renderDashboard() {
     var captacaoTotal = stockState.summary.captacao;
-    $("metricSkus").textContent = captacaoTotal ?? "—";
+    $("metricSkus").textContent = IS_CP_ALAMO ? captacaoTotal ?? "—" : "—";
     $("metricLocations").textContent = captacaoTotal ?? "—";
     $("metricBindings").textContent = stockState.batchesLoaded ? stockState.batches.length : "—";
     $("metricUpdated").textContent = stockState.summary && stockState.summary.updatedAt ? formatDateTime(stockState.summary.updatedAt) : "-";
-    setTextIfExists("metricTransfersOpen", getVisibleTransfers().filter(function (transfer) {
+    setTextIfExists("metricTransfersOpen", !IS_CP_ALAMO && !moduleLoadState.transfers && !realtimeState.transferTasksLoaded ? "—" : getVisibleTransfers().filter(function (transfer) {
       return transfer.status !== "CANCELADA" && !isFinalTransferStatus(transfer.status);
     }).length);
-    setTextIfExists("metricUsersActive", visibleUsersForManagement().filter(function (user) {
+    setTextIfExists("metricUsersActive", !IS_CP_ALAMO && !moduleLoadState.users ? "—" : visibleUsersForManagement().filter(function (user) {
       return user.active !== false && user.archived !== true;
     }).length);
-    setTextIfExists("metricTasksActive", getActiveUserTasks().length);
+    setTextIfExists("metricTasksActive", !IS_CP_ALAMO && !moduleLoadState.transfers && !realtimeState.transferTasksLoaded ? "—" : getActiveUserTasks().length);
     setTextIfExists("metricReplenishmentPending", !IS_CP_ALAMO && (!replenishmentState.sync || replenishmentState.syncFailure) ? "—" : getVisibleReplenishmentRequests().filter(function (request) {
       return ["PENDENTE", "ATRIBUIDO", "EM_SEPARACAO", "ATENDIDO_PARCIAL"].indexOf(request.status) >= 0;
     }).length);
 
     if (!IS_CP_ALAMO) {
+      const context = $("dashboardWarehouseContext");
+      if (context) context.textContent = "Estoque " + activeWarehouseCode() + " · " + new Intl.DateTimeFormat("pt-BR", {dateStyle:"long",timeZone:"America/Cuiaba"}).format(new Date());
+      renderDashboardRecentLookups();
+      const pendingMetric = $("metricReplenishmentPending");
+      pendingMetric.parentElement.classList.toggle("dashboard-has-pending", Number(pendingMetric.textContent) > 0);
       const actions = [
         ["metricSkus","baseEstoque"], ["metricLocations","baseEstoque"], ["metricBindings","baseEstoque"],
-        ["metricUpdated","baseEstoque"], ["metricReplenishmentPending","reposicao",""]
+        ["metricUpdated","baseEstoque"], ["metricTransfersOpen","transferencias"], ["metricUsersActive","usuarios"],
+        ["metricTasksActive","transferencias"], ["metricReplenishmentPending","reposicao",""]
       ];
       for (const [id, screen, filter] of actions) {
         const metric = $(id);
@@ -11002,6 +11098,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "</article>"
     ].join("");
     if (!IS_CP_ALAMO) {
+      renderDashboardRecentLookups(sku, suggestion.name || findProductName(sku));
       showDashboardSkuDrawer(sku, suggestion.captureLocation);
       return;
     }
@@ -11076,7 +11173,26 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       };
       chart.append(button);
     }
-    root.prepend(chart);
+    const all = getReplenishmentRequestsForCurrentView();
+    const completed = all.filter(item => ["CONCLUIDO", "ENTREGUE_NA_LOJA"].includes(item.status)).length;
+    const partial = all.filter(item => item.status === "ATENDIDO_PARCIAL").length;
+    const missing = all.filter(item => item.status === "SEM_ESTOQUE").length;
+    const distribution = document.createElement("div");
+    distribution.className = "dashboard-distribution-bar";
+    distribution.setAttribute("role", "img");
+    distribution.setAttribute("aria-label", completed + " concluídos, " + partial + " parciais, " + missing + " sem estoque de " + all.length + " pedidos");
+    for (const [kind,count] of [["done",completed],["partial",partial],["missing",missing],["other",all.length-completed-partial-missing]]) {
+      if (!count) continue;
+      const segment = document.createElement("span");
+      segment.className = kind;
+      segment.style.flexGrow = count;
+      distribution.append(segment);
+    }
+    const summary = document.createElement("p");
+    summary.textContent = all.length + " pedidos · " + completed + " concluídos";
+    chart.prepend(summary,distribution);
+    const people = root.querySelector(".replenishment-open-people");
+    root.replaceChildren(chart, ...(people ? [people] : []));
   }
 
   function renderReplenishmentLeaderSummary() {
@@ -11095,7 +11211,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var avgSeconds = completed.length
       ? Math.round(completed.reduce(function (sum, request) { return sum + Number(request.durationSeconds || 0); }, 0) / completed.length)
       : 0;
-    var people = {};
+    var people = Object.create(null);
     open.forEach(function (request) {
       var key = request.responsavelNome || "Na fila";
       people[key] = (people[key] || 0) + 1;

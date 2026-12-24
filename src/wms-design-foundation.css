@@ -1,0 +1,113 @@
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500;600;700&display=swap");
+
+.app-shell.wms-design-foundation {
+  --wms-night: #0b0e13;
+  --wms-rail: #0e1218;
+  --wms-card: #131820;
+  --wms-elevated: #1a202a;
+  --wms-edge: #262e3a;
+  --wms-edge-hover: #3b4657;
+  --wms-copy: #eef2f6;
+  --wms-secondary: #9aa6b6;
+  --wms-blue: #2563eb;
+  --wms-blue-hover: #1d4ed8;
+  --wms-blue-light: #8db4ff;
+  --wms-mint: #4adea8;
+  --wms-orange: #fdaa6b;
+  --wms-gold: #f5d061;
+  --wms-rose: #ff9a9a;
+  --wms-paper: #f2e9d6;
+  --wms-mono: "JetBrains Mono", ui-monospace, monospace;
+  font-family: Archivo, system-ui, sans-serif;
+}
+
+.wms-design-foundation .sidebar,
+.wms-design-foundation .app-header {
+  color: var(--wms-copy);
+  background: var(--wms-rail);
+  border-color: var(--wms-edge);
+  box-shadow: none;
+}
+
+.wms-design-foundation .app-header { min-height: 72px; }
+.wms-design-foundation .app-header :is(.app-header-title,.header-pill) {
+  background: transparent;
+  color: var(--wms-copy);
+}
+.wms-design-foundation .app-header :is(.app-header-title,.header-pill) > span,
+.wms-design-foundation .sidebar :is(.brand p,.menu-label,.sidebar-note) { color: var(--wms-secondary); }
+.wms-design-foundation .brand-mark { background: var(--wms-paper); color: #14110b; }
+.wms-design-foundation .menu-item { min-height: 38px; border-radius: 10px; color: var(--wms-copy); }
+.wms-design-foundation .menu-item.active {
+  color: #fff;
+  background: #2563eb2e;
+  box-shadow: inset 0 0 0 1px #2563eb80;
+}
+.wms-design-foundation .menu-item.active::before { color: var(--wms-blue-light); }
+.wms-design-foundation .menu-badge { background: #f97316; color: #14110b; }
+.wms-design-foundation [data-operational-initials]::before {
+  content: attr(data-operational-initials);
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--wms-elevated);
+  color: var(--wms-blue-light);
+}
+
+.wms-design-foundation .primary-button { background: var(--wms-blue); border-color: var(--wms-blue); border-radius: 10px; }
+.wms-design-foundation .primary-button:hover:not(:disabled) { background: var(--wms-blue-hover); }
+.wms-design-foundation :is(.app-header,.sidebar,.wms-dark-page) .secondary-button {
+  background: var(--wms-card);
+  border-color: var(--wms-edge-hover);
+  color: var(--wms-copy);
+  border-radius: 10px;
+}
+.wms-design-foundation :is(.app-header,.sidebar,.wms-dark-page) .secondary-button:hover:not(:disabled) { background: var(--wms-elevated); }
+.wms-design-foundation :is(.panel,.metric-card) { border-radius: 12px; }
+.wms-design-foundation .big-scan-input {
+  min-height: 56px;
+  max-width: 100%;
+  font-family: var(--wms-mono);
+  border: 2px solid var(--wms-blue);
+}
+.wms-design-foundation .big-scan-input:focus { box-shadow: 0 0 0 4px #2563eb2e; }
+.wms-design-foundation :is(button,input,select,summary):focus-visible {
+  outline: 2px solid var(--wms-blue);
+  outline-offset: 2px;
+}
+
+.wms-design-foundation .wms-dark-page {
+  background: var(--wms-night);
+  color: var(--wms-copy);
+  --surface: var(--wms-card);
+  --surface-alt: var(--wms-elevated);
+  --surface-raised: var(--wms-elevated);
+  --text: var(--wms-copy);
+  --ink: var(--wms-copy);
+  --muted: var(--wms-secondary);
+  --line: var(--wms-edge);
+  --border: var(--wms-edge);
+}
+.wms-design-foundation .wms-dark-page :is(.panel,.metric-card) {
+  background: linear-gradient(#161c25, #12171f);
+  box-shadow: inset 0 1px 0 #ffffff0a, 0 14px 30px -18px #000c;
+}
+.wms-design-foundation .wms-dark-page .status-badge.active { color: var(--wms-mint); background: #10b98126; }
+.wms-design-foundation .wms-dark-page .status-badge.pending { color: var(--wms-gold); background: #eab30826; }
+.wms-design-foundation .wms-dark-page .status-badge.inactive { color: var(--wms-rose); background: #ef444426; }
+
+@media (min-width: 1025px) {
+  .app-shell.wms-design-foundation { --sidebar-width: 248px; }
+  .app-shell.wms-design-foundation.operational-nav-collapsed { --sidebar-width: 76px; }
+  .wms-design-foundation :is(.sidebar,.content) { transition: width .2s ease, margin-left .2s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wms-design-foundation *, .wms-design-foundation *::before, .wms-design-foundation *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
