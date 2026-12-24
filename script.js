@@ -76,6 +76,7 @@ import { mountProductPhoto, mountVerificationAction, mountVerificationQueue, ope
 import "./src/stock-verification.css";
 import { staleStockSources } from "./src/stock-freshness.js";
 import { readStockPages } from "./src/stock-pagination.js";
+import { captureDigest, stageCaptureSnapshot, finalizeCaptureSnapshot } from "./src/capture-atomic-staging.js";
 import { createAddressingPresence } from "./src/addressing-presence.js";
 
 (function () {
@@ -1209,6 +1210,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   function bindConnectivityEvents() {
     window.addEventListener("online", function () {
       updateConnectivityUi();
+      if (!IS_CP_ALAMO && authState.currentUser) {
+        realtimeState.stockViewsDirty = true;
+        scheduleStockViewRefresh();
+      }
       if (!IS_CP_ALAMO && authState.currentUser && moduleLoadState.replenishment) {
         invalidateReplenishmentQueueSync();
         void refreshReplenishmentData().catch(function (error) { recordPerformanceError("reposicao-reconexao", error); });
@@ -3542,6 +3547,55 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       stockSummaryCard("Ultima importacao", stockState.summary.updatedAt ? formatDateTime(stockState.summary.updatedAt) : "-")
     ].join("");
     renderStockBatchRows();
+    if (!IS_CP_ALAMO) ensureCaptureAuditPanel();
+  }
+
+  function ensureCaptureAuditPanel() {
+    var panel = $("captureAuditPanel");
+    var enabled = activeWarehouseCode() === "VDCG";
+    if (panel) { panel.hidden = !enabled; return; }
+    var host = $("stockBatchRows") && $("stockBatchRows").closest(".panel");
+    if (!enabled || !host) return;
+    panel = document.createElement("section");
+    panel.className = "panel";
+    panel.id = "captureAuditPanel";
+    var heading = document.createElement("h3");
+    heading.textContent = "Histórico de alterações por SKU";
+    var label = document.createElement("label");
+    label.htmlFor = "captureAuditSku";
+    label.textContent = "Código do produto";
+    var input = document.createElement("input");
+    input.id = "captureAuditSku"; input.type = "search"; input.inputMode = "numeric"; input.placeholder = "Informe o SKU";
+    var button = document.createElement("button");
+    button.className = "secondary-button"; button.type = "button"; button.textContent = "Consultar histórico";
+    var result = document.createElement("div");
+    result.className = "inline-status"; result.setAttribute("aria-live","polite");
+    async function search() {
+      if (activeWarehouseCode() !== "VDCG" || !authState.currentUser || !canUseNetwork()) { result.textContent = "Consulta indisponível sem conexão ou fora do VDCG."; return; }
+      var code = normalizeSkuKey(input.value);
+      if (!code) { result.textContent = "Informe o SKU."; return; }
+      button.disabled = true; result.textContent = "Consultando histórico...";
+      try {
+        var response = await supabaseDb.from("wms_capture_audit_v4").select("sku,location_code,kind,before_available,after_available,created_at")
+          .eq("warehouse_code","VDCG").eq("sku_key",code).order("created_at",{ascending:false}).limit(25);
+        if (response.error) throw response.error;
+        if (activeWarehouseCode() !== "VDCG" || !authState.currentUser) return;
+        result.replaceChildren();
+        var labels = {NEW:"Novo",UPDATED:"Alteração",ZERO_ABSENT:"Zerado por ausência",OLD_LOCATION:"Endereço antigo inativado"};
+        (response.data || []).forEach(function(row) {
+          var line = document.createElement("p");
+          line.textContent = formatDateTime(row.created_at) + " · " + (labels[row.kind] || row.kind) + " · " + (row.location_code || "Sem endereço") + " · " +
+            (row.before_available == null ? "–" : formatQty(row.before_available)) + " → " + (row.after_available == null ? "–" : formatQty(row.after_available));
+          result.appendChild(line);
+        });
+        if (!(response.data || []).length) result.textContent = "Nenhuma alteração registrada a partir da importação segura.";
+      } catch(error) { result.textContent = "Histórico indisponível: " + formatSupabaseError(error); }
+      finally { button.disabled = false; }
+    }
+    button.addEventListener("click",search);
+    input.addEventListener("keydown",function(event) { if (event.key === "Enter") { event.preventDefault(); void search(); } });
+    panel.append(heading,label,input,button,result);
+    host.insertAdjacentElement("afterend",panel);
   }
 
   function stockSummaryCard(label, value) {
@@ -3587,8 +3641,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (batch.status === "PROCESSING") {
         var progress = document.createElement("progress");
         progress.max = Math.max(1, Number(batch.total_rows || 0) - Number(batch.ignored_rows || 0));
-        progress.value = Math.min(progress.max, Number(batch.imported_rows || 0));
-        progress.title = Math.floor(100 * progress.value / progress.max) + "% confirmado";
+        var staged = !IS_CP_ALAMO && String(batch.notes || "").match(/^Staging: (\d+) \/ (\d+)/);
+        progress.value = Math.min(progress.max, staged ? Number(staged[1]) : Number(batch.imported_rows || 0));
+        progress.title = Math.floor(100 * progress.value / progress.max) + (staged ? "% recebido no staging (não aplicado)" : "% confirmado");
         statusCell.appendChild(progress);
       }
       if ((batch.status === "PROCESSING" || batch.status === "FAILED") && batch.notes) {
@@ -3624,6 +3679,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function importStockFromInput(sourceType) {
     if (!ensureActiveWarehouse()) return;
+    if (!IS_CP_ALAMO && !canUseNetwork()) {
+      setStatus("stockImportStatus", "Sem conexão. Importação bloqueada para proteger os saldos; reconecte e reenvie o mesmo arquivo.", "warning");
+      return;
+    }
     if (!window.XLSX) {
       setStatus("stockImportStatus", "Biblioteca xlsx nao carregada.", "error");
       return;
@@ -3654,7 +3713,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         setStatus("stockImportStatus", signature.message, "error");
         return;
       }
-      var parsed = parseStockWorkbook(entry.workbook, sourceType);
+      var atomicCapture = !IS_CP_ALAMO && sourceType === "CAPTACAO" && activeWarehouseCode() === "VDCG";
+      var parsed = parseStockWorkbook(entry.workbook, sourceType, atomicCapture);
       if (parsed.errors.length) {
         var examples = parsed.errors.slice(0, 5).join(" ");
         setStatus("stockImportStatus",
@@ -3669,7 +3729,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         return;
       }
       setStatus("stockImportStatus", "Comparando " + parsed.rows.length + " item(ns) com o Supabase...", "warning");
-      var importResult = await saveStockImportBatch(sourceType, file.name, parsed, importMode);
+      var importResult = atomicCapture
+        ? await saveAtomicVdcgCapture(file.name, parsed, importMode)
+        : await saveStockImportBatch(sourceType, file.name, parsed, importMode);
       invalidateStockCacheForWarehouseSource(activeWarehouseCode(), sourceType, IS_CP_ALAMO ? (importResult.changedSkus || []) : []);
       try {
         await refreshStockOperationalData();
@@ -3737,7 +3799,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     };
   }
 
-  function parseStockWorkbook(workbook, sourceType) {
+  function parseStockWorkbook(workbook, sourceType, strictCapture) {
     var result = { rows: [], ignored: 0, errors: [], safeDuplicateCount: 0, ignoredExamples: [] };
     workbook.SheetNames.forEach(function (sheetName) {
       var rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: false });
@@ -3748,6 +3810,21 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           result.ignored += 1;
           if (result.ignoredExamples.length < 5) result.ignoredExamples.push(sheetName + " linha " + (Number.isInteger(row.__rowNum__) ? row.__rowNum__ + 1 : index + 2) + ": SKU ausente.");
           return;
+        }
+        if (strictCapture) {
+          var quantityFields = [
+            ["Total fisico", "Total físico", "Total - Fisico", "Total - Físico"],
+            ["Total alocado", "Total - Alocado"], ["Total disponivel", "Total disponível", "Total - Disponivel"]
+          ];
+          var invalidQuantity = quantityFields.some(function(aliases) {
+            var raw = getByAliases(row, aliases);
+            return typeof raw === "number" ? !Number.isFinite(raw) : !/^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/.test(normalizeText(raw));
+          });
+          if (invalidQuantity) {
+            result.ignored += 1;
+            if (result.ignoredExamples.length < 5) result.ignoredExamples.push(sheetName + " linha " + (index + 2) + ": saldo inválido ou vazio.");
+            return;
+          }
         }
         var station = sourceType === "CAPTACAO" ? normalizeText(getByAliases(row, ["Estacao", "Estação", "Nome estacao", "Nome estação"])) : "";
         var rack = sourceType === "CAPTACAO" ? normalizeText(getByAliases(row, ["Rack", "Nr Rack"])) : "";
@@ -3895,6 +3972,85 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function stockImportModeLabel(mode) {
     return mode === "CARGA_PARCIAL" ? "carga parcial" : "snapshot atual";
+  }
+
+  async function saveAtomicVdcgCapture(fileName, parsed, importMode) {
+    if (IS_CP_ALAMO || activeWarehouseCode() !== "VDCG" || !authState.currentUser) throw new Error("Escopo CAPTAÇÃO inválido.");
+    var user = authState.currentUser;
+    var ignored = Number(parsed.ignored || 0);
+    if (parsed.errors.length || ignored !== Number(parsed.safeDuplicateCount || 0)) {
+      throw new Error("Snapshot não validado. Há linhas inválidas ou não idênticas: " + (parsed.ignoredExamples || []).join(" "));
+    }
+    var rows = parsed.rows.map(function(row) {
+      return {
+        codigo_material: normalizeSku(row.codigoMaterial), nome_material: row.nomeMaterial || "",
+        total_fisico: row.totalFisico, total_alocado: row.totalAlocado, total_disponivel: row.totalDisponivel,
+        estacao: row.estacao || "", rack: row.rack || "", linha: row.linha || "", coluna: row.coluna || "",
+        codigo_endereco: row.codigoEndereco || "", sem_localizacao: row.semLocalizacao === true,
+        is_sellable: row.isSellable === true, record_hash: calculateStockRecordHash(row,"CAPTACAO")
+      };
+    });
+    var digest = await captureDigest(rows);
+    var requestId = "capture-v4:" + digest;
+    var mode = importMode === "CARGA_PARCIAL" ? "CARGA_PARCIAL" : "CARGA_COMPLETA";
+    var assertScope = function() {
+      if (activeWarehouseCode() !== "VDCG" || !authState.currentUser || authState.currentUser.id !== user.id) throw new Error("Sessão/estoque mudou; carga mantida no staging.");
+    };
+    var rpc = async function(name, args) { assertScope(); return supabaseDb.rpc(name,args); };
+    var latestResponse = await supabaseDb.from("wms_stock_import_batches").select("*")
+      .eq("warehouse_code","VDCG").eq("source_type","CAPTACAO").order("created_at",{ascending:false}).limit(1);
+    if (latestResponse.error) throw latestResponse.error;
+    assertScope();
+    var latest = (latestResponse.data || [])[0];
+    var same = latest && latest.request_id === requestId && latest.imported_by_id === user.id && latest.import_mode === mode && latest.total_rows === rows.length+ignored;
+    var batchId = same && ["PROCESSING","FAILED"].includes(latest.status) ? latest.id : randomId("stock-batch");
+    if (latest && latest.status === "PROCESSING" && !same) throw new Error("Existe outra carga CAPTAÇÃO em processamento. Aguarde o encerramento.");
+    var now = nowIso();
+    if (same && latest.status === "FAILED") {
+      var resumed = await supabaseDb.from("wms_stock_import_batches").update({status:"PROCESSING",finished_at:null,error_message:"",updated_at:now,notes:"Retomando staging sem alterar saldos."})
+        .eq("id",batchId).eq("status","FAILED").select("id");
+      if (resumed.error || (resumed.data || []).length !== 1) throw resumed.error || new Error("Não foi possível retomar o lote.");
+    } else if (!(same && latest.status === "PROCESSING")) {
+      var batch = {id:batchId,created_at:now,updated_at:now,warehouse_code:"VDCG",source_type:"CAPTACAO",file_name:fileName,
+        imported_by_id:user.id,imported_by_name:user.name || user.username || "",total_rows:rows.length+ignored,ignored_rows:ignored,
+        imported_rows:0,error_rows:0,status:"PROCESSING",notes:"Preparando staging: saldos ainda não alterados.",error_message:"",
+        import_mode:mode,request_id:requestId,idempotency_key:requestId};
+      var inserted = await supabaseDb.from("wms_stock_import_batches").insert(batch);
+      if (inserted.error) throw inserted.error;
+      updateLocalStockBatchProgress(batchId,batch);
+    }
+    var readStatus = async function() {
+      var response = await supabaseDb.from("wms_stock_import_batches").select("*").eq("id",batchId).eq("warehouse_code","VDCG").eq("source_type","CAPTACAO").single();
+      if (response.error) throw response.error;
+      return response.data;
+    };
+    var lastStagePaint = 0;
+    await stageCaptureSnapshot({rpc:rpc,batchId:batchId,rows:rows,digest:digest,onProgress:function(p) {
+      if (p.staged !== p.total && Date.now() - lastStagePaint < 500) return;
+      lastStagePaint = Date.now();
+      var message = "Staging: " + p.staged + " / " + p.total + " posições recebidas. Nenhum saldo oficial alterado.";
+      setStatus("stockImportStatus", message, "warning");
+      updateLocalStockBatchProgress(batchId,{imported_rows:0,notes:message,status:"PROCESSING"});
+    }});
+    var preview = await rpc("wms_capture_preview_v4",{p_batch_id:batchId,p_digest:digest});
+    if (preview.error) throw preview.error;
+    if (!preview.data || preview.data.total !== rows.length || !preview.data.revision) throw new Error("Manifesto não confirmado.");
+    if (!window.confirm("Confirme a origem VDCG e que a planilha contém TODOS os produtos com saldo, sem filtros. " + rows.length + " posições validadas: " + preview.data.inserted + " novas, " + preview.data.updated + " alteradas, " + preview.data.unchanged + " iguais, " + preview.data.negative + " negativas; " + preview.data.absent + " posições ausentes com saldo serão zeradas, preservando a última localização. Cancelar não altera o estoque.")) {
+      var cancelled = await supabaseDb.from("wms_stock_import_batches").update({status:"FAILED",finished_at:nowIso(),updated_at:nowIso(),notes:"Cancelado antes da transação. Nenhum saldo alterado.",error_message:"Origem integral não confirmada."}).eq("id",batchId).eq("status","PROCESSING");
+      if (cancelled.error) throw cancelled.error;
+      throw new Error("Importação cancelada. Nenhum saldo foi alterado.");
+    }
+    assertScope();
+    var plan = await syncBindingsFromLocatedStockImport("CAPTACAO",parsed.rows,"VDCG",nowIso(),true);
+    setStatus("stockImportStatus","Confirmando transação integral: saldos, endereços e alertas...","warning");
+    var final = await finalizeCaptureSnapshot({rpc:rpc,readStatus:readStatus,args:{p_batch_id:batchId,p_digest:digest,p_revision:preview.data.revision,p_confirmed:true,
+      p_binding_plan:{upserts:plan.upserts,deleteIds:plan.deleteIds}}});
+    assertScope();
+    updateLocalStockBatchProgress(batchId,final);
+    var zeros = Number(final.zeroed ?? (String(final.notes || "").match(/(\d+) zerado\(s\)/)||[])[1] ?? 0);
+    return {importMode:mode,inserted:Number(final.inserted_rows||0),updated:Number(final.updated_rows||0),unchanged:Number(final.unchanged_rows||0),
+      zeroed:zeros,deactivated:Number(final.deactivated_rows||0),negative:Number(final.negative_rows||0),alertRows:Number(final.alert_rows||0),
+      locationBindingsSynced:plan.synced,locationBindingsCreated:plan.created,locationBindingDuplicatesRemoved:plan.duplicatesRemoved,changedSkus:[]};
   }
 
   async function saveStockImportBatch(sourceType, fileName, parsed, importMode) {
@@ -4441,7 +4597,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return getAreaByCode(code) ? code : 1;
   }
 
-  async function syncBindingsFromLocatedStockImport(sourceType, rows, warehouseCode, now) {
+  async function syncBindingsFromLocatedStockImport(sourceType, rows, warehouseCode, now, planOnly) {
     var emptyResult = { synced: 0, created: 0, duplicatesRemoved: 0, changedSkus: [] };
     if (sourceType !== "CAPTACAO") return emptyResult;
     var plans = stockImportOfficialLocationPlans(rows);
@@ -4613,6 +4769,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var upserts = Object.keys(upsertById).filter(function (id) { return !deleteById[id]; }).map(function (id) {
       return toDbBinding(upsertById[id]);
     });
+    if (planOnly) return Object.assign(result, { upserts: upserts, deleteIds: deleteIds });
     for (var offset = 0; offset < upserts.length; offset += 200) {
       var bindingChunk = upserts.slice(offset, offset + 200);
       var response = await runSupabaseRequestWithRetry("import-bindings", function () {
@@ -15423,7 +15580,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         status: batch.status || "-",
         createdAt: batch.created_at || "",
         user: batch.imported_by_name || "-",
-        detail: "Linhas: " + formatQty(batch.total_rows || 0) + " | importadas: " + formatQty(batch.imported_rows || 0) + " | ignoradas: " + formatQty(batch.ignored_rows || 0) + " | negativas: " + formatQty(batch.negative_rows || 0) + " | erros: " + formatQty(batch.error_rows || 0)
+        detail: "Linhas: " + formatQty(batch.total_rows || 0) + " | importadas: " + formatQty(batch.imported_rows || 0) + " | ignoradas: " + formatQty(batch.ignored_rows || 0) + " | negativas: " + formatQty(batch.negative_rows || 0) + " | erros: " + formatQty(batch.error_rows || 0) + (!IS_CP_ALAMO && batch.status !== "COMPLETED" && batch.notes ? " | " + String(batch.notes).slice(0,240) : "")
       };
     }).slice(0, 12);
   }

@@ -1,4 +1,4 @@
-export const MONITOR_RELEASE = "queue-authoritative-sync-2026-12-24";
+export const MONITOR_RELEASE = "wms14-atomic-capture-2026-12-24";
 export const HEARTBEAT_MS = 180000;
 
 export function getMonitorDeviceId(storage, createId) {
@@ -36,3 +36,4 @@ export function createDeviceHeartbeat({send, context, now = Date.now, interval =
     finally { inFlight = false; }
   };
 }
+

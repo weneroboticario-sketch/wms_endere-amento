@@ -14,7 +14,7 @@ export function harness(bindings=[],templates=[{locationCode:address,area:2}],sc
   const split=value=>{calls.splits++;return [...new Set(String(value||"").split(";").filter(Boolean))];};
   const state={bindings:[],products:[]};
   const api=vm.createContext({
-    Map,Promise,state,
+    Map,Promise,state,IS_CP_ALAMO:true,
     normalizeSku:value=>String(value||"").trim(),normalizeSkuKey:key,normalizeText:value=>String(value||"").trim(),
     normalizeWarehouseCode:value=>String(value).toUpperCase(),warehouseIdForCode:value=>value,
     normalizeLocation:code=>({valid:!!code,code,rua:code===otherAddress?2:1,rack:1,linha:1,letra:"A"}),
@@ -98,4 +98,17 @@ test("missing template uses the existing area while an invalid area falls back t
   assert.equal(h.state.bindings[0].areaCode,2);
   const invalid=harness([],[{locationCode:address,area:999}]);await invalid.run([row("2")]);
   assert.equal(invalid.calls.upserts[0].areaCode,1);
+});
+
+
+test("VDCG atomic preview plans replacement without writing bindings or invalidating cache",async()=>{
+  const h=harness([binding("old","1",otherAddress),binding("absent","2",otherAddress)]);
+  h.api.IS_CP_ALAMO=false;
+  const result=await h.api.syncBindingsFromLocatedStockImport("CAPTACAO",[row("1")],"VDCG",now,true);
+  assert.deepEqual(Array.from(result.deleteIds),["old"]);
+  assert.equal(result.upserts.length,1);
+  assert.equal(result.upserts[0].locationCode,address);
+  assert.equal(h.calls.upserts.length,0);
+  assert.equal(h.calls.deletes.length,0);
+  assert.equal(h.calls.cache.length,0);
 });

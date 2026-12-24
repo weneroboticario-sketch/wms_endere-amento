@@ -45,9 +45,10 @@ test('duplicata conflitante nunca deixa a ultima linha zerar silenciosamente o s
 });
 
 test('importacao e interrompida antes de gravar quando parser encontra conflito',()=>{
-  const parse=source.indexOf('var parsed = parseStockWorkbook(entry.workbook, sourceType);');
+  const parse=source.indexOf('var parsed = parseStockWorkbook(entry.workbook, sourceType, atomicCapture);');
   const errorGuard=source.indexOf('if (parsed.errors.length)',parse);
   const save=source.indexOf('saveStockImportBatch(sourceType, file.name, parsed, importMode)',parse);
   assert.ok(parse>=0 && errorGuard>parse && save>errorGuard);
   assert.match(source,/Importacao bloqueada: a planilha possui/);
 });
+
