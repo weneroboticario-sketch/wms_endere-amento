@@ -1,0 +1,8 @@
+# Product intelligence — VDCG
+The source CONSULTA_DE_ESTOQUE_13437_20261224085955.xlsx (PDV 13437, exported 2026-12-24 08:59:55 America/Cuiaba) was loaded to public.wms_product_intelligence. SHA-256 aa2a4c56a19d54dc79506290b5e245f43e275e2032ae1f538fe1c7a268122ea0. The spreadsheet itself is not committed.
+- Source sheets BOT 5050, EUD 1836, QDB 797; 7683 unique SKUs. No OUI sheet. 99 numeric SKUs padded to five digits, 271 eight-digit SKUs preserved.
+- SKU_PARA = replacement candidate, not authorization to substitute. LANCAMENTO/DESATIVACAO are cycle identifiers, not dates. Missing/unknown cells remain NULL; numeric zeros are preserved.
+- DDV PREVISTO is forecast, not actual sales. Source stock, transit, pending orders and coverage are a dated external snapshot: never use them for operational availability, address, replenishment eligibility, export quantities, or stock writes.
+- 2032 positive forecasts, 578 of those with zero source stock, 700 with source coverage <=7 days; 361 replacements. Reconciled in production.
+- Authenticated users with authorized warehouse/operational role may SELECT; no client writes. Query by warehouse_code and SKU; never fetch the whole table for ordinary lookup. No frontend integration or auto-refresh in this change.
+- For new uploads, validate PDV and unique SKU, parse all three sheets, stage/validate counts and source timestamp, upsert new values only if source timestamp is newer, preserve absent products with their last source timestamp. Do not treat absence in this report as zero operational stock, and do not overwrite stock positions. Publish validated snapshots atomically. Do not classify all packaging/gifts as Antilhas or category PERFUMARIA as gender; confirm explicit rules.
