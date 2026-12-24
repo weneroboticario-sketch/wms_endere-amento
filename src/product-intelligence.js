@@ -25,7 +25,7 @@ export function mountPriorityDashboard(root,{client,warehouse,actor,isCurrent,op
   busy=true;refresh.disabled=true;body.replaceChildren();status(message,"Consultando estoque e atividades…");
   try{
    let query=client.rpc("wms_product_priority_dashboard",{p_warehouse_code:warehouse});
-   if(globalThis.AbortSignal?.timeout)query=query.abortSignal(AbortSignal.timeout(20000));
+   if(globalThis.AbortSignal?.timeout)query=query.abortSignal(globalThis.AbortSignal.timeout(20000));
    const {data,error}=await query;
    if(!isCurrent()||scopes.get(root)!==scopeKey)return;
    if(error)throw error;
@@ -88,7 +88,7 @@ export function mountSkuIntelligence(root,{client,sku,warehouse,isCurrent}){
   busy=true;status(content,"Carregando informações complementares…");
   try{
    let query=client.from("wms_product_intelligence").select("brand,category,abc_class,product_phase,perfumery_segment,is_antilhas,forecast_daily_demand,target_coverage_days,safety_stock,replacement_sku,launch_cycle,deactivation_cycle,source_at").eq("warehouse_code",warehouse).eq("sku",normalizedIntelligenceSku(sku)).limit(1);
-   if(globalThis.AbortSignal?.timeout)query=query.abortSignal(AbortSignal.timeout(5000));
+   if(globalThis.AbortSignal?.timeout)query=query.abortSignal(globalThis.AbortSignal.timeout(5000));
    const {data,error}=await query;if(!isCurrent()||!root.contains(details))return;if(error)throw error;
    const r=data?.[0];content.replaceChildren();if(!r){status(content,"Sem cadastro complementar para este SKU.");loaded=true;return;}
    content.append(node("p",r.brand+" · "+r.category+" · Classe "+r.abc_class+(r.is_antilhas?" · Antilhas":r.category==="PERFUMARIA"?" · "+(r.perfumery_segment||"Segmento pendente"):"")));
