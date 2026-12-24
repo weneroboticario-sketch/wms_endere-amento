@@ -18736,7 +18736,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if(!sku){resetSkuSearchView();setStatus("skuSearchStatus","Informe ou bipe um SKU.","error");return;}
     var start=performance.now();
     lastSkuSearch=sku;
-    mountSkuIntelligence($("skuIntelligencePanel"), {client:supabaseDb,sku:sku,warehouse:warehouse,isCurrent:current});
     var locations=findBySku(sku), addressConfirmed=false, stockFinished=false, stockSuggestion=null, stockError="";
     var cacheKey=[actor,warehouse,authState.currentUser.role,normalizeSkuKey(sku)].join(":");
     var recent=skuRecentStock.get(cacheKey);
@@ -18806,7 +18805,16 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function renderSkuSearch() {
     if (authState.currentUser && authState.currentUser.role === "CAIXA") return renderCaixaItemLookup();
-    if (!IS_CP_ALAMO && authState.currentUser) return renderFastSkuSearch();
+    if (!IS_CP_ALAMO && authState.currentUser) {
+      var stockRead = renderFastSkuSearch();
+      var intelSeq = skuSearchRequestSeq, intelSku = lastSkuSearch, intelActor = authState.currentUser.id, intelWarehouse = activeWarehouseCode();
+      try {
+        mountSkuIntelligence($("skuIntelligencePanel"), {client:supabaseDb,sku:intelSku,warehouse:intelWarehouse,isCurrent:function () {
+          return intelSeq===skuSearchRequestSeq && !!authState.currentUser && authState.currentUser.id===intelActor && activeWarehouseCode()===intelWarehouse && getActiveScreenId()==="consultaSku";
+        }});
+      } catch (error) { recordPerformanceError("sku-inteligencia-opcional",error); }
+      return stockRead;
+    }
     var addressController = null;
     if (!IS_CP_ALAMO) {
       if (skuAddressController) skuAddressController.abort();
