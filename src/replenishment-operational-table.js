@@ -39,11 +39,12 @@ export function canAssignReplenishmentInBatch(row, actor, warehouse, future = fa
 }
 
 /** The primary action remains visible; secondary controls expand in a separate row. */
-export function primaryReplenishmentAction(row, {canClaim = false, canWork = false, future = false} = {}) {
+export function primaryReplenishmentAction(row, {canClaim = false, canWork = false, future = false, allowPartialCompletion = false} = {}) {
   if (future) return null;
   if (canClaim && row.status === "PENDENTE") return {key:"claim", label:"Puxar pedido"};
   if (!canWork) return null;
   if (row.status === "ATRIBUIDO") return {key:"start", label:"Iniciar"};
+  if (allowPartialCompletion && row.status === "ATENDIDO_PARCIAL" && Number(row.attendedQty) > 0 && Number(row.attendedQty) < Number(row.requestedQty)) return {key:"complete", label:"Concluir parcial"};
   if (["EM_SEPARACAO","ATENDIDO_PARCIAL"].includes(row.status)) return {key:"attend", label:"Atender"};
   if (row.status === "SEPARADO" && Number(row.attendedQty) > 0) return {key:"complete", label:"Concluir"};
   return null;
@@ -64,3 +65,4 @@ export function toggleReplenishmentRowDetails(root, button) {
   root.querySelectorAll("[data-replenishment-row-more]").forEach(control => control.setAttribute("aria-expanded","false"));
   if (opening) {row.hidden = false; button.setAttribute("aria-expanded","true");}
 }
+
