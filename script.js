@@ -1178,17 +1178,22 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     window.addEventListener("online", function () {
       updateConnectivityUi();
       if (!IS_CP_ALAMO && authState.currentUser && moduleLoadState.replenishment) {
+        invalidateReplenishmentQueueSync();
         void refreshReplenishmentData().catch(function (error) { recordPerformanceError("reposicao-reconexao", error); });
       }
     });
     window.addEventListener("offline", function () {
       updateConnectivityUi();
-      if (!IS_CP_ALAMO && getActiveScreenId() === "reposicao") { replenishmentState.syncFailure = true; updateReplenishmentSyncIndicator(); }
+      if (!IS_CP_ALAMO) invalidateReplenishmentQueueSync();
     });
     if (!IS_CP_ALAMO) {
       window.addEventListener("focus", refreshVisibleReplenishmentQueue);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshVisibleReplenishmentQueue(); });
-      window.setInterval(refreshVisibleReplenishmentQueue, 60000);
+      window.setInterval(function () {
+        if (document.hidden || getActiveScreenId() !== "reposicao") return;
+        updateReplenishmentSyncIndicator();
+        refreshVisibleReplenishmentQueue();
+      }, 15000);
     }
   }
 
@@ -1196,9 +1201,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (document.hidden || !authState.currentUser || getActiveScreenId() !== "reposicao" || !canAccessScreen("reposicao") || !canUseNetwork() || !isSupabaseReady()) return;
     if (replenishmentState.loadingPromise || operationalBatch.busy || transferState.savingActionKey) return;
     var now = Date.now(), sync = replenishmentState.sync;
-    if (now - replenishmentState.focusRefreshAt < 15000 || (sync?.confirmedAt && now - sync.confirmedAt < 30000 && !replenishmentState.syncFailure)) return;
+    if (now - replenishmentState.focusRefreshAt < 15000 || (replenishmentQueueSyncState() === "confirmed" && now - sync.confirmedAt < 60000)) return;
+    // The leader already polls incremental changes every minute; do not duplicate healthy polling.
+    if (replenishmentQueueSyncState() === "confirmed" && realtimeState.active) return;
     replenishmentState.focusRefreshAt = now;
-    void refreshReplenishmentData().catch(function(error){recordPerformanceError("reposicao-sincronizacao-visivel",error);});
+    var refresh = replenishmentQueueSyncState() === "confirmed" ? refreshReplenishmentFallback : refreshReplenishmentData;
+    void refresh().catch(function(error){recordPerformanceError("reposicao-sincronizacao-visivel",error);});
   }
 
   function updateConnectivityUi() {
@@ -5750,6 +5758,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   async function performReplenishmentLoad(requestedWarehouseCode) {
     var loadStartedAt = performance.now();
     var routeActor = authState.currentUser;
+    var syncEpoch = replenishmentState.syncEpoch || 0;
     var loadedFromCache = replenishmentState.requests.length > 0;
     if (!loadedFromCache) loadedFromCache = await hydrateReplenishmentDataFromCache(requestedWarehouseCode);
     if (!isSupabaseReady() || !canUseNetwork()) {
@@ -5758,7 +5767,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     if (activeWarehouseCode() !== requestedWarehouseCode || authState.currentUser !== routeActor) return false;
     var routeChanges = new Map();
-    var isCurrent = function () { return activeWarehouseCode() === requestedWarehouseCode && authState.currentUser === routeActor && replenishmentState.routeChanges === routeChanges; };
+    var isCurrent = function () { return activeWarehouseCode() === requestedWarehouseCode && authState.currentUser === routeActor && replenishmentState.routeChanges === routeChanges && (IS_CP_ALAMO || (replenishmentState.syncEpoch || 0) === syncEpoch); };
     replenishmentState.routeChanges = routeChanges;
     try {
       var response = await supabaseDb
@@ -5861,6 +5870,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var sync = replenishmentState.sync;
     if (IS_CP_ALAMO || !sync || !sync.cursor || replenishmentState.syncFailure || sync.actor !== authState.currentUser ||
         sync.warehouse !== activeWarehouseCode() || Date.now() - sync.fullAt >= 300000) return refreshReplenishmentData();
+    var syncEpoch = replenishmentState.syncEpoch || 0;
     var since = new Date(Math.max(0, sync.cursor - 60000)).toISOString();
     var rows;
     try { rows = await fetchWarehouseUpdatedRows("wms_replenishment_requests", "updated_at", since); }
@@ -5868,7 +5878,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (replenishmentState.sync === sync) { replenishmentState.syncFailure = true; if (getActiveScreenId() === "reposicao") renderReplenishment(); }
       throw error;
     }
-    if (replenishmentState.sync !== sync || sync.actor !== authState.currentUser || sync.warehouse !== activeWarehouseCode()) return false;
+    if (replenishmentState.sync !== sync || sync.actor !== authState.currentUser || sync.warehouse !== activeWarehouseCode() || (replenishmentState.syncEpoch || 0) !== syncEpoch) return false;
     var changed = false;
     rows.forEach(function (row) {
       var before = getReplenishmentById(row.id);
@@ -6582,6 +6592,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var request = getReplenishmentById(id);
     if (!request) throw new Error("Pedido de reposicao nao encontrado.");
     if (!canClaimReplenishmentRequest(request)) throw new Error("Pedido indisponivel para o usuario atual.");
+    var actor = authState.currentUser;
     var now = nowIso();
     var userName = authState.currentUser.name || authState.currentUser.username || "";
     var patch = {
@@ -6606,7 +6617,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (response.error) throw response.error;
     if (!response.data || !response.data.length) throw new Error("Este pedido ja foi assumido por outro colaborador.");
     var saved = fromDbReplenishmentRequest(response.data[0]);
+    if (!IS_CP_ALAMO) {
+      if (authState.currentUser !== actor || activeWarehouseCode() !== request.warehouseCode) return saved;
+      if (chooseReplenishmentRevision(getReplenishmentById(id), saved) !== saved) return saved;
+      if (replenishmentState.routeChanges) replenishmentState.routeChanges.set(id, saved);
+    }
     upsertById(replenishmentState.requests, saved);
+    if (!IS_CP_ALAMO) persistReplenishmentQueueCache();
     createReplenishmentNotification(saved, "claimed");
     return saved;
   }
@@ -10969,6 +10986,25 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
 
+  function replenishmentQueueSyncState() {
+    if (IS_CP_ALAMO) return "confirmed";
+    if (!canUseNetwork()) return "offline";
+    var sync = replenishmentState.sync;
+    if (!sync || sync.actor !== authState.currentUser || sync.warehouse !== activeWarehouseCode() ||
+        replenishmentState.syncFailure || !sync.confirmedAt || Date.now() - sync.confirmedAt >= 90000) return "reconnecting";
+    return "confirmed";
+  }
+  function invalidateReplenishmentQueueSync() {
+    replenishmentState.syncFailure = true;
+    replenishmentState.syncEpoch = (replenishmentState.syncEpoch || 0) + 1;
+    if (getActiveScreenId() === "reposicao") updateReplenishmentSyncIndicator();
+  }
+  function requireConfirmedReplenishmentQueue() {
+    if (replenishmentQueueSyncState() === "confirmed") return true;
+    showToast("Fila sem confirmação do servidor. Aguarde a sincronização antes de coletar ou concluir.", "warning");
+    refreshVisibleReplenishmentQueue();
+    return false;
+  }
   function updateReplenishmentSyncIndicator() {
     if (IS_CP_ALAMO) return;
     var sync = replenishmentState.sync;
@@ -10976,8 +11012,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var confirmed = sameScope && sync.confirmedAt;
     var filter = replenishmentState.activeFilter ? displayReplenishmentStatus(replenishmentState.activeFilter) : "Todos";
     var prefix = activeWarehouseCode() + " · Filtro: " + filter + " · ";
-    var current = confirmed && !replenishmentState.syncFailure && canUseNetwork() && Date.now()-confirmed < 180000;
-    setStatus("replenishmentSyncIndicator", prefix + (current ? "Servidor confirmado às " + formatDateTime(new Date(confirmed).toISOString()) : "Fila local ou desatualizada — toque em Atualizar fila" + (confirmed ? " (última confirmação: " + formatDateTime(new Date(confirmed).toISOString()) + ")" : "")), current ? "success" : "warning");
+    var state = replenishmentQueueSyncState(), current = state === "confirmed";
+    var message = current ? "Sincronizado · Servidor confirmado às " + formatDateTime(new Date(confirmed).toISOString()) :
+      (state === "offline" ? "Sem conexão" : "Reconectando") + " — somente consulta; aguarde a confirmação" +
+      (confirmed ? " (última confirmação: " + formatDateTime(new Date(confirmed).toISOString()) + ")" : "");
+    setStatus("replenishmentSyncIndicator", prefix + message, current ? "success" : "warning");
+    var root = $("replenishmentList");
+    if (!root) return;
+    root.querySelectorAll("[data-replenishment-claim], [data-replenishment-start], [data-replenishment-attend], [data-replenishment-complete], [data-replenishment-return], [data-replenishment-nostock], [data-replenishment-cancel], [data-replenishment-delete], [data-replenishment-request-cancellation]").forEach(function (button) {
+      if (!current && !button.disabled) { button.dataset.syncBlocked = "true"; button.disabled = true; }
+      else if (current && button.dataset.syncBlocked) { delete button.dataset.syncBlocked; button.disabled = !!button.dataset.actionLockKey; }
+    });
+    if (root.querySelector("[data-operational-all]")) syncOperationalBatch(root);
   }
 
   function replenishmentDisplayMode() {
@@ -11026,15 +11072,20 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   function operationalBatchScope() {
     return JSON.stringify([authState.currentUser?.id, activeWarehouseCode()]);
   }
-  function operationalAttendEligible(row) {
+  function operationalPendingQuantityEligible(row) {
     return !!(usesReplenishmentRoute() && row?.id && row.updatedAt && !row.isDeleted && !row.isTest && !row.archived &&
       !row.cancellationRequestedAt && !replenishmentIsScheduledForFuture(row) && row.warehouseCode === activeWarehouseCode() &&
-      Number(row.pendingQty) > 0 && Number(row.requestedQty) - Number(row.attendedQty) === Number(row.pendingQty) &&
-      (canClaimReplenishmentRequest(row) || (row.responsavelId === authState.currentUser?.id &&
-        ["ATRIBUIDO","EM_SEPARACAO","ATENDIDO_PARCIAL"].includes(row.status))));
+      Number(row.pendingQty) > 0 && Number(row.requestedQty) - Number(row.attendedQty) === Number(row.pendingQty));
+  }
+  function operationalClaimEligible(row) {
+    return operationalPendingQuantityEligible(row) && canClaimReplenishmentRequest(row);
+  }
+  function operationalAttendEligible(row) {
+    return operationalPendingQuantityEligible(row) && row.responsavelId === authState.currentUser?.id &&
+      ["ATRIBUIDO","EM_SEPARACAO","ATENDIDO_PARCIAL"].includes(row.status);
   }
   function operationalBatchEligible(row) {
-    return !!row && !row.isTest && (operationalAttendEligible(row) || eligibleReplenishmentBatchRow(row) || eligibleReplenishmentAssignment(row));
+    return !!row && !row.isTest && (operationalClaimEligible(row) || operationalAttendEligible(row) || eligibleReplenishmentBatchRow(row) || eligibleReplenishmentAssignment(row));
   }
   function renderOperationalBatchToolbar(root) {
     if (!root.querySelector("[data-operational-select]")) return;
@@ -11042,7 +11093,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       getAssignableUsersByWarehouse(activeWarehouseCode()).map(function(user) {
         return '<option value="' + escapeHtml(user.id) + '">' + escapeHtml(user.name || user.username) + '</option>';
       }).join("") + '</select><button type="button" class="secondary-button" data-operational-action="assign">Atribuir</button>' : "";
-    root.insertAdjacentHTML("afterbegin", '<div class="replenishment-batch-bar" role="group" aria-label="Ações em lote"><div class="replenishment-batch-choice"><label><input type="checkbox" data-operational-all> Todos visíveis</label><strong data-operational-summary aria-live="polite"></strong><button type="button" class="secondary-button" data-operational-clear>Limpar</button></div><div class="replenishment-batch-controls"><button type="button" class="secondary-button" data-operational-action="attend">Atender selecionados</button><button type="button" class="primary-button" data-operational-action="complete">Concluir selecionados</button>' + assign + '</div></div>');
+    root.insertAdjacentHTML("afterbegin", '<div class="replenishment-batch-bar" role="group" aria-label="Ações em lote"><div class="replenishment-batch-choice"><label><input type="checkbox" data-operational-all> Todos visíveis</label><strong data-operational-summary aria-live="polite"></strong><button type="button" class="secondary-button" data-operational-clear>Limpar</button></div><div class="replenishment-batch-controls"><button type="button" class="primary-button" data-operational-action="claim">Puxar selecionados</button><button type="button" class="secondary-button" data-operational-action="attend">Atender selecionados</button><button type="button" class="primary-button" data-operational-action="complete">Concluir selecionados</button>' + assign + '</div></div>');
   }
   function syncOperationalBatch(root) {
     if (!root) return [];
@@ -11071,10 +11122,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     root.querySelectorAll("[data-operational-street]").forEach(function(button){button.disabled=operationalBatch.busy;});
     root.querySelectorAll("[data-operational-action]").forEach(function(button){
       var action = button.dataset.operationalAction;
-      var eligible = action === "attend" ? operationalAttendEligible : action === "complete" ? eligibleReplenishmentBatchRow : eligibleReplenishmentAssignment;
+      var eligible = action === "claim" ? operationalClaimEligible : action === "attend" ? operationalAttendEligible : action === "complete" ? eligibleReplenishmentBatchRow : eligibleReplenishmentAssignment;
       var count = selected.filter(eligible).length;
-      button.disabled = operationalBatch.busy || !count || (action === "assign" && !user?.value) || !canUseNetwork();
-      button.textContent = (action === "attend" ? "Atender" : action === "complete" ? "Concluir" : "Atribuir") + " selecionados" + (count ? " (" + count + ")" : "");
+      button.disabled = operationalBatch.busy || !count || (action === "assign" && !user?.value) || replenishmentQueueSyncState() !== "confirmed";
+      button.textContent = (action === "claim" ? "Puxar" : action === "attend" ? "Atender" : action === "complete" ? "Concluir" : "Atribuir") + " selecionados" + (count ? " (" + count + ")" : "");
     });
     return selected;
   }
@@ -11103,14 +11154,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
       syncOperationalBatch(root); return;
     }
-    if (!canUseNetwork()) return;
+    if (!requireConfirmedReplenishmentQueue()) return;
     var selected = syncOperationalBatch(root), action = button.dataset.operationalAction;
-    var eligible = action === "attend" ? operationalAttendEligible : action === "complete" ? eligibleReplenishmentBatchRow : eligibleReplenishmentAssignment;
+    var eligible = action === "claim" ? operationalClaimEligible : action === "attend" ? operationalAttendEligible : action === "complete" ? eligibleReplenishmentBatchRow : eligibleReplenishmentAssignment;
     var rows = selected.filter(eligible), actorId = authState.currentUser?.id, warehouse = activeWarehouseCode(), scope = operationalBatchScope();
     var userId = operationalBatch.userId, user = authState.users.find(function(entry){return entry.id===userId;});
     if (!rows.length || (action === "assign" && !userCanReceiveReplenishmentInWarehouse(user,warehouse))) return;
     var units = rows.reduce(function(sum,row){return sum + Number(action === "attend" ? row.pendingQty : row.attendedQty);},0);
-    var prompt = action === "attend" ? "Confirma que separou fisicamente todas as quantidades pendentes abaixo?\n" + rows.map(function(row){return row.codigoMaterial + ": " + formatQty(row.pendingQty) + " un.";}).join("\n")
+    var prompt = action === "claim" ? "Reservar " + rows.length + " pedidos para você? Inicie a coleta somente dos pedidos confirmados." : action === "attend" ? "Confirma que separou fisicamente todas as quantidades pendentes abaixo?\n" + rows.map(function(row){return row.codigoMaterial + ": " + formatQty(row.pendingQty) + " un.";}).join("\n")
       : action === "complete" ? "Concluir " + rows.length + " pedidos conferidos (" + formatQty(units) + " un.)? Somente conclusões confirmadas poderão ser exportadas."
       : "Atribuir " + rows.length + " pedidos a " + (user.name || user.username) + "?";
     if (rows.length !== selected.length) prompt += "\n" + (selected.length-rows.length) + " selecionados não são elegíveis para esta ação e não serão alterados.";
@@ -11120,16 +11171,21 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     try {
       var result = await completeReplenishmentBatch(rows, {
         current: getReplenishmentById,
-        eligible: function(row){return authState.currentUser?.id===actorId && activeWarehouseCode()===warehouse && eligible(row);},
+        eligible: function(row){return authState.currentUser?.id===actorId && activeWarehouseCode()===warehouse && replenishmentQueueSyncState()==="confirmed" && eligible(row);},
         complete: async function(id) {
           if (action === "assign") return assignReplenishmentRequest(id,userId);
+          if (action === "claim") {
+            var claimed = await claimReplenishmentRequest(id);
+            if (claimed?.status !== "EM_SEPARACAO" || claimed.responsavelId !== actorId) throw new Error("Reserva não confirmada.");
+            attended.set(id,replenishmentBatchVersion(claimed));
+            return claimed;
+          }
           if (action === "complete") {
             var saved = await completeReplenishmentRequest(id,"");
             if (saved?.status !== "CONCLUIDO") throw new Error("Conclusão não confirmada.");
             return saved;
           }
           var row = getReplenishmentById(id), qty = Number(row.pendingQty), previous = Number(row.attendedQty), requested = Number(row.requestedQty);
-          if (canClaimReplenishmentRequest(row)) row = await claimReplenishmentRequest(id);
           var latest = getReplenishmentById(id);
           if (operationalBatchScope() !== scope || !operationalAttendEligible(row) || !latest ||
               Number(row.pendingQty)!==qty || Number(row.attendedQty)!==previous || Number(row.requestedQty)!==requested ||
@@ -11146,7 +11202,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (result.failed.length) {
         try { await refreshReplenishmentData(); } catch(error) { recordPerformanceError("reposicao-lote-atualizacao",error); }
       } else renderReplenishmentRealtimeViews();
-      var message = result.completed.length + (action === "complete" ? " concluídos." : action === "attend" ? " atendidos; confira e conclua os selecionados." : " atribuídos.");
+      var message = result.completed.length + (action === "claim" ? " reservados para você. Colete somente os pedidos confirmados." : action === "complete" ? " concluídos." : action === "attend" ? " atendidos; confira e conclua os selecionados." : " atribuídos.");
       if (result.failed.length) message += " Sem confirmação: " + result.failed.map(function(entry){return entry.sku;}).join(", ") + ". Confira antes de tentar novamente.";
       setStatus("replenishmentQueueStatus", message, result.failed.length ? "warning" : "success");
       showToast(message,result.failed.length ? "warning" : "success");
@@ -11873,6 +11929,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   async function handleReplenishmentActionClick(event) {
     var target = event.target.closest("button");
     if (!target) return;
+    if (!IS_CP_ALAMO && target.matches("[data-replenishment-claim], [data-replenishment-start], [data-replenishment-attend], [data-replenishment-complete], [data-replenishment-return], [data-replenishment-nostock], [data-replenishment-cancel], [data-replenishment-delete], [data-replenishment-request-cancellation], [data-replenishment-assign-batch], [data-replenishment-batch-complete], [data-replenishment-batch-complete-all]") && !requireConfirmedReplenishmentQueue()) return;
     if (isAttendant()) {
       var cancellationId = target.dataset.replenishmentRequestCancellation;
       if (!cancellationId) {
@@ -12016,9 +12073,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       else renderReplenishmentRealtimeViews();
       showToast("Pedido atualizado.", "success");
     } catch (error) {
+      if (!IS_CP_ALAMO) {
+        invalidateReplenishmentQueueSync();
+        try { await refreshReplenishmentData(); } catch (refreshError) { recordPerformanceError("reposicao-conflito", refreshError); }
+        showToast("Pedido não confirmado. Confira a fila atualizada antes de tentar novamente.", "warning");
+      }
       setStatus("replenishmentQueueStatus", "Erro ao atualizar pedido: " + formatSupabaseError(error), "error");
     } finally {
       endTransferAction(target);
+      if (!IS_CP_ALAMO) updateReplenishmentSyncIndicator();
     }
   }
 
@@ -12737,7 +12800,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           realtimeState.subscriptionStatus = "operacional:" + status;
           realtimeState.operationalSubscribed = status === "SUBSCRIBED";
           if (realtimeState.operationalSubscribed) setSyncStatus("Ao vivo", "success");
-          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSyncStatus("Tempo real reconectando", "warning");
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+            setSyncStatus("Tempo real reconectando", "warning");
+            if (!IS_CP_ALAMO && moduleLoadState.replenishment) invalidateReplenishmentQueueSync();
+          }
+          if (!IS_CP_ALAMO && status === "SUBSCRIBED" && moduleLoadState.replenishment && replenishmentState.syncFailure) refreshVisibleReplenishmentQueue();
         });
         realtimeState.channels.push(operationalChannel);
         realtimeState.channel = operationalChannel;
