@@ -4033,10 +4033,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         incomingKeys[key] = true;
         if (Number(row.totalDisponivel || 0) < 0) metrics.negative += 1;
         var current = currentByKey[key];
+        // VDCG classification is authoritative on the server (Antilhas/support exclusions).
+        // Compare material, quantities and address without the independently derived flag.
         // CAPTAÇÃO compares persisted values as well as the hash: an outdated hash
         // must not cause a mismatching position to be skipped forever on retry.
         var samePosition = current && (captureSafety
-          ? stockPositionComparable(current, sourceType) === stockPositionComparable(row, sourceType)
+          ? stockPositionComparable(current, sourceType, warehouseCode === "VDCG") === stockPositionComparable(row, sourceType, warehouseCode === "VDCG")
           : !stockPositionChanged(current, row, sourceType));
         if (samePosition) {
           metrics.unchanged += 1;
@@ -4104,7 +4106,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         }));
         var validated = parsed.rows.filter(function (row) {
           var position = verifiedByKey.get(stockPositionOperationalKey(sourceType, row, warehouseCode));
-          return position && position.lastSeenBatchId === batchId && stockPositionComparable(position, sourceType) === stockPositionComparable(row, sourceType);
+          return position && position.lastSeenBatchId === batchId && stockPositionComparable(position, sourceType, warehouseCode === "VDCG") === stockPositionComparable(row, sourceType, warehouseCode === "VDCG");
         }).length;
         await confirmProgress(validated, "Validação: " + validated + " de " + parsed.rows.length + " posições confirmadas.", true);
         if (validated !== parsed.rows.length) throw new Error("Validação incompleta. Reenvie o mesmo arquivo para retomar; os saldos ausentes não foram alterados.");
@@ -4898,7 +4900,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return ("00000000" + (hash >>> 0).toString(16)).slice(-8);
   }
 
-  function stockPositionComparable(row, sourceType) {
+  function stockPositionComparable(row, sourceType, ignoreServerClassification) {
     var normalizedSource = normalizeText(sourceType || row && (row.sourceType || row.source_type) || "").toUpperCase();
     var common = [
       normalizeSku(row && (row.codigoMaterial || row.codigo_material || row.sku) || ""),
@@ -4914,7 +4916,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       normalizeHeader(row && row.linha || ""),
       normalizeHeader(row && row.coluna || ""),
       normalizeHeader(row && (row.codigoEndereco || row.codigo_endereco || "")),
-      row && row.isSellable === true ? "1" : "0"
+      ignoreServerClassification ? "SERVER_CLASSIFIED" : row && row.isSellable === true ? "1" : "0"
     ]).join("|");
   }
 
