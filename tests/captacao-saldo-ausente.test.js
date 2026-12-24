@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const script = readFileSync(new URL("../script.js", import.meta.url), "utf8");
-const guard = script.slice(script.indexOf("      var completeCapture ="),script.indexOf("      var upsertRows ="));
+const guard = script.slice(script.indexOf("      var safeDuplicates = captureSafety"),script.indexOf("      var upsertRows ="));
 const zeroStart = script.indexOf("      var snapshotZeroPositions =");
 const zeroEnd = script.indexOf("      // Inativação fica restrita",zeroStart);
 const zeroBody = script.slice(zeroStart,zeroEnd);
@@ -55,4 +55,11 @@ test("carga parcial fora da CAPTAÇÃO WMS mantém a regra original",async()=>{
  context.upsertStockImportPositions=async()=>assert.fail("Não deve zerar");
  await vm.runInNewContext("(async()=>{"+zeroBody+"})()",context);
  assert.equal(context.metrics.zeroed,0);
+});
+
+test("snapshot com duplicata idêntica comprovada mantém a regra de zerar ausentes",async()=>{
+ const context=fixture("CARGA_COMPLETA",true,1);context.parsed.safeDuplicateCount=1;
+ vm.runInNewContext(guard,context);let rows=[];context.upsertStockImportPositions=async values=>{rows=values;};
+ await vm.runInNewContext("(async()=>{"+zeroBody+"})()",context);
+ assert.equal(rows.length,1);assert.equal(rows[0].totalDisponivel,0);assert.equal(rows[0].codigoEndereco,"R01-RK07-L02-C");
 });

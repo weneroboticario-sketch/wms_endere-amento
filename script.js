@@ -3637,7 +3637,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       } catch (refreshError) {
         recordPerformanceError("stock-import-post-commit-refresh", refreshError);
       }
-      setStatus("stockImportStatus", "Base " + stockSourceLabel(sourceType) + " sincronizada (" + stockImportModeLabel(importResult.importMode || importMode) + "): " + importResult.inserted + " novo(s), " + importResult.updated + " atualizado(s), " + importResult.unchanged + " igual(is), " + (importResult.zeroed || 0) + " zerado(s) por ausencia, " + importResult.deactivated + " limpeza(s) estrutural(is), " + importResult.negative + " negativo(s), " + (importResult.locationBindingsSynced || 0) + " endereco(s) sincronizado(s), " + (importResult.unlocatedBindingsRemoved || 0) + " endereco(s) antigo(s) removido(s), " + parsed.ignored + " ignorado(s).", "success");
+      setStatus("stockImportStatus", "Base " + stockSourceLabel(sourceType) + " sincronizada (" + stockImportModeLabel(importResult.importMode || importMode) + "): " + importResult.inserted + " novo(s), " + importResult.updated + " atualizado(s), " + importResult.unchanged + " igual(is), " + (importResult.zeroed || 0) + " zerado(s) por ausencia, " + importResult.deactivated + " limpeza(s) estrutural(is), " + importResult.negative + " negativo(s), " + (importResult.locationBindingsSynced || 0) + " endereco(s) sincronizado(s), " + (importResult.unlocatedBindingsRemoved || 0) + " endereco(s) antigo(s) removido(s), " + parsed.ignored + " ignorado(s), sendo " + Number(parsed.safeDuplicateCount || 0) + " duplicata(s) idêntica(s) consolidada(s).", "success");
       showToast("Base de estoque importada.", "success");
     } catch (error) {
       setStatus("stockImportStatus", "Falha na importacao: " + missingStockSchemaMessage(error), "error");
@@ -3695,14 +3695,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function parseStockWorkbook(workbook, sourceType) {
-    var result = { rows: [], ignored: 0, errors: [] };
+    var result = { rows: [], ignored: 0, errors: [], safeDuplicateCount: 0, ignoredExamples: [] };
     workbook.SheetNames.forEach(function (sheetName) {
       var rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "", raw: false });
-      rows.forEach(function (row) {
+      rows.forEach(function (row, index) {
         var sku = firstSkuValue(getByAliases(row, sourceType === "CAPTACAO" ? ["Cod Material", "Codigo Material", "Código Material"] : ["Codigo Material", "Código Material", "Cod Material"]));
         var name = normalizeText(getByAliases(row, sourceType === "CAPTACAO" ? ["Desc Material", "Descricao Material", "Descrição Material", "Nome Material"] : ["Nome Material", "Desc Material", "Descricao Material", "Descrição Material"]));
         if (!sku) {
           result.ignored += 1;
+          if (result.ignoredExamples.length < 5) result.ignoredExamples.push(sheetName + " linha " + (Number.isInteger(row.__rowNum__) ? row.__rowNum__ + 1 : index + 2) + ": SKU ausente.");
           return;
         }
         var station = sourceType === "CAPTACAO" ? normalizeText(getByAliases(row, ["Estacao", "Estação", "Nome estacao", "Nome estação"])) : "";
@@ -3730,7 +3731,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
     });
     var inputRowCount = result.rows.length;
-    result.rows = dedupeStockRows(sourceType, result.rows, result.errors);
+    result.rows = dedupeStockRows(sourceType, result.rows, result.errors, result);
     result.ignored += inputRowCount - result.rows.length;
     return result;
   }
@@ -3787,7 +3788,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     ].indexOf(text) >= 0;
   }
 
-  function dedupeStockRows(sourceType, rows, errors) {
+  function dedupeStockRows(sourceType, rows, errors, diagnostics) {
     var grouped = {};
     var quantitySignature = function (row) {
       return [
@@ -3807,7 +3808,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     };
     (rows || []).forEach(function (row) {
       var key = stockPositionOperationalKey(sourceType, row, activeWarehouseCode());
-      if (!key) return;
+      if (!key) {
+        if (diagnostics && diagnostics.ignoredExamples.length < 5) diagnostics.ignoredExamples.push("SKU sem chave válida: " + String(row.codigoMaterial || ""));
+        return;
+      }
       if (!grouped[key]) {
         grouped[key] = Object.assign({}, row);
         return;
@@ -3828,6 +3832,16 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
           );
         }
         return;
+      }
+      // Only exact operational duplicates are harmless; never relax the guard for ambiguous rows.
+      if (diagnostics && rawLocationSignature(previous) === rawLocationSignature(row) &&
+          quantitySignature(previous) === quantitySignature(row) &&
+          previous.semLocalizacao === row.semLocalizacao &&
+          String(previous.nomeMaterial || "").trim() === String(row.nomeMaterial || "").trim() &&
+          previous.isSellable === row.isSellable) {
+        diagnostics.safeDuplicateCount += 1;
+      } else if (diagnostics && diagnostics.ignoredExamples.length < 5) {
+        diagnostics.ignoredExamples.push("SKU " + String(row.codigoMaterial || "") + " possui registros não idênticos na mesma posição.");
       }
       // Mesma chave de banco com descricao de local diferente: preserve a regra historica e use a ultima linha.
       // Duplicatas identicas tambem permanecem como uma unica posicao.
@@ -3940,13 +3954,15 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (captureSafety && parsed.rows.some(function(row){ return !row.codigoEndereco && row.semLocalizacao !== true; })) throw new Error("CAPTAÇÃO contém endereço inválido ou indeterminado. Corrija o arquivo antes de atualizar localizações.");
       var incomingKeys = {};
       var incomingSkuKeys = new Set(parsed.rows.map(function(row) { return normalizeSkuKey(row.codigoMaterial); }));
-      var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && parsed.ignored === 0;
+      var safeDuplicates = captureSafety ? Math.min(parsed.ignored, Number(parsed.safeDuplicateCount || 0)) : 0;
+      var unsafeIgnored = parsed.ignored - safeDuplicates;
+      var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && unsafeIgnored === 0;
       // O catálogo inclui milhares de posições zeradas e históricas; seu tamanho
       // não é a cobertura esperada de um snapshot de todos os SKUs com saldo.
       // No WMS CAPTAÇÃO ambos os modos são snapshots de saldo: a diferença
       // do modo parcial não autoriza manter quantidades antigas.
-      if (captureSafety && (parsed.errors.length !== 0 || parsed.ignored !== 0)) {
-        throw new Error("Snapshot CAPTAÇÃO não validado: há linhas ignoradas ou conflitos. Revise o arquivo; nenhum saldo ausente foi alterado.");
+      if (captureSafety && (parsed.errors.length !== 0 || unsafeIgnored !== 0)) {
+        throw new Error("Snapshot CAPTAÇÃO não validado: " + unsafeIgnored + " linha(s) não confiável(is), " + parsed.errors.length + " conflito(s). " + (parsed.ignoredExamples || []).join(" ") + " Revise o arquivo; nenhum saldo ausente foi alterado.");
       }
       function obsoleteCaptureAddress(position) {
         return (captureSafety || completeCapture) && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
@@ -4131,7 +4147,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         errorRows: parsed.errors.length,
         status: "COMPLETED",
         importMode: importMode,
-        notes: "Importacao de estoque " + stockSourceLabel(sourceType) + " (" + stockImportModeLabel(importMode) + "): " + metrics.inserted + " novo(s), " + metrics.updated + " atualizado(s), " + metrics.unchanged + " igual(is), " + metrics.zeroed + " zerado(s) por ausencia sem inativar, " + metrics.deactivated + " limpeza(s) estrutural(is), " + metrics.negative + " negativo(s), " + metrics.locationBindingsSynced + " endereco(s) sincronizado(s), " + metrics.locationBindingsCreated + " endereco(s) criado(s), " + metrics.locationBindingDuplicatesRemoved + " duplicidade(s) removida(s), " + metrics.unlocatedBindingsRemoved + " vinculo(s) sem localizacao removido(s)." + (!IS_CP_ALAMO ? " [rastreio_sku_v2]" : "") + (captureSafety ? " [saldo_snapshot_v1]" : "")
+        notes: "Importacao de estoque " + stockSourceLabel(sourceType) + " (" + stockImportModeLabel(importMode) + "): " + metrics.inserted + " novo(s), " + metrics.updated + " atualizado(s), " + metrics.unchanged + " igual(is), " + metrics.zeroed + " zerado(s) por ausencia sem inativar, " + metrics.deactivated + " limpeza(s) estrutural(is), " + metrics.negative + " negativo(s), " + metrics.locationBindingsSynced + " endereco(s) sincronizado(s), " + metrics.locationBindingsCreated + " endereco(s) criado(s), " + metrics.locationBindingDuplicatesRemoved + " duplicidade(s) removida(s), " + metrics.unlocatedBindingsRemoved + " vinculo(s) sem localizacao removido(s)." + (!IS_CP_ALAMO ? " [rastreio_sku_v2]" : "") + (captureSafety ? " [saldo_snapshot_v1] " + safeDuplicates + " duplicata(s) idêntica(s) consolidada(s)." : "")
       }));
       updateLocalStockBatchProgress(batchId, {
         imported_rows: parsed.rows.length,

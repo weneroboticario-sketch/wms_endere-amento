@@ -30,7 +30,8 @@ test("verify persisted source positions before absence-based changes",()=>{
  const body=slice("saveStockImportBatch","insertStockBatchWithFallback");
  assert.ok(body.indexOf("validated !== parsed.rows.length")<body.indexOf("var snapshotZeroPositions"));
  assert.ok(body.indexOf("validated !== parsed.rows.length")<body.indexOf("var deactivatedPositions"));
- assert.match(body,/captureSafety && \(parsed.errors.length !== 0 \|\| parsed.ignored !== 0\)/);
+ assert.match(body,/var unsafeIgnored = parsed.ignored - safeDuplicates/);
+ assert.match(body,/captureSafety && \(parsed.errors.length !== 0 \|\| unsafeIgnored !== 0\)/);
  assert.doesNotMatch(body,/parsed.rows.length < currentRows.length \* 0.9/);
  assert.match(body,/position.lastSeenBatchId === batchId && stockPositionComparable/);
  assert.match(body,/latest.request_id === requestId && latest.imported_by_id === batch.imported_by_id/);
