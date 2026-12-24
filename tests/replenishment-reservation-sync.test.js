@@ -28,8 +28,8 @@ test("lote: primeiro reserva, só depois permite confirmar coleta própria", () 
 });
 test("fila bloqueia alterações offline, sem confirmação, com confirmação antiga ou de outro escopo", () => {
   let online = true, warehouse = "VDCG", clock = 100000;
-  const state = { sync: { actor, warehouse: "VDCG", confirmedAt: 99999 }, syncFailure: false };
-  const context = { IS_CP_ALAMO: false, replenishmentState: state, authState: { currentUser: actor }, canUseNetwork: () => online, activeWarehouseCode: () => warehouse, Date: { now: () => clock } };
+  const state = { sync: { actor, warehouse: "VDCG", confirmedAt: 99999, activeAt: 99999 }, syncFailure: false };
+  const context = { IS_CP_ALAMO: false, replenishmentState: state, authState: { currentUser: actor }, canUseNetwork: () => online, activeWarehouseCode: () => warehouse, getActiveScreenId: () => "reposicao", Date: { now: () => clock } };
   const check = runInNewContext(extract("replenishmentQueueSyncState") + "\nreplenishmentQueueSyncState", context);
   assert.equal(check(), "confirmed");
   online = false; assert.equal(check(), "offline");
@@ -38,6 +38,7 @@ test("fila bloqueia alterações offline, sem confirmação, com confirmação a
   clock = 100000; warehouse = "OTHER"; assert.equal(check(), "reconnecting");
   warehouse = "VDCG"; context.authState.currentUser = { id: "b" }; assert.equal(check(), "reconnecting");
   context.authState.currentUser = actor; assert.equal(check(), "confirmed");
+  state.sync.activeAt = 1; assert.equal(check(), "reconnecting", "fresh incremental cursor cannot certify old active snapshot");
 });
 test("lote não assume automaticamente durante atendimento e reserva mantém versão confirmada", () => {
   const body = extract("handleOperationalBatchClick");
