@@ -28,6 +28,9 @@ test("atomic PostgreSQL candidate: exact manifest, rollback after writes, locati
   await db.exec(fixture);
   await db.exec(await readFile(new URL("../supabase/migrations/20261015155644_main_import_binding_natural_key.sql",import.meta.url),"utf8"));
   await db.exec(await readFile(new URL("../supabase/proposals/wms_capture_atomic_staging_20261224.sql",import.meta.url),"utf8"));
+  const rpcSettings=(await db.query("select proname,proconfig from pg_proc where proname in ('wms_capture_preview_v4','wms_capture_finalize_v4') order by proname")).rows;
+  assert.ok(rpcSettings[0].proconfig.includes('statement_timeout=55s'));
+  assert.ok(rpcSettings[1].proconfig.includes('statement_timeout=45s'));
   await db.exec(`insert into wms_stock_positions(id,warehouse_code,source_type,codigo_material,codigo_endereco,total_fisico,total_alocado,total_disponivel,active,batch_id) values
  ('old','VDCG','CAPTACAO','10001','R02-RK01-L01-A',10,0,10,true,'previous'),
  ('absent','VDCG','CAPTACAO','10002','R03-RK01-L01-A',5,0,5,true,'previous'),
