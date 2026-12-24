@@ -1,3 +1,4 @@
+import { mountPriorityDashboard, mountSkuIntelligence } from "./src/product-intelligence.js";
 import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
 import { replenishmentOperationalTable, canAssignReplenishmentInBatch, replenishmentRowActionMarkup, toggleReplenishmentRowDetails, primaryReplenishmentAction } from "./src/replenishment-operational-table.js";
 import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
@@ -9402,6 +9403,24 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     $("sidebar").classList.remove("open");
     updateModuleSubtitle(screenId);
+    if (!IS_CP_ALAMO) {
+      var priorityRoot = $("productPriorityDashboard");
+      var intelligenceRoot = $("skuIntelligencePanel");
+      if (screenId !== "dashboard" && priorityRoot) { priorityRoot.replaceChildren(); priorityRoot.hidden = true; }
+      if (screenId !== "consultaSku" && intelligenceRoot) { intelligenceRoot.replaceChildren(); intelligenceRoot.hidden = true; }
+      if (screenId === "dashboard" && isAdminOrSupervisor() && !isGlobalDashboardScope()) {
+        var priorityActor = authState.currentUser.id, priorityWarehouse = activeWarehouseCode();
+        var priorityCurrent = function () { return !!authState.currentUser && authState.currentUser.id === priorityActor && activeWarehouseCode() === priorityWarehouse && getActiveScreenId() === "dashboard"; };
+        mountPriorityDashboard(priorityRoot, { client: supabaseDb, actor: priorityActor, warehouse: priorityWarehouse, isCurrent: priorityCurrent,
+          openSku: async function (sku) {
+            if (!priorityCurrent()) return;
+            await showScreen("consultaSku");
+            if (!authState.currentUser || authState.currentUser.id !== priorityActor || activeWarehouseCode() !== priorityWarehouse || getActiveScreenId() !== "consultaSku") return;
+            $("skuSearchInput").value = sku; await renderSkuSearch();
+          }
+        });
+      }
+    }
     if (screenId === "ambientacao" && !IS_CP_ALAMO) {
       var ambientActor = authState.currentUser.id;
       var ambientWarehouse = activeWarehouseCode();
@@ -18717,6 +18736,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if(!sku){resetSkuSearchView();setStatus("skuSearchStatus","Informe ou bipe um SKU.","error");return;}
     var start=performance.now();
     lastSkuSearch=sku;
+    mountSkuIntelligence($("skuIntelligencePanel"), {client:supabaseDb,sku:sku,warehouse:warehouse,isCurrent:current});
     var locations=findBySku(sku), addressConfirmed=false, stockFinished=false, stockSuggestion=null, stockError="";
     var cacheKey=[actor,warehouse,authState.currentUser.role,normalizeSkuKey(sku)].join(":");
     var recent=skuRecentStock.get(cacheKey);
@@ -18907,6 +18927,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   function resetSkuSearchView() {
     if (!IS_CP_ALAMO) { skuSearchRequestSeq++; if (skuAddressController) skuAddressController.abort(); window.clearTimeout(skuSearchTimer); }
     lastSkuSearch = "";
+    if ($("skuIntelligencePanel")) { $("skuIntelligencePanel").replaceChildren(); $("skuIntelligencePanel").hidden = true; }
     $("skuSearchInput").value = "";
     $("skuResults").innerHTML = "";
     $("skuResultCards").innerHTML = "";
