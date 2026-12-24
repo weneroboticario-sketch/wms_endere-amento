@@ -10,9 +10,10 @@ test('product catalog uses one compact RPC with paginated fallback',async()=>{
 
 test('product reference cache is global across warehouses and kept for thirty minutes',async()=>{
   const source=await readFile(new URL('../script.js',import.meta.url),'utf8');
-  assert.match(source,/createReferenceCache\(\{ ttlMs: 30 \* 60 \* 1000/);
+  assert.match(source,/PRODUCT_REFERENCE_TTL_MS = 30 \* 60 \* 1000/);
+  assert.match(source,/createReferenceCache\(\{ ttlMs: PRODUCT_REFERENCE_TTL_MS/);
   assert.match(source,/\(authState\.currentUser \|\| \{\}\)\.role, "products"/);
-  assert.match(source,/if \(!keepUsers\) productReferenceCache\.clear\(\)/);
+  assert.match(source,/if \(!keepUsers\) \{ productCatalogEpoch\+\+; productReferenceCache\.clear\(\)/);
   assert.doesNotMatch(source,/async function invalidateWarehouseModuleCaches\(warehouseCode\) \{\s*productReferenceCache\.clear\(\)/);
 });
 
