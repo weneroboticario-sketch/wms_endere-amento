@@ -17,15 +17,16 @@ export function chooseReplenishmentRevision(previous, incoming) {
 }
 
 export function reconcileReplenishmentSnapshot(previous, snapshots, changes) {
-  const known = new Map(previous.map(row => [row.id, row]));
+  // A completed server snapshot is authoritative over cache, including devices with skewed clocks.
+  // Compare revisions only among server rows and changes received during this load.
   const result = new Map();
   for (const rows of snapshots) {
     for (const row of rows) {
-      result.set(row.id, chooseReplenishmentRevision(result.get(row.id) || known.get(row.id), row));
+      result.set(row.id, chooseReplenishmentRevision(result.get(row.id), row));
     }
   }
   for (const [id, row] of changes) {
-    if (row) result.set(id, chooseReplenishmentRevision(result.get(id) || known.get(id), row));
+    if (row) result.set(id, chooseReplenishmentRevision(result.get(id), row));
     else result.delete(id);
   }
   return [...result.values()];

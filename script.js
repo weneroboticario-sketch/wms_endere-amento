@@ -6549,7 +6549,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var saved = fromDbReplenishmentRequest(response.data);
     if (!IS_CP_ALAMO) {
       if (authState.currentUser !== actor || activeWarehouseCode() !== existing.warehouseCode) return saved;
-      if (chooseReplenishmentRevision(getReplenishmentById(id), saved) !== saved) return saved;
+      if (getReplenishmentById(id) !== existing && chooseReplenishmentRevision(getReplenishmentById(id), saved) !== saved) return saved;
       if (replenishmentState.routeChanges) replenishmentState.routeChanges.set(id, saved);
     }
     upsertById(replenishmentState.requests, saved);
@@ -6619,7 +6619,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var saved = fromDbReplenishmentRequest(response.data[0]);
     if (!IS_CP_ALAMO) {
       if (authState.currentUser !== actor || activeWarehouseCode() !== request.warehouseCode) return saved;
-      if (chooseReplenishmentRevision(getReplenishmentById(id), saved) !== saved) return saved;
+      if (getReplenishmentById(id) !== request && chooseReplenishmentRevision(getReplenishmentById(id), saved) !== saved) return saved;
       if (replenishmentState.routeChanges) replenishmentState.routeChanges.set(id, saved);
     }
     upsertById(replenishmentState.requests, saved);
@@ -12076,7 +12076,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if (!IS_CP_ALAMO) {
         invalidateReplenishmentQueueSync();
         try { await refreshReplenishmentData(); } catch (refreshError) { recordPerformanceError("reposicao-conflito", refreshError); }
-        showToast("Pedido não confirmado. Confira a fila atualizada antes de tentar novamente.", "warning");
+        var confirmedRow = replenishmentQueueSyncState() === "confirmed" ? getReplenishmentById(id) : null;
+        if (target.dataset.replenishmentClaim && confirmedRow && confirmedRow.responsavelId && confirmedRow.status !== "PENDENTE") {
+          showToast(confirmedRow.responsavelId === authState.currentUser?.id ?
+            "Este pedido já está sob sua responsabilidade. Confira o status atualizado." :
+            "Pedido já reservado por " + (confirmedRow.responsavelNome || "outro colaborador") + ". A fila foi atualizada.", "warning");
+        } else showToast("Pedido não confirmado. Confira a fila atualizada antes de tentar novamente.", "warning");
       }
       setStatus("replenishmentQueueStatus", "Erro ao atualizar pedido: " + formatSupabaseError(error), "error");
     } finally {

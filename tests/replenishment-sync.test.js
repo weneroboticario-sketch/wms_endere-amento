@@ -44,3 +44,13 @@ test("polling cursor uses returned timestamps, ignores future clocks and never r
   assert.equal(cursor, Date.parse("2026-12-17T18:02:00Z"));
   assert.equal(advanceReplenishmentCursor(cursor, [{ updated_at: "2026-12-17T18:01:00Z" }], now), cursor);
 });
+
+// A mobile cache with a fast clock must never resurrect a server-reserved request.
+test("server snapshot replaces future-clock pending cache with actual reservation", () => {
+  const cached = { id: "85054", status: "PENDENTE", responsavelId: "", updatedAt: "2026-12-24T13:02:47.141Z" };
+  const server = { ...cached, status: "EM_SEPARACAO", responsavelId: "operator", updatedAt: "2026-12-24T12:27:50.847Z" };
+  assert.deepEqual(reconcileReplenishmentSnapshot([cached], [[server]], new Map()), [server]);
+  // A server-confirmed return can likewise replace a stale terminal cache.
+  assert.deepEqual(reconcileReplenishmentSnapshot([{ ...cached, status: "CONCLUIDO" }], [[server]], new Map()), [server]);
+  assert.deepEqual(reconcileReplenishmentSnapshot([cached], [[]], new Map()), []);
+});
