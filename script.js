@@ -2,6 +2,7 @@ import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingRepleni
 import { replenishmentOperationalTable, canAssignReplenishmentInBatch, replenishmentRowActionMarkup, toggleReplenishmentRowDetails, primaryReplenishmentAction } from "./src/replenishment-operational-table.js";
 import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
 import { operationalControlSignals } from "./src/operational-control.js";
+import { MONITOR_RELEASE, HEARTBEAT_MS, getMonitorDeviceId, monitorDeviceState, createDeviceHeartbeat } from "./src/operational-health.js";
 import { canCompleteReplenishmentInBatch, completeReplenishmentBatch, replenishmentBatchVersion } from "./src/replenishment-batch.js";
 import { stockImportNoticesHtml, stockImportSummaryHtml } from "./src/stock-import-notice.js";
 import { transferPreviewRowsHtml } from "./src/transfer-preview.js";
@@ -406,6 +407,25 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     checking: false,
     cleaning: false
   };
+  var operationalMonitorState = { scope: "", loadedAt: 0, sequence: 0, busyScope: "" };
+  var sendOperationalHeartbeat = createDeviceHeartbeat({
+    context: function () {
+      if (IS_CP_ALAMO || !authState.currentUser || document.hidden || !isSupabaseReady() || !canUseNetwork() || isGlobalDashboardScope()) return null;
+      var deviceId;
+      try { deviceId = getMonitorDeviceId(localStorage, function () { return crypto.randomUUID(); }); } catch (error) { return null; }
+      if (!deviceId) return null;
+      var warehouse = activeWarehouseCode();
+      if (!warehouse || !userCanAccessWarehouse(authState.currentUser, warehouse)) return null;
+      return { user_id: authState.currentUser.id, warehouse_code: warehouse, device_id: deviceId,
+        device_kind: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "") ? "MOB" : "PC",
+        queue_state: moduleLoadState.replenishment ? replenishmentQueueSyncState() : "not_loaded",
+        release: MONITOR_RELEASE, recent_errors: Math.min(100, performanceState.recentErrors.length) };
+    },
+    send: async function (data) {
+      var result = await supabaseDb.from("wms_device_health").upsert(data, { onConflict: "user_id,warehouse_code,device_id" });
+      if (result.error) throw result.error;
+    }
+  });
   var healthState = {
     lastReport: null,
     loading: false,
@@ -1188,6 +1208,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     if (!IS_CP_ALAMO) {
       window.addEventListener("focus", refreshVisibleReplenishmentQueue);
+      window.addEventListener("focus", function () { void sendOperationalHeartbeat(); });
+      window.addEventListener("online", function () { void sendOperationalHeartbeat(); });
+      window.setInterval(function () { void sendOperationalHeartbeat(); }, HEARTBEAT_MS);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshVisibleReplenishmentQueue(); });
       window.setInterval(function () {
         if (document.hidden || getActiveScreenId() !== "reposicao") return;
@@ -12769,6 +12792,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (isGlobalDashboardScope()) { ensureGlobalDashboard().start(); return; }
     realtimeState.active = true;
     realtimeState.warehouseCode = activeWarehouseCode();
+    if (!IS_CP_ALAMO) void sendOperationalHeartbeat();
     if (!IS_CP_ALAMO && $("addressingPresenceAlert")) {
       addressingPresenceController = createAddressingPresence({
         client: supabaseDb,
@@ -14958,11 +14982,81 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     ].map(function (item) { return "<dt>" + escapeHtml(item[0]) + "</dt><dd>" + escapeHtml(String(item[1])) + "</dd>"; }).join("") + "</dl>";
   }
 
+  function ensureOperationalMonitorPanel() {
+    if (IS_CP_ALAMO || !$("healthSummary")) return null;
+    var panel = $("operationalMonitorPanel");
+    if (panel) return panel;
+    $("healthSummary").insertAdjacentHTML("beforebegin", '<section class="panel health-panel" id="operationalMonitorPanel"><div class="panel-header"><h3>Central de monitoramento operacional</h3><button id="refreshOperationalMonitor" class="secondary-button" type="button">Atualizar central</button></div><div id="operationalMonitorStatus" class="inline-status" role="status"></div><div id="operationalMonitorSummary" class="transfer-summary-grid health-summary"></div><div class="health-layout"><section class="panel health-panel"><h3>Dispositivos · últimos 7 dias</h3><div id="operationalMonitorDevices" class="health-list"></div></section><section class="panel health-panel"><h3>Conclusões pendentes de exportação</h3><div id="operationalMonitorPending" class="health-list"></div></section><section class="panel health-panel"><h3>Auditoria de exportação · últimos 30 dias</h3><div id="operationalMonitorExport" class="health-list"></div></section><section class="panel health-panel"><h3>Captação · divergências de localização</h3><div id="operationalMonitorStock" class="health-list"></div></section><section class="panel health-panel"><h3>Últimos lotes de importação</h3><div id="operationalMonitorImports" class="health-list"></div></section><section class="panel health-panel"><h3>Conclusões por colaborador · hoje</h3><div id="operationalMonitorActivity" class="health-list"></div></section></div></section>');
+    $("refreshOperationalMonitor").addEventListener("click", function () { void renderOperationalMonitor(true); });
+    return $("operationalMonitorPanel");
+  }
+  async function renderOperationalMonitor(force) {
+    if (IS_CP_ALAMO || authState.currentUser?.role !== "ADMINISTRADOR") { if ($("operationalMonitorPanel")) $("operationalMonitorPanel").hidden = true; return; }
+    var panel = ensureOperationalMonitorPanel();
+    if (!panel) return;
+    panel.hidden = false;
+    var actor = authState.currentUser;
+    var warehouse = healthState.warehouseFilter === "ALL" || isGlobalDashboardScope() ? null : healthState.warehouseFilter;
+    var scope = JSON.stringify([actor.id, warehouse]);
+    if (operationalMonitorState.busyScope === scope || (!force && operationalMonitorState.scope === scope && Date.now()-operationalMonitorState.loadedAt < 60000)) return;
+    var sequence = ++operationalMonitorState.sequence;
+    operationalMonitorState.busyScope = scope;
+    if (operationalMonitorState.scope !== scope) {
+      $("operationalMonitorSummary").replaceChildren();
+      ["Devices","Pending","Export","Stock","Imports","Activity"].forEach(function (key) { $("operationalMonitor"+key).replaceChildren(); });
+    }
+    setStatus("operationalMonitorStatus", "Consultando dados confirmados do servidor...", "warning");
+    try {
+      if (!canUseNetwork() || !isSupabaseReady()) throw new Error("Sem conexão com o servidor.");
+      var response = await supabaseDb.rpc("wms_operational_health", { p_warehouse_code: warehouse });
+      if (response.error) throw response.error;
+      if (sequence !== operationalMonitorState.sequence || authState.currentUser !== actor || getActiveScreenId() !== "saudeSistema") return;
+      var report = response.data;
+      if (!report || !report.generated_at) throw new Error("Relatório não confirmado.");
+      operationalMonitorState.scope = scope; operationalMonitorState.loadedAt = Date.now();
+      $("operationalMonitorSummary").innerHTML = [
+        summaryChip("Solicitados hoje",report.today_requested,"result-ok"),
+        summaryChip("Concluídos hoje",report.today_completed,"result-ok"),
+        summaryChip("Exportados hoje",report.today_exported,"result-ok"),
+        summaryChip("Concluídos não exportados",report.pending_export_count,report.pending_export_count ? "result-changed" : "result-ok"),
+        summaryChip("Saldo sem localização (posições)",report.stock_unlocated_count,report.stock_unlocated_count ? "result-changed" : "result-ok"),
+        summaryChip("Zerados com endereço (posições)",report.stock_zero_located_count,"result-ok")
+      ].join("");
+      function rows(key, values, empty) { renderHealthRows("operationalMonitor"+key, values.length ? values : [{title:empty,detail:"",count:"—",level:"muted"}]); }
+      function detail(row) { return row.warehouse_code + " · " + (row.nome_material || ""); }
+      rows("Devices",(report.devices || []).map(function(d) {
+        var user = authState.users.find(function(u){return u.id===d.user_id;});
+        var state = monitorDeviceState(d);
+        return {title:(user?.name || user?.username || ("Usuário " + String(d.user_id).slice(-8))) + " · " + d.device_kind,
+          detail:d.warehouse_code+" · "+String(d.device_id).slice(-6)+" · Último contato "+formatDateTime(d.last_seen_at)+" · "+d.release+" · Erros locais: "+d.recent_errors,
+          count:state.label,level:state.level};
+      }),"Nenhum aparelho reportou comunicação ainda");
+      rows("Pending",(report.pending_export_rows || []).map(function(p) {
+        return {title:p.codigo_material+" · "+(p.completed_by_name || "Sem autoria"),detail:detail(p)+" · "+(p.finished_at ? formatDateTime(p.finished_at) : "Sem conclusão registrada"),count:formatQty(p.quantidade_atendida)+" un.",level:"warning"};
+      }),"Nenhuma conclusão pendente de exportação");
+      var exportRows = [{title:"Pedidos repetidos em lotes",detail:"Identificador do pedido, não SKU repetido.",count:report.duplicate_export_count,level:report.duplicate_export_count?"error":"ok"},
+        {title:"Registros de exportação para revisão",detail:"Status, quantidade, vínculo ou marcação divergentes; inclusive registros históricos.",count:report.inconsistent_export_count,level:report.inconsistent_export_count?"warning":"ok"}];
+      (report.duplicate_export_rows || []).forEach(function(p){exportRows.push({title:p.request_id,detail:p.warehouse_code,count:p.n,level:"error"});});
+      (report.inconsistent_export_rows || []).forEach(function(p){exportRows.push({title:p.sku || "SKU não informado",detail:p.warehouse_code+" · "+(p.request_id || "Sem ID")+" · "+p.batch_id,count:"Revisar",level:"warning"});});
+      rows("Export",exportRows,"Sem dados");
+      var stockRows = (report.stock_unlocated_rows || []).map(function(p){return {title:p.codigo_material,detail:detail(p)+" · Sem endereço da Captação",count:formatQty(p.total_disponivel)+" un.",level:"warning"};});
+      (report.stock_zero_located_rows || []).forEach(function(p){stockRows.push({title:p.codigo_material,detail:detail(p)+" · "+(p.codigo_endereco || "Endereço por componentes")+" · Localização preservada",count:"0 un.",level:"muted"});});
+      rows("Stock",stockRows,"Nenhuma posição nos critérios");
+      rows("Imports",(report.imports || []).map(function(p){return {title:p.warehouse_code+" · "+p.source_type,detail:formatDateTime(p.finished_at || p.created_at)+" · "+(p.import_mode || "Modo não registrado")+" · "+p.imported_rows+" importados, "+p.ignored_rows+" ignorados, "+p.error_rows+" erros",count:p.status,level:p.status==="COMPLETED"?"ok":p.status==="FAILED"?"error":"warning"};}),"Sem importações");
+      rows("Activity",(report.activity || []).map(function(p){return {title:p.collaborator,detail:p.units+" unidades efetivamente atendidas em pedidos concluídos hoje",count:p.completed,level:"ok"};}),"Sem conclusões hoje");
+      setStatus("operationalMonitorStatus","Servidor confirmado às "+formatDateTime(report.generated_at)+" · "+(warehouse || "Estoques autorizados")+" · Totais completos; até 30 exemplos por alerta e 200 dispositivos recentes. Exportado significa lote gerado no WMS, não transferência confirmada no VD+.", "success");
+    } catch (error) {
+      if (sequence === operationalMonitorState.sequence && authState.currentUser === actor) {
+        setStatus("operationalMonitorStatus","Consulta não confirmada: "+formatSupabaseError(error)+". Dados anteriormente exibidos não estão atualizados.", "error");
+      }
+    } finally { if (sequence === operationalMonitorState.sequence) operationalMonitorState.busyScope = ""; }
+  }
   async function renderSystemHealth(forceRefresh) {
     if (!$("healthSummary")) return;
     renderGlobalDashboardDiagnostics();
-    if (isGlobalDashboardScope()) return;
+    if (isGlobalDashboardScope()) { if (!IS_CP_ALAMO) void renderOperationalMonitor(forceRefresh); return; }
     renderHealthWarehouseFilter();
+    if (!IS_CP_ALAMO) void renderOperationalMonitor(forceRefresh);
     if (forceRefresh || !healthState.lastReport) {
       await refreshSystemHealth();
       return;
