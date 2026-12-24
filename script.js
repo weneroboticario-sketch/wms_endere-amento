@@ -11398,7 +11398,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var stockAvailable = replenishmentCurrentStockAvailable(item);
     var checkbox = "";
     var label = escapeHtml("Selecionar pedido " + item.codigoMaterial + " de " + (item.solicitadoPorNome || "solicitante"));
-    var primary = primaryReplenishmentAction(item, {canClaim: canClaimReplenishmentRequest(item), canWork: !!canWork, future: replenishmentIsScheduledForFuture(item)});
+    var primary = primaryReplenishmentAction(item, {canClaim: canClaimReplenishmentRequest(item), canWork: !!canWork, future: replenishmentIsScheduledForFuture(item), allowPartialCompletion: !IS_CP_ALAMO});
     if (operationalBatchEligible(item)) {
       checkbox = '<input type="checkbox" data-operational-select data-street="' + escapeHtml(address?.rua || "") + '" value="' + escapeHtml(item.id) + '" aria-label="' + label + '">';
     }
@@ -11675,9 +11675,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!futureScheduled && canClaimReplenishmentRequest(item)) actions.push("<button class=\"primary-button\" data-replenishment-claim=\"" + escapeHtml(item.id) + "\" type=\"button\">Puxar pedido</button>");
     if (!futureScheduled && canWork && item.status === "ATRIBUIDO") actions.push("<button class=\"primary-button\" data-replenishment-start=\"" + escapeHtml(item.id) + "\" type=\"button\">Iniciar</button>");
     if (!futureScheduled && canWork && ["ATRIBUIDO", "EM_SEPARACAO", "ATENDIDO_PARCIAL", "SEPARADO"].indexOf(item.status) >= 0) {
-      actions.push("<button class=\"secondary-button\" data-replenishment-attend=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (item.status === "SEPARADO" ? "Corrigir quantidade" : "Atender") + "</button>");
+      actions.push("<button class=\"secondary-button\" data-replenishment-attend=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (item.status === "SEPARADO" ? "Corrigir quantidade" : !IS_CP_ALAMO && item.status === "ATENDIDO_PARCIAL" ? "Atender mais" : "Atender") + "</button>");
       if (item.status !== "SEPARADO" && Number(item.attendedQty || 0) === 0) actions.push("<button class=\"secondary-button\" data-replenishment-nostock=\"" + escapeHtml(item.id) + "\" type=\"button\">Não encontrado</button>");
-      if (Number(item.attendedQty || 0) > 0) actions.push("<button class=\"primary-button\" data-replenishment-complete=\"" + escapeHtml(item.id) + "\" type=\"button\">Concluir</button>");
+      if (Number(item.attendedQty || 0) > 0) actions.push("<button class=\"primary-button\" data-replenishment-complete=\"" + escapeHtml(item.id) + "\" type=\"button\">" + (!IS_CP_ALAMO && Number(item.attendedQty) < Number(item.requestedQty) ? "Concluir parcial" : "Concluir") + "</button>");
     }
     if (canReturnReplenishmentRequest(item)) {
       actions.push("<button class=\"secondary-button\" data-replenishment-return=\"" + escapeHtml(item.id) + "\" type=\"button\">Devolver para fila</button>");
@@ -12140,18 +12140,27 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var request = getReplenishmentById(id);
         var qty = window.prompt("Quantidade separada agora (solicitada: " + (request ? formatQty(request.requestedQty) : "0") + " un.; já atendida: " + (request ? formatQty(request.attendedQty || 0) : "0") + " un.). É permitido excedente com confirmação:", request && request.pendingQty > 0 ? String(request.pendingQty) : "");
         if (qty === null) return;
-        var note = "", overdeliveryReason = "";
-        var newTotal = Number((request && request.attendedQty) || 0) + Number(qty || 0);
-        var originallyRequested = Number((request && request.requestedQty) || 0);
-        if (newTotal > originallyRequested) {
-          if (!window.confirm("ATENÇÃO: foram solicitadas " + formatQty(originallyRequested) + " un., mas você informou " + formatQty(newTotal) + " un. no total (" + formatQty(newTotal - originallyRequested) + " un. extras). Confirma a conferência física e o atendimento excedente? O arquivo VD+ considerará a quantidade efetivamente atendida.")) return;
-          var enteredReason = window.prompt("Informe o motivo da quantidade excedente (obrigatório):", "");
-          if (enteredReason === null) return;
-          overdeliveryReason = normalizeText(enteredReason);
-          if (!overdeliveryReason) throw new Error("O motivo do excedente é obrigatório.");
+        if (!IS_CP_ALAMO && !String(qty).trim()) throw new Error("Informe a quantidade ou cancele.");
+        if (!IS_CP_ALAMO && Number(qty) === 0 && request && Number(request.attendedQty) > 0 && Number(request.attendedQty) < Number(request.requestedQty)) {
+          var shortageReason = window.prompt("Nenhuma unidade adicional. Informe o motivo para concluir apenas as " + formatQty(request.attendedQty) + " unidades já separadas:", request.observacao || "");
+          if (shortageReason === null) return;
+          if (normalizeText(shortageReason).length < 3) throw new Error("Informe o motivo da conclusão parcial.");
+          if (!window.confirm("Concluir parcialmente e disponibilizar " + formatQty(request.attendedQty) + " unidades para exportação? As demais " + formatQty(Number(request.requestedQty) - Number(request.attendedQty)) + " unidades serão registradas como não atendidas.")) return;
+          await completeReplenishmentRequest(id, shortageReason);
+        } else {
+          var note = "", overdeliveryReason = "";
+          var newTotal = Number((request && request.attendedQty) || 0) + Number(qty || 0);
+          var originallyRequested = Number((request && request.requestedQty) || 0);
+          if (newTotal > originallyRequested) {
+            if (!window.confirm("ATENÇÃO: foram solicitadas " + formatQty(originallyRequested) + " un., mas você informou " + formatQty(newTotal) + " un. no total (" + formatQty(newTotal - originallyRequested) + " un. extras). Confirma a conferência física e o atendimento excedente? O arquivo VD+ considerará a quantidade efetivamente atendida.")) return;
+            var enteredReason = window.prompt("Informe o motivo da quantidade excedente (obrigatório):", "");
+            if (enteredReason === null) return;
+            overdeliveryReason = normalizeText(enteredReason);
+            if (!overdeliveryReason) throw new Error("O motivo do excedente é obrigatório.");
+          }
+          if (newTotal < originallyRequested) note = window.prompt("Observacao do atendimento parcial:", (request && request.observacao) || "") || "";
+          await updateReplenishmentQuantity(id, Number(qty || 0), note, overdeliveryReason);
         }
-        if (newTotal < originallyRequested) note = window.prompt("Observacao do atendimento parcial:", (request && request.observacao) || "") || "";
-        await updateReplenishmentQuantity(id, Number(qty || 0), note, overdeliveryReason);
       }
       if (target.dataset.replenishmentNostock) {
         var reason = window.prompt("Motivo do sem estoque:");
@@ -12162,7 +12171,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         var completing = getReplenishmentById(id);
         var partialReason = "";
         if (!IS_CP_ALAMO && completing && Number(completing.attendedQty) < Number(completing.requestedQty)) {
-          partialReason = window.prompt("Conclusão parcial: solicitadas " + formatQty(completing.requestedQty) + " un.; atendidas " + formatQty(completing.attendedQty) + " un. Informe por que as demais unidades não foram atendidas:", "");
+          partialReason = window.prompt("Conclusão parcial: solicitadas " + formatQty(completing.requestedQty) + " un.; atendidas " + formatQty(completing.attendedQty) + " un. Informe por que as demais unidades não foram atendidas:", completing.status === "ATENDIDO_PARCIAL" ? (completing.observacao || "") : "");
           if (partialReason === null) return;
         }
         await completeReplenishmentRequest(id, partialReason);
