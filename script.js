@@ -153,7 +153,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   var productCatalogSingleFlight = createScopedSingleFlight();
   var caixaAlertsRuntime = null;
   var caixaAlertsScope = "";
-  var productReferenceCache = createReferenceCache({ ttlMs: 30 * 60 * 1000, maxEntries: 2 });
+  var PRODUCT_REFERENCE_TTL_MS = 30 * 60 * 1000;
+  var productReferenceCache = createReferenceCache({ ttlMs: PRODUCT_REFERENCE_TTL_MS, maxEntries: 2 });
+  var productCatalogEpoch = 0;
   var stockReadSingleFlight = createScopedSingleFlight();
   var stockCacheGeneration = 0;
   var skuAddressController = null;
@@ -467,7 +469,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     selectedTaskId: "",
     viewMode: "ativas"
   };
-  var stockFreshnessState = { batches: [], generation: 0, loading: false };
+  var stockFreshnessState = { batches: [], generation: 0, loading: false, confirmedAt: 0 };
   var addressingPresenceController = null;
   var stockState = {
     batchesLoaded: false,
@@ -519,6 +521,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     pollTimer: null,
     refreshTimer: null,
     stockRefreshTimer: null,
+    stockViewsDirty: false,
     refreshRunning: false,
     refreshPending: false,
     failureCount: 0,
@@ -984,7 +987,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   function resetLazyModuleState(keepUsers) {
     stockCacheGeneration++;
-    if (!keepUsers) productReferenceCache.clear();
+    if (!keepUsers) { productCatalogEpoch++; productReferenceCache.clear(); }
     if (skuAddressController) skuAddressController.abort();
     if (!IS_CP_ALAMO) { skuSearchRequestSeq++; skuRecentStock.clear(); }
     moduleLoadState.accessRequests = false;
@@ -1211,7 +1214,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       window.addEventListener("focus", function () { void sendOperationalHeartbeat(); });
       window.addEventListener("online", function () { void sendOperationalHeartbeat(); });
       window.setInterval(function () { void sendOperationalHeartbeat(); }, HEARTBEAT_MS);
-      document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshVisibleReplenishmentQueue(); });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) { refreshVisibleReplenishmentQueue(); if (realtimeState.stockViewsDirty) scheduleStockViewRefresh(); } });
       window.setInterval(function () {
         if (document.hidden || getActiveScreenId() !== "reposicao") return;
         updateReplenishmentSyncIndicator();
@@ -2421,11 +2424,29 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
+  function productCatalogStorageKey() {
+    return "product-reference-v2"; // One device entry, with verified user/role envelope.
+  }
+
+  async function readPersistentProductCatalog(scope) {
+    var epoch = productCatalogEpoch;
+    var current = function () { return epoch === productCatalogEpoch && scope === [(authState.currentUser || {}).id, (authState.currentUser || {}).role, "products"].join(":"); };
+    var key = productCatalogStorageKey();
+    var cached = await cacheGet(key);
+    if (!current()) throw Object.assign(new Error("Catálogo fora da sessão atual."), { name: "AbortError" });
+    var age = Date.now() - Date.parse(cached && cached.updatedAt || "");
+    if (cached && cached.value && cached.value.scope === scope && Array.isArray(cached.value.rows) && cached.value.rows.length && age >= 0 && age < PRODUCT_REFERENCE_TTL_MS) return cached.value.rows;
+    var rows = await performProductCatalogWithAuthRecovery();
+    if (!current()) throw Object.assign(new Error("Catálogo invalidado durante a leitura."), { name: "AbortError" });
+    if (rows.length) await cacheSet(key, { scope: scope, rows: rows });
+    return rows;
+  }
+
   async function fetchProductCatalogWithAuthRecovery() {
     var catalogScope = [(authState.currentUser || {}).id, (authState.currentUser || {}).role, "products"].join(":");
     return productCatalogSingleFlight(catalogScope, async function () {
       if (catalogScope !== [(authState.currentUser || {}).id, (authState.currentUser || {}).role, "products"].join(":")) throw new Error("Usuário mudou durante a consulta ao catálogo.");
-      var catalogRows = IS_CP_ALAMO ? await performProductCatalogWithAuthRecovery() : await productReferenceCache.read(catalogScope, performProductCatalogWithAuthRecovery);
+      var catalogRows = IS_CP_ALAMO ? await performProductCatalogWithAuthRecovery() : await productReferenceCache.read(catalogScope, function () { return readPersistentProductCatalog(catalogScope); });
       if (catalogScope !== [(authState.currentUser || {}).id, (authState.currentUser || {}).role, "products"].join(":")) throw new Error("Usuário mudou durante a consulta ao catálogo.");
       return catalogRows;
     });
@@ -2464,8 +2485,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function syncProductCatalogInBackground(productCatalogPromise, requestedWarehouseCode) {
+    var actor = authState.currentUser && authState.currentUser.id;
+    var role = authState.currentUser && authState.currentUser.role;
+    var current = function () { return activeWarehouseCode() === requestedWarehouseCode && authState.currentUser && authState.currentUser.id === actor && authState.currentUser.role === role; };
     productCatalogPromise.then(function (productResult) {
-      if (activeWarehouseCode() !== requestedWarehouseCode) return false;
+      if (!current()) return false;
       if (productResult.error) {
         productsTableAvailable = !isMissingProductsTableError(productResult.error);
         if (productsTableAvailable) recordPerformanceError("catalogo-produtos", productResult.error);
@@ -2476,14 +2500,19 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (product.sku && product.product_name) products[product.sku] = product.product_name;
       });
       productsTableAvailable = true;
+      var unchanged = !IS_CP_ALAMO && Object.keys(state.products || {}).length === Object.keys(products).length && Object.keys(products).every(function (sku) { return state.products[sku] === products[sku]; });
       state.products = products;
       productsDirty = false;
       clearPerformanceErrors(["catalogo-produtos", "catalogo-produtos-segundo-plano"]);
+      if (unchanged) {
+        updateSupabaseStatus("Sincronizacao concluida: " + state.bindings.length + " endereco(s) e " + Object.keys(products).length + " produto(s).", "success");
+        return true;
+      }
       return writeModuleCacheForWarehouse("coreData", requestedWarehouseCode, {
         bindings: state.bindings,
         products: state.products
       }).then(function () {
-        if (activeWarehouseCode() !== requestedWarehouseCode) return;
+        if (!current()) return;
         updateSupabaseStatus("Sincronizacao concluida: " + state.bindings.length + " endereco(s) e " + Object.keys(state.products).length + " produto(s).", "success");
         renderAll();
       });
@@ -2536,7 +2565,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         updateSupabaseStatus("Dados principais salvos em wms_bindings. Historico nao salvo porque wms_history esta sem a coluna datetime; aplique as migrations do Supabase.", "warning");
       }
       if (productsDirty) {
+        productCatalogEpoch++;
         productReferenceCache.clear();
+        if (!IS_CP_ALAMO) await cacheDelete(productCatalogStorageKey());
         var products = Object.keys(state.products).map(function (sku) {
           return { sku: sku, product_name: state.products[sku] };
         });
@@ -12895,9 +12926,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     stockFreshnessState.batches = [];
     if (skuImportBatchMeta) skuImportBatchMeta.clear();
     stockFreshnessState.loading = false;
+    stockFreshnessState.confirmedAt = 0;
     if ($("stockFreshnessAlert")) $("stockFreshnessAlert").hidden = true;
     if (globalDashboardController) globalDashboardController.stop();
     realtimeState.active = false;
+    realtimeState.stockViewsDirty = false;
     realtimeState.refreshPending = false;
     realtimeState.refreshRunning = false;
     realtimeState.warehouseCode = "";
@@ -12960,6 +12993,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         setSyncStatus("Ao vivo", "success");
         return;
       }
+      if (!IS_CP_ALAMO && payload && payload.table === "wms_stock_positions") {
+        scheduleStockRealtimeRefresh(payload);
+        return; // Stock changes do not mutate transfer records or task counters.
+      }
       applyTransferRealtimePayload(payload);
       renderTransferRealtimeViews();
       setSyncStatus("Ao vivo", "success");
@@ -13017,21 +13054,52 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     renderOperatorTasksAlert();
   }
 
-  function scheduleStockRealtimeRefresh() {
-    stockState.positionCache = {};
-    if (stockState.importing) return;
-    if (realtimeState.stockRefreshTimer) window.clearTimeout(realtimeState.stockRefreshTimer);
-    realtimeState.stockRefreshTimer = window.setTimeout(function () {
-      realtimeState.stockRefreshTimer = null;
-      if (stockState.importing || getActiveScreenId() !== "baseEstoque") return;
-      refreshStockOperationalData().catch(function (error) {
-        recordPerformanceError("stock-realtime-refresh", error);
-      });
-    }, 1500);
+  function scheduleStockRealtimeRefresh(payload) {
+    if (IS_CP_ALAMO) {
+      stockState.positionCache = {};
+      if (stockState.importing) return;
+      if (realtimeState.stockRefreshTimer) window.clearTimeout(realtimeState.stockRefreshTimer);
+      realtimeState.stockRefreshTimer = window.setTimeout(function () {
+        realtimeState.stockRefreshTimer = null;
+        if (stockState.importing || getActiveScreenId() !== "baseEstoque") return;
+        refreshStockOperationalData().catch(function (error) { recordPerformanceError("stock-realtime-refresh", error); });
+      }, 1500);
+      return;
+    }
+    // Invalidate affected SKUs promptly; fall back to all if old/new identity is incomplete.
+    var oldRow = payload && payload.old, newRow = payload && payload.new;
+    var affected = [oldRow, newRow].filter(function (row) { return row && row.codigo_material && row.source_type; });
+    var missingIdentity = !affected.length || (payload && payload.eventType === "DELETE" && !(oldRow && oldRow.codigo_material && oldRow.source_type)) ||
+      (payload && payload.eventType === "UPDATE" && !(oldRow && oldRow.codigo_material && oldRow.source_type && newRow && newRow.codigo_material && newRow.source_type));
+    if (missingIdentity) { stockCacheGeneration++; stockState.positionCache = {}; }
+    else affected.forEach(function (row) { invalidateStockCacheForWarehouseSource(row.warehouse_code || activeWarehouseCode(), row.source_type, [row.codigo_material]); });
+    realtimeState.stockViewsDirty = true;
+    scheduleStockViewRefresh();
   }
 
-  async function refreshStockFreshness() {
+  function scheduleStockViewRefresh() {
+    if (stockState.importing || document.hidden || !realtimeState.active) return;
+    var screen = getActiveScreenId();
+    if (screen !== "baseEstoque" && screen !== "reposicao") return;
+    if (realtimeState.stockRefreshTimer) {
+      if (screen !== "baseEstoque") return; // Limit queue re-render to one per short burst.
+      window.clearTimeout(realtimeState.stockRefreshTimer);
+    }
+    realtimeState.stockRefreshTimer = window.setTimeout(function () {
+      realtimeState.stockRefreshTimer = null;
+      if (stockState.importing || document.hidden || !realtimeState.active) return;
+      var visible = getActiveScreenId();
+      if (visible !== "reposicao" && visible !== "baseEstoque") return;
+      realtimeState.stockViewsDirty = false;
+      if (visible === "reposicao") renderReplenishment();
+      else if (visible === "baseEstoque") refreshStockOperationalData().catch(function (error) { recordPerformanceError("stock-realtime-refresh", error); });
+    }, screen === "baseEstoque" ? 5000 : 1500);
+  }
+
+  async function refreshStockFreshness(minIntervalMs) {
     if (IS_CP_ALAMO || !authState.currentUser || !isSupabaseReady() || !canUseNetwork() || stockFreshnessState.loading) return;
+    // Only the optional SKU metadata lookup is throttled, never the import or polling checks.
+    if (minIntervalMs && Date.now() - (stockFreshnessState.confirmedAt || 0) < minIntervalMs) return;
     var warehouseCode = activeWarehouseCode();
     var generation = stockFreshnessState.generation;
     stockFreshnessState.loading = true;
@@ -13052,6 +13120,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (old && old.id!==batch.id) invalidateStockCacheForWarehouseSource(warehouseCode,batch.source_type,[]);
       });
       stockFreshnessState.batches = nextBatches;
+      stockFreshnessState.confirmedAt = Date.now();
       if (getActiveScreenId() === "dashboard") renderOperationalControl();
       renderTransferPreviewImportSummary();
       renderStockFreshnessAlert();
@@ -18703,7 +18772,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       if(skuRecentStock.size>300)skuRecentStock.delete(skuRecentStock.keys().next().value);
       stockFinished=true;render();
       try {
-        await Promise.all([loadSkuImportMetadata(positions,warehouse), refreshStockFreshness()]);
+        await Promise.all([loadSkuImportMetadata(positions,warehouse), refreshStockFreshness(30000)]);
         if(!current())return;
         stockSuggestion=buildStockSuggestion(sku,0,positions,warehouse);
         render();
