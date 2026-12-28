@@ -5815,9 +5815,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
 
   async function hydrateReplenishmentDataFromCache(warehouseCode) {
     var requestedWarehouseCode = normalizeWarehouseCode(warehouseCode || activeWarehouseCode());
-    var actor = authState.currentUser;
+    var actor = authState.currentUser, previousSync = replenishmentState.sync;
     var cached = await readModuleCacheForWarehouse("replenishmentData", requestedWarehouseCode);
-    if (!IS_CP_ALAMO && (authState.currentUser !== actor || activeWarehouseCode() !== requestedWarehouseCode || replenishmentState.requests.length)) return false;
+    if (!IS_CP_ALAMO && (authState.currentUser !== actor || activeWarehouseCode() !== requestedWarehouseCode ||
+      replenishmentState.requests.length || replenishmentState.sync !== previousSync)) return false;
     if (!cached || !Array.isArray(cached.requests)) return false;
     replenishmentState.requests = cached.requests.filter(function (request) {
       return normalizeWarehouseCode(request.warehouseCode) === requestedWarehouseCode;
@@ -5849,7 +5850,18 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var previousSync = replenishmentState.sync;
     var activeOnly = !IS_CP_ALAMO && options?.activeOnly === true && previousSync?.actor === routeActor && previousSync?.warehouse === requestedWarehouseCode && !replenishmentState.syncFailure;
     var loadedFromCache = replenishmentState.requests.length > 0;
-    if (!loadedFromCache) loadedFromCache = await hydrateReplenishmentDataFromCache(requestedWarehouseCode);
+    if (!loadedFromCache) {
+      if (IS_CP_ALAMO || !isSupabaseReady() || !canUseNetwork()) {
+        loadedFromCache = await hydrateReplenishmentDataFromCache(requestedWarehouseCode);
+      } else {
+        // IndexedDB can wait indefinitely on a suspended mobile tab. The live
+        // queue must be requested even if the local cache never responds.
+        void hydrateReplenishmentDataFromCache(requestedWarehouseCode).then(function (hydrated) {
+          if (hydrated && authState.currentUser === routeActor && activeWarehouseCode() === requestedWarehouseCode &&
+              getActiveScreenId() === "reposicao") renderReplenishment();
+        }).catch(function (error) { recordPerformanceError("reposicao-cache-leitura", error); });
+      }
+    }
     if (!isSupabaseReady() || !canUseNetwork()) {
       if (!IS_CP_ALAMO) replenishmentState.syncFailure = true;
       return loadedFromCache;
@@ -5861,16 +5873,28 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     try {
       var recent = [];
       if (!activeOnly) {
-        var response = await supabaseDb
+        var recentQuery = supabaseDb
           .from("wms_replenishment_requests")
           .select(replenishmentRequestSelectColumns())
           .eq("warehouse_code", requestedWarehouseCode)
           .neq("is_deleted", true)
           .order("updated_at", { ascending: false })
           .limit(120);
-        if (response.error) throw response.error;
-        if (!isCurrent()) return false;
-        recent = response.data || [];
+        if (IS_CP_ALAMO) {
+          var response = await recentQuery;
+          if (response.error) throw response.error;
+          if (!isCurrent()) return false;
+          recent = response.data || [];
+        } else {
+          // Active items have a separate authoritative read. A failed history
+          // request cannot prevent the operator from receiving open orders.
+          try {
+            var history = await queryWithDeadline(recentQuery, 5000);
+            if (history.error) throw history.error;
+            recent = history.data || [];
+          } catch (error) { recordPerformanceError("reposicao-historico", error); }
+          if (!isCurrent()) return false;
+        }
       }
       var snapshots = [recent];
       if (!IS_CP_ALAMO && routeActor && ["ADMINISTRADOR","SUPERVISOR","OPERADOR","ATENDENTE"].includes(routeActor.role)) {
@@ -5900,8 +5924,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
               .gte("finished_at",localDay+"T00:00:00-04:00")
               .lt("finished_at",nextDay+"T00:00:00-04:00")
               .order("id").limit(size);
-            return after === null ? query : query.gt("id", after);
-          }, isCurrent);
+            return queryWithDeadline(after === null ? query : query.gt("id", after), 5000);
+          }, isCurrent).catch(function (error) {
+            recordPerformanceError("reposicao-concluidos-hoje", error);
+            return [];
+          });
           if (!ownCompletedToday) return false;
           snapshots.push(ownCompletedToday);
         }
@@ -9896,7 +9923,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       setStatus("replenishmentQueueStatus", "Atualizando fila do estoque " + activeWarehouseCode() + "...", "warning");
       if (!IS_CP_ALAMO) setStatus("replenishmentSyncIndicator", "Consultando servidor…", "warning");
       try {
-        await refreshReplenishmentData();
+        await refreshReplenishmentData(IS_CP_ALAMO ? undefined : { activeOnly: true });
       } finally {
         button.disabled = false;
       }

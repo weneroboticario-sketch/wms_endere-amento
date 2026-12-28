@@ -23,7 +23,7 @@ function context(role="ADMINISTRADOR", fail=false) {
   }
   const c=vm.createContext({IS_CP_ALAMO:false,authState:{currentUser:actor},replenishmentState:state,realtimeState:{},moduleLoadState:{replenishment:false},
     performance:{now:()=>0},activeWarehouseCode:()=>"VDCG",isSupabaseReady:()=>true,canUseNetwork:()=>true,canAccessScreen:()=>true,
-    hydrateReplenishmentDataFromCache:async()=>false,supabaseDb:{from:query},replenishmentRequestSelectColumns:()=>"*",isReplenishmentVisibleInActiveQueue,
+    hydrateReplenishmentDataFromCache:async()=>false,queryWithDeadline:q=>q,supabaseDb:{from:query},replenishmentRequestSelectColumns:()=>"*",isReplenishmentVisibleInActiveQueue,
     loadActiveReplenishmentPages,reconcileReplenishmentSnapshot,advanceReplenishmentCursor,fromDbReplenishmentRequest:r=>({...r,warehouseCode:r.warehouse_code}),
     writeModuleCacheForWarehouse:async()=>{},recordPerformanceMetric(){},recordPerformanceError(){},isMissingTransferTableError:()=>false,isMissingColumnError:()=>false,
     formatSupabaseError:e=>e.message,getActiveScreenId:()=>"reposicao",setStatus:(id,msg,type)=>statuses.push({id,msg,type}),renderReplenishment(){},renderOperatorTasksAlert(){},
@@ -54,4 +54,13 @@ test("failed refresh never labels cached queue confirmed, and refresh can retry 
   c.updateReplenishmentSyncIndicator();
   assert.equal(statuses.at(-1).type,"warning");
   assert.match(statuses.at(-1).msg,/Reconectando — somente consulta/);
+});
+
+test("a stalled device cache and unavailable optional history do not hide live orders", async () => {
+  const {c,state} = context();
+  c.hydrateReplenishmentDataFromCache = () => new Promise(() => {});
+  c.queryWithDeadline = async () => { throw Error("history timeout"); };
+  assert.equal(await c.refreshReplenishmentData(), true);
+  assert.ok(state.requests.some(row => row.codigo_material === "88888" && row.status === "PENDENTE"));
+  assert.equal(state.syncFailure, false);
 });
