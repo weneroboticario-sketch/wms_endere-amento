@@ -13,3 +13,7 @@
  .packing-audit-table td:last-child{justify-content:flex-end}
 }
 @media print{#packingAuditControls,[data-audit-export],[data-packing-history]{display:none!important}.packing-audit-table{overflow:visible}.packing-audit-table table{min-width:0;font-size:8px}}
+#packingAuditControls.packing-continuous .packing-manual-option,
+#transferWorkSection:has(#packingAuditControls.packing-continuous:not([hidden])) :is(
+  label[for="transferQuantityInput"], #transferQuantityInput, #transferBoxFields, #confirmTransferItemButton
+) { display: none; }

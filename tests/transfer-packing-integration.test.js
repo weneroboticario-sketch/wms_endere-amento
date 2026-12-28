@@ -19,7 +19,7 @@ test('real finalized outbound renderer uses the audit report, preserving permiss
 test('real history button displays stored item events and legacy quantities without using browser history',async()=>{
  const view=(await readFile(new URL('../src/transfer-packing-view.js',import.meta.url),'utf8')).replace(/^import .*;\r?$/gm,'').replace('export function createPackingController','function createPackingController');
  const elements=new Map(),dialogs=[];
- const element=()=>({hidden:false,value:'MANUAL',innerHTML:'',querySelector:()=>({}),showModal(){this.shown=true;}});
+ const element=()=>({classList:{toggle(){}},hidden:false,value:'MANUAL',innerHTML:'',querySelector:()=>({}),showModal(){this.shown=true;}});
  const document={getElementById:id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);},createElement:()=>({...element(),style:{}}),body:{append:dialog=>dialogs.push(dialog)}};
  const rows=[{id:'legacy',item_id:'i',created_at:'2026-11-09T10:00:00Z',event_type:'LEGACY_OPERATION',quantity:3,audit_version:0},{id:'new',item_id:'i',created_at:'2026-11-09T11:00:00Z',event_type:'QUANTIDADE_MANUAL',quantity:4,quantity_before:0,quantity_after:4,quantity_method:'MANUAL',code_method:'MODO_SCANNER',audit_version:1,payload:{code_reads:1}},{id:'other',item_id:'other',event_type:'MUST_NOT_APPEAR'}];
  const context=vm.createContext({document,window:{sessionStorage:{}},history:{},createPackingGateway:()=>({pending:()=>null}),reconcilePacking,h:escapeHtml});

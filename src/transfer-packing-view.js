@@ -41,7 +41,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
   }
   for(const id of ['transferScanInput','transferQuantityInput','transferUnitsPerBoxInput','transferTotalUnitsInput']){
    const input=el(id);if(!input)continue;
-   if(operationInFlight){
+   if(operationInFlight && !(id==='transferScanInput' && el('packingQuantityMode')?.value==='UNITARIA')){
     if(!readOnlyByOperation.has(input))readOnlyByOperation.set(input,input.readOnly);
     input.readOnly=true;
    }else if(readOnlyByOperation.has(input)){
@@ -110,7 +110,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
  }
  function controls(){
   if(el('packingAuditControls'))return;
-  const host=document.createElement('div');host.id='packingAuditControls';host.innerHTML=`<p id="packingDetectedMethod" role="status">Digite o SKU de 5 dígitos ou bipe o código completo.</p><label>Leitura<select id="packingQuantityMode"><option value="MANUAL">Informar quantidade manual</option><option value="UNITARIA">Uma unidade UN por leitura</option></select></label><label>Como lançar a quantidade<select id="packingEntryMode"><option value="TOTAL">Definir o total físico deste SKU na caixa</option><option value="ADICIONAL">Acrescentar ao total já registrado</option></select></label><small>O total físico substitui o valor anterior do SKU, com histórico auditado. Para bipes sucessivos, escolha Acrescentar. Diferenças do previsto são registradas, não descartadas.</small><small>Origem detectada automaticamente: código completo (mais de 5 dígitos) = bipagem; SKU de 5 dígitos = digitação.</small><button type="button" class="secondary-button" id="packingRetry" hidden>Tentar novamente a operação</button><button type="button" class="secondary-button" id="packingCancelPending" hidden>Verificar e liberar operação pendente</button>`;
+  const host=document.createElement('div');host.id='packingAuditControls';host.innerHTML=`<p id="packingDetectedMethod" role="status">Digite o SKU de 5 dígitos ou bipe o código completo.</p><label>Leitura<select id="packingQuantityMode"><option value="UNITARIA">Bipagem contínua · 1 unidade por bipe</option><option value="MANUAL">Ajuste manual</option></select></label><label class="packing-manual-option">Como lançar a quantidade<select id="packingEntryMode"><option value="TOTAL">Definir o total físico deste SKU na caixa</option><option value="ADICIONAL">Acrescentar ao total já registrado</option></select></label><small class="packing-manual-option">O ajuste do total físico substitui o valor anterior do SKU e fica no histórico.</small><small>Origem detectada automaticamente: código completo (mais de 5 dígitos) = bipagem; SKU de 5 dígitos = digitação.</small><button type="button" class="secondary-button" id="packingRetry" hidden>Tentar novamente a operação</button><button type="button" class="secondary-button" id="packingCancelPending" hidden>Verificar e liberar operação pendente</button>`;
   el('transferScanInput').before(host);
   const warning=document.createElement('p');
   warning.id='packingPendingWarning';warning.setAttribute('role','alert');
@@ -125,7 +125,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
   el('transferQuantityInput').insertAdjacentElement('afterend',guidance);
   el('transferQuantityInput').addEventListener('input',()=>updateQuantityGuidance());
   el('packingEntryMode').addEventListener('change',updateQuantityGuidance);
-  el('packingQuantityMode').addEventListener('change',updateQuantityGuidance);
+  el('packingQuantityMode').addEventListener('change',()=>{updateQuantityGuidance();updateActionButtons();el('transferScanInput').focus();});
   el('transferScanInput').addEventListener('input',()=>{const raw=el('transferScanInput').value;el('packingDetectedMethod').textContent=raw?`Entrada identificada: ${method(raw)==='MODO_SCANNER'?'bipagem — código completo':'digitação — SKU de 5 dígitos'}.`:'Digite o SKU de 5 dígitos ou bipe o código completo.';});
   window.addEventListener('online',reconcileOnResume);
   document.addEventListener('visibilitychange',reconcileOnResume);
@@ -178,6 +178,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
   const guide=el('packingQuantityGuidance');
   if(!guide)return;
   const t=active,item=selected,manual=el('packingQuantityMode')?.value!=='UNITARIA';
+  el('packingAuditControls').classList.toggle('packing-continuous',!manual);
   if(!t||!item||!manual){guide.hidden=true;return;}
   const current=Number(item.packedQty||0),target=Number(item.separatedQty||0);
   if(!Number.isFinite(current)||!Number.isFinite(target)){guide.hidden=true;return;}
@@ -188,7 +189,7 @@ export function createPackingController({client,scope,warehouse,items,events,set
   const projected=requested!==null&&Number.isInteger(requested)&&requested>=0?(replaceTotal?requested:current+requested):null;
   guide.hidden=false;
   const label=quantityLabel(item);
-  guide.textContent=(replaceTotal?'TOTAL FÍSICO informado:':'Quantidade ADICIONAL:')+
+  guide.textContent=(replaceTotal?'TOTAL FÍSICO informado:':'Quantidade ADICIONAL (não total):')+
     ' já na caixa '+current+' '+label+', separado '+target+', restante '+remaining+'.'+
     (projected===null?' Informe a quantidade física.':' Com '+requested+' informado, o total gravado será '+projected+'.')+
     (projected!==null&&projected!==target?' Diferença de '+(projected-target)+' registrada na auditoria.':'');

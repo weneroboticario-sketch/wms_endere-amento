@@ -1,4 +1,5 @@
 import { buildWarehouseMap, renderWarehouseMap } from "./src/warehouse-map.js";
+import { createPackingScanQueue } from "./src/packing-scan-queue.js";
 import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
 import { replenishmentOperationalTable, canAssignReplenishmentInBatch, replenishmentRowActionMarkup, toggleReplenishmentRowDetails, primaryReplenishmentAction } from "./src/replenishment-operational-table.js";
 import { chooseReplenishmentRevision, reconcileReplenishmentSnapshot, advanceReplenishmentCursor } from "./src/replenishment-sync.js";
@@ -21600,7 +21601,58 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return Number.isFinite(qty) && qty >= 0 && Math.floor(qty) === qty ? qty : null;
   }
 
+  const continuousPackingScans = createPackingScanQueue();
+
+  function continuousPackingTransfer() {
+    if (IS_CP_ALAMO || getActiveScreenId() !== "transferencias" || $("packingQuantityMode")?.value !== "UNITARIA") return null;
+    const transfer = getTransferById(transferState.activeTransferId);
+    return transfer && !isXmlConferenceTransfer(transfer) && !isFinalTransferStatus(transfer.status) &&
+      (transferState.activeWorkMode || getTransferWorkMode(transfer)) === "MONTAGEM" ? transfer : null;
+  }
+
+  function enqueueContinuousPackingScan(transfer) {
+    const input = $("transferScanInput");
+    const code = input.value.trim();
+    if (!code) return;
+    input.value = "";
+    const actor = authState.currentUser?.id;
+    const warehouse = activeWarehouseCode();
+    const current = () => actor && actor === authState.currentUser?.id && warehouse === activeWarehouseCode() &&
+      continuousPackingTransfer()?.id === transfer.id;
+    const mode = $("packingQuantityMode");
+    mode.disabled = true;
+    return continuousPackingScans.enqueue(async () => {
+      if (!current()) return false;
+      if (packingController().method(code) !== "MODO_SCANNER") {
+        setStatus("transferWorkStatus", "Bipe o código completo ou selecione Ajuste manual.", "warning");
+        return false;
+      }
+      let sku;
+      try {
+        sku = await resolveTransferScanSku(code, {items:getTransferItems(transfer.id),client:supabaseDb,warehouse,isSameSku});
+      } catch (error) {
+        if (current()) setStatus("transferWorkStatus", error.message, "error");
+        return false;
+      }
+      if (!current()) return false;
+      const matching = sku ? getTransferItems(transfer.id).filter(item => isSameSku(item.sku, sku)) : [];
+      const item = matching.find(entry => !isBoxQuantityItem(entry) && Number(entry.packedQty || 0) + 1 <= Number(entry.separatedQty || 0));
+      if (!item) {
+        setStatus("transferWorkStatus", !matching.length ? "SKU fora da transferência. Nenhuma unidade foi adicionada." :
+          matching.every(isBoxQuantityItem) ? "Item em caixa fechada. Use Ajuste manual para informar a conversão." :
+          "Limite separado atingido para este SKU. Use Ajuste manual para corrigir.", "warning");
+        return false;
+      }
+      transferState.selectedItemId = item.id;
+      return packingController().locate(transfer, item, code);
+    }, () => {
+      if (current()) showToast("Bipagem interrompida. Confira o total confirmado e repita somente os bipes que faltam.", "warning");
+    }).finally(() => { if (!continuousPackingScans.pending()) mode.disabled = false; });
+  }
+
   async function locateTransferItem() {
+    const continuous = continuousPackingTransfer();
+    if (continuous) return enqueueContinuousPackingScan(continuous);
     if (transferState.scanProcessing) return;
     transferState.scanProcessing = true;
     try {
@@ -21827,6 +21879,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function confirmTransferItem() {
+    if (!IS_CP_ALAMO && continuousPackingScans.pending()) {
+      setStatus("transferWorkStatus", "Aguarde a confirmação dos bipes antes de ajustar a quantidade.", "warning");
+      return;
+    }
     var transfer = getTransferById(transferState.activeTransferId);
     if (transfer && isFinalTransferStatus(transfer.status)) {
       setStatus("transferWorkStatus", "Esta tarefa ja foi finalizada.", "warning");
@@ -22175,6 +22231,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   async function finishPacking() {
+    if (!IS_CP_ALAMO && continuousPackingScans.pending()) {
+      setStatus("transferWorkStatus", "Aguarde a confirmação dos bipes antes de finalizar a caixa.", "warning");
+      return;
+    }
     var transfer = getTransferById(transferState.activeTransferId);
     if (!transfer) {
       setStatus("transferWorkStatus", "Transferência não encontrada. Clique em Atualizar antes de finalizar.", "error");
