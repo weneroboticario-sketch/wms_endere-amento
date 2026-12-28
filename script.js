@@ -16955,6 +16955,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     $("transferScanInput").disabled = finalized || !requiresScan;
     $("transferQuantityInput").disabled = finalized;
     $("zeroTransferItemButton").hidden = finalized || !selectedForQty || ["SEPARACAO", "MONTAGEM"].indexOf(mode) < 0;
+    if (!IS_CP_ALAMO) {
+      $("zeroTransferItemButton").textContent = mode === "SEPARACAO" && Number(selectedForQty?.separatedQty) > 0
+        ? "Encerrar item com a quantidade separada" : "Não enviar / encerrar item";
+    }
     renderTransferBoxFields();
     $("confirmCurrentCollectButton").hidden = finalized || mode !== "SEPARACAO" || allSeparated;
     $("differentSeparationQtyButton").hidden = finalized || mode !== "SEPARACAO" || allSeparated;
@@ -18687,6 +18691,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var items = getTransferItems(transfer.id).filter(function (item) { return !item.isExtra; });
     for (var i = 0; i < items.length; i += 1) {
       var item = items[i];
+      if (!IS_CP_ALAMO && mode === "SEPARACAO" && isTransferItemSeparationClosed(item)) continue;
       var expected = mode === "LACRE" ? Number(item.separatedQty || 0) : Number(item.requestedQty || 0);
       var informed = mode === "LACRE" ? Number(item.packedQty || 0) : Number(item.separatedQty || 0);
       var missing = Math.max(0, expected - informed);
@@ -21901,13 +21906,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     var pendingInfo = null;
     if (qty === 0) {
-      pendingInfo = requestTransferPendingReason(item);
+      pendingInfo = requestTransferPendingReason(item, mode);
       if (!pendingInfo) {
         setStatus("transferWorkStatus", "Informe o motivo para registrar quantidade zero.", "warning");
         return;
       }
     }
-    if (mode === "SEPARACAO" && !confirmSeparationCollection(item, qty)) {
+    var closingShortage = !IS_CP_ALAMO && mode === "SEPARACAO" && qty === 0 && Boolean(pendingInfo);
+    if (mode === "SEPARACAO" && !closingShortage && !confirmSeparationCollection(item, qty)) {
       setStatus("transferWorkStatus", "Coleta cancelada.", "warning");
       return;
     }
@@ -22017,7 +22023,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         item.pendingReason = pendingInfo ? pendingInfo.reason : "";
         item.pendingObservation = pendingInfo ? pendingInfo.observation : "";
       }
-      item.status = sepNewQty >= sepExpected ? "SEPARADO" : "PARCIAL";
+      item.status = separationCollectionStatus(sepNewQty, sepExpected, closingShortage);
       var sepUpdate = Object.assign({
         quantidade_separada: item.separatedQty,
         quantidade_faltante: item.missingQty || 0,
@@ -22029,8 +22035,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       await saveTransferItemChecked(item, sepUpdate);
       itemSaved = true;
       if (sepExcess > 0) await registerTransferDivergence(transfer, item, "QUANTIDADE_EXCEDENTE", sepExpected, item.separatedQty, sepExcess, inputType, "Excesso registrado na separacao.");
-      // A missing-unit event is issued by registerMissingTransferItems only if
-      // the operator explicitly finishes the separation with units pending.
+      if (closingShortage && sepMissing > 0) {
+        await registerTransferDivergence(transfer, item, "FALTA_DE_ITEM", sepExpected, sepNewQty, -sepMissing,
+          inputType, "Separação encerrada com falta: " + pendingInfo.reason);
+        await markTransferHasDivergence(transfer);
+      }
     }
     if (Number(item.excessQty || 0) > 0 || (mode === "MONTAGEM" && (Number(item.missingQty || 0) > 0 || item.divergenceType))) await markTransferHasDivergence(transfer);
     invalidateTransferStatsCache();
@@ -22042,7 +22051,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     renderTransfers();
     var quantityHasDivergence = Number(item.excessQty || 0) > 0 || Number(item.missingQty || 0) > 0;
     setStatus("transferWorkStatus", mode === "MONTAGEM" ? "Item confirmado na caixa." : quantityHasDivergence
-      ? "Quantidade física registrada. Divergência em relação ao previsto salva para conferência."
+      ? (closingShortage ? "Item encerrado com falta. A quantidade já separada foi mantida." :
+        "Quantidade física registrada. Se não houver mais unidades, use a opção de encerrar o item.")
       : "Item marcado como separado.", quantityHasDivergence && mode === "SEPARACAO" ? "warning" : "success");
     if (mode === "MONTAGEM") $("transferScanInput").focus();
     } catch (error) {
@@ -22066,7 +22076,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     ].join("\n"));
   }
 
-  function requestTransferPendingReason(item) {
+  function separationCollectionStatus(collected, requested, closingShortage) {
+    if (collected >= requested) return "SEPARADO";
+    if (!closingShortage) return "PARCIAL";
+    return collected > 0 ? "SEPARADO_COM_DIVERGENCIA" : "FALTA_TOTAL";
+  }
+
+  function requestTransferPendingReason(item, mode) {
     var reasons = [
       "Sem estoque",
       "Produto nao localizado",
@@ -22076,7 +22092,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       "Outro"
     ];
     var message = [
-      "Encerrar este item sem adicionar unidades. A quantidade ja colocada na caixa sera mantida. Informe o motivo.",
+      !IS_CP_ALAMO && mode === "SEPARACAO"
+        ? "Encerrar a separação mantendo " + formatQty(item.separatedQty || 0) + " unidade(s) já coletada(s). Informe o motivo da falta."
+        : "Encerrar este item sem adicionar unidades. A quantidade ja colocada na caixa sera mantida. Informe o motivo.",
       "",
       "SKU: " + (item && item.sku || "-"),
       "Produto: " + (item && item.description || "-"),
