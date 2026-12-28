@@ -1,7 +1,7 @@
 /* global AbortController */
 // Persist the exact request before sending. An uncertain acknowledgement must
 // be retried with the same action UUID, never reconstructed from form values.
-export function createPackingGateway({client,storage,scope,uuid=()=>crypto.randomUUID()}){
+export function createPackingGateway({client,storage,scope,uuid=()=>crypto.randomUUID(),writeDeadlineMs=35000,readDeadlineMs=20000}){
  const key=()=>`wms:packing:${scope()}`;let busy=false;
  const exclusive=async work=>{if(busy)throw new Error('Aguarde a confirmação da operação anterior.');busy=true;try{return await work();}finally{busy=false;}};
  const rejected=code=>['40001','42501','22023','P0001','23514'].includes(code);
@@ -41,6 +41,23 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    /timeout|timed out|failed to fetch|networkerror|load failed|fetch failed|gateway|temporar(?:y|i)|connection|abort/.test(message);
  };
  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Every network operation has a finite client-side wait, including recovery reads.
+// The timeout is not a rollback: keep the original action ID until confirmed.
+ async function bounded(query,ms){
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  let timer;
+  try{
+   const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+     const error=Object.assign(new Error('Tempo limite ao consultar o servidor. Operação preservada para recuperação.'),{name:'AbortError'});
+     reject(error);controller?.abort();
+    },ms);
+   });
+   const request=controller&&typeof query?.abortSignal==='function'?query.abortSignal(controller.signal):query;
+   return await Promise.race([Promise.resolve(request),deadline]);
+  }finally{clearTimeout(timer);}
+ }
+
  const sameJson=(left,right)=>{
   const canonical=value=>{
    if(Array.isArray(value))return value.map(canonical);
@@ -54,9 +71,9 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
   // Check the immutable audited event before attempting a new RPC.
   if(typeof client.from!=='function')return null;
   try{
-   const response=await client.from('wms_transfer_events').select('*')
+   const response=await bounded(client.from('wms_transfer_events').select('*')
     .eq('warehouse_code',request.p_warehouse).eq('transfer_id',request.p_transfer_id)
-    .eq('action_id',request.p_action_id).maybeSingle();
+    .eq('action_id',request.p_action_id).maybeSingle(),readDeadlineMs);
    if(scope()!==scopeAtSend||response.error||!response.data)return null;
    const event=response.data;
    const payload=typeof event.payload==='string'?JSON.parse(event.payload):event.payload||{};
@@ -68,8 +85,8 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
     return {cancelled:true,data:{event},recoveredFromHistory:true,stale:false};
    }
    const [transferResult,itemResult]=await Promise.all([
-    client.from('wms_transfers').select('*').eq('id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle(),
-    request.p_item_id?client.from('wms_transfer_items').select('*').eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle():Promise.resolve({data:null})
+    bounded(client.from('wms_transfers').select('*').eq('id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle(),readDeadlineMs),
+    request.p_item_id?bounded(client.from('wms_transfer_items').select('*').eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id).eq('warehouse_code',request.p_warehouse).maybeSingle(),readDeadlineMs):Promise.resolve({data:null})
    ]);
    if(scope()!==scopeAtSend||transferResult.error||!transferResult.data||itemResult.error||(request.p_item_id&&!itemResult.data))return null;
    const outstanding=pendingForItem(request.p_item_id);
@@ -91,15 +108,7 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
     try{
      // Bound the wait in the browser; the server may still complete after
      // abort, so the UUID remains pending until audited reconciliation.
-     const aborter=typeof AbortController==='function'?new AbortController():null;
-     let deadline=null;
-     try{
-      const call=client.rpc('apply_wms_packing_action',request);
-      if(aborter&&typeof call?.abortSignal==='function'){
-       deadline=setTimeout(()=>aborter.abort(),12000);
-       result=await call.abortSignal(aborter.signal);
-      }else result=await call;
-     }finally{if(deadline!==null)clearTimeout(deadline);}
+     result=await bounded(client.rpc('apply_wms_packing_action',request),writeDeadlineMs);
      if(result?.error){
       const failure=Object.assign(new Error(result.error.message||'Erro ao confirmar a bipagem.'),{
        code:result.error.code,status:result.status||result.error.status
@@ -167,20 +176,20 @@ export function createPackingGateway({client,storage,scope,uuid=()=>crypto.rando
    const request=pending();
    if(!request)throw new Error('Nenhuma operação pendente para verificar.');
    if(typeof client.rpc!=='function')throw new Error('Servidor indisponível para validar a operação.');
-   const response=await client.rpc('cancel_wms_pending_packing_action',{
+   const response=await bounded(client.rpc('cancel_wms_pending_packing_action',{
     p_transfer_id:request.p_transfer_id,p_warehouse:request.p_warehouse,
     p_action_id:request.p_action_id,p_item_id:request.p_item_id||'',
     p_action:request.p_action
-   });
+   }),writeDeadlineMs);
    if(response?.error)throw Object.assign(new Error(response.error.message||'Falha ao verificar lançamento pendente.'),{code:response.error.code,status:response.status});
    const result=response?.data;
    if(!result||!['confirmed','cancelled'].includes(result.status))
     throw new Error('O servidor não confirmou o resultado. Operação preservada; não registre a quantidade novamente.');
    if(scope()!==captured||pendingForItem(request.p_item_id)?.p_action_id!==request.p_action_id)throw new Error('A operação pendente mudou. Atualize a tela.');
    if(result.status==='confirmed'&&typeof client.from==='function'&&request.p_item_id){
-    const itemResponse=await client.from('wms_transfer_items').select('*')
+    const itemResponse=await bounded(client.from('wms_transfer_items').select('*')
       .eq('id',request.p_item_id).eq('transfer_id',request.p_transfer_id)
-      .eq('warehouse_code',request.p_warehouse).maybeSingle();
+      .eq('warehouse_code',request.p_warehouse).maybeSingle(),readDeadlineMs);
     if(itemResponse.error||!itemResponse.data)
      throw new Error('Lançamento confirmado, mas não foi possível atualizar o item. Atualize a página.');
     result.item=itemResponse.data;
