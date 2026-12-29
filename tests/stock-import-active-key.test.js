@@ -26,6 +26,7 @@ test("import reconciles a different ID against the active location key and retai
       grant select,insert,update on wms_stock_positions to authenticated;
       grant select on wms_stock_import_batches to authenticated;`);
     await db.exec(await readFile(new URL('../supabase/migrations/20261013210945_stock_import_active_key_upsert.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/20261217193000_wms_skip_replayed_stock_writes.sql',import.meta.url),'utf8'));
     await db.exec('set role authenticated');
     const row = {id:'new-id',warehouse_code:'14177',source_type:'CAPTACAO',batch_id:'batch',codigo_material:'00178',codigo_endereco:'',active:true,total_disponivel:5};
     await assert.rejects(db.query(`insert into wms_stock_positions(id,warehouse_code,source_type,codigo_material,codigo_endereco,active)
@@ -33,6 +34,9 @@ test("import reconciles a different ID against the active location key and retai
     const write = (rows,warehouse='14177') => db.query('select public.wms_upsert_import_positions($1,$2,$3,$4::jsonb) as n',[warehouse,'CAPTACAO','batch',JSON.stringify(rows)]);
     assert.equal((await write([row,{...row,id:'second-id',total_disponivel:7}])).rows[0].n,1);
     assert.equal((await write([{...row,id:'third-id',total_disponivel:9}])).rows[0].n,1);
+    assert.equal((await write([{...row,id:'third-id',total_disponivel:9,updated_at:'2026-01-01T00:00:00Z'}])).rows[0].n,1);
+    const replayed = (await db.query("select updated_at = '2026-01-01'::timestamptz as touched from wms_stock_positions where id='original'")).rows[0];
+    assert.equal(replayed.touched,false);
     const actual = (await db.query('select id,total_disponivel from wms_stock_positions where active is true')).rows;
     assert.equal(actual.length,1);assert.equal(actual[0].id,'original');assert.equal(Number(actual[0].total_disponivel),9);
     assert.equal((await write([{...row,id:'another-sku',codigo_material:'48062',total_disponivel:3}])).rows[0].n,1);
