@@ -3911,6 +3911,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (captureSafety && (parsed.errors.length !== 0 || unsafeIgnored !== 0)) {
       throw new Error("Snapshot CAPTAÇÃO não validado: " + unsafeIgnored + " linha(s) não confiável(is), " + parsed.errors.length + " conflito(s). " + (parsed.ignoredExamples || []).join(" ") + " Revise o arquivo; nenhum saldo ausente foi alterado.");
     }
+    var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && unsafeIgnored === 0;
     var requestId = createIdempotencyKey([warehouseCode, "BASE-ESTOQUE", sourceType, fileName || "", parsed.rows.length, parsed.ignored]);
     if (captureSafety) {
       var digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([warehouseCode, sourceType, importMode, parsed.ignored, parsed.rows])));
@@ -4004,7 +4005,6 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       });
       var incomingKeys = {};
       var incomingSkuKeys = new Set(parsed.rows.map(function(row) { return normalizeSkuKey(row.codigoMaterial); }));
-      var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && unsafeIgnored === 0;
       // O catálogo inclui milhares de posições zeradas e históricas; seu tamanho
       // não é a cobertura esperada de um snapshot de todos os SKUs com saldo.
       // No WMS CAPTAÇÃO ambos os modos são snapshots de saldo: a diferença

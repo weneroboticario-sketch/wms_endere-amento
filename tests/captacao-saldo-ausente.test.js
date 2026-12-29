@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const script = readFileSync(new URL("../script.js", import.meta.url), "utf8");
-const guard = script.slice(script.indexOf("      var safeDuplicates = captureSafety"),script.indexOf("      var upsertRows ="));
+const preflightStart = script.indexOf("    var safeDuplicates = captureSafety");
+const preflight = script.slice(preflightStart, script.indexOf("    var requestId =", preflightStart));
+const guard = preflight + script.slice(script.indexOf("      function obsoleteCaptureAddress"), script.indexOf("      var upsertRows ="));
 const zeroStart = script.indexOf("      var snapshotZeroPositions =");
 const zeroEnd = script.indexOf("      // Inativação fica restrita",zeroStart);
 const zeroBody = script.slice(zeroStart,zeroEnd);
