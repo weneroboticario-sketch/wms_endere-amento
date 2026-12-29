@@ -11,7 +11,7 @@ function fixture() {
     { id: "q", warehouseCode: "VDCG", codigoMaterial: "1314", sourceType: "LOJA", totalDisponivel: 2 },
     { id: "other", warehouseCode: "VDAR", codigoMaterial: "01314", sourceType: "CAPTACAO", totalDisponivel: 99 }
   ];
-  const sandbox = { IS_CP_ALAMO: false, stockCacheGeneration: 0, stockReadSingleFlight: createScopedSingleFlight(), authState: {currentUser:{id:'operator',role:'OPERADOR'}}, stockState: { positionCache: {} }, activeWarehouseCode: () => "VDCG", normalizeWarehouseCode: x => x, normalizeText: x => x, unique: values => [...new Set(values)], isSupabaseReady: () => true,
+  const sandbox = { IS_CP_ALAMO: false, stockCacheGeneration: 0, stockReadSingleFlight: createScopedSingleFlight(), authState: {currentUser:{id:'operator',role:'OPERADOR'}}, stockState: { positionCache: {} }, activeWarehouseCode: () => "VDCG", normalizeWarehouseCode: x => x, normalizeText: x => x, unique: values => [...new Set(values)], isSupabaseReady: () => true, canUseNetwork: () => true,
     stockPositionSelectColumns: () => "*", stockPositionLegacySelectColumns: () => "*", fromDbStockPosition: row => row,
     buildStockSuggestion: (sku, quantity, rows, warehouse) => ({ sku, quantity, warehouse, stock: rows.reduce((sum, row) => sum + row.totalDisponivel, 0), count: rows.length }),
     supabaseDb: { from() {

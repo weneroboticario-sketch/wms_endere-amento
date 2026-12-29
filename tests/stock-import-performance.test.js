@@ -14,7 +14,7 @@ export function harness(bindings=[],templates=[{locationCode:address,area:2}],sc
   const split=value=>{calls.splits++;return [...new Set(String(value||"").split(";").filter(Boolean))];};
   const state={bindings:[],products:[]};
   const api=vm.createContext({
-    Map,Promise,state,
+    IS_CP_ALAMO:false,Map,Promise,state,
     normalizeSku:value=>String(value||"").trim(),normalizeSkuKey:key,normalizeText:value=>String(value||"").trim(),
     normalizeWarehouseCode:value=>String(value).toUpperCase(),warehouseIdForCode:value=>value,
     normalizeLocation:code=>({valid:!!code,code,rua:code===otherAddress?2:1,rack:1,linha:1,letra:"A"}),
@@ -55,12 +55,12 @@ test("unchanged large import uses indexed lookups and constructs the address map
   assert.equal(h.calls.yields,Math.floor(count/250));assert.equal(h.calls.progress.length,h.calls.yields);
 });
 
-test("preserves a second address and other warehouses while deleting only an exact duplicate",async()=>{
+test("preserves a second imported address and other warehouses while deleting only an exact duplicate",async()=>{
   const h=harness([
     binding("old","001",address,{updatedAt:"2026-10-19T00:00:00Z"}),binding("new","1"),
     binding("second-address","1",otherAddress),binding("other-warehouse","1",address,{warehouseCode:"VDAR"})
   ]);
-  const result=await h.run([row("1")]);
+  const result=await h.run([row("1"),row("1",otherAddress)]);
   assert.equal(result.duplicatesRemoved,1);assert.deepEqual(h.calls.deletes,["old"]);
   assert.deepEqual(h.state.bindings.map(item=>item.id).sort(),["new","second-address"]);
   assert.equal(h.calls.upserts.length,0);

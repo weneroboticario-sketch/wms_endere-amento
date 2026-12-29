@@ -21,7 +21,8 @@ test("solicitações importadas existem somente em Pedidos de Reposição, prote
   assert.match(html,/<details[^>]*id="assistedReplenishmentDetails"[^>]*hidden>/);
   assert.match(html,/id="assistedReplenishmentPanel"/);
   assert.equal((app.match(/renderWhatsAppAssistedReview\(/g)||[]).length,1);
-  assert.match(app,/function renderReplenishment\(\) \{[\s\S]{0,140}renderAssistedReplenishment\(\);/);
+  const replenishmentRender = app.slice(app.indexOf("  function renderReplenishment()"), app.indexOf("  function replenishmentQueueSyncState("));
+  assert.match(replenishmentRender,/renderAssistedReplenishment\(\);/);
   assert.match(app,/details\.hidden = !whatsappAssistedEnabled \|\| !allowed/);
   assert.match(app,/if \(details\.open\) renderWhatsAppAssistedReview\(root, whatsappAssistedContext\(\)\)/);
   assert.doesNotMatch(app,/renderWhatsAppAssistedReview\(\$\("myTransfersSection"\)/);

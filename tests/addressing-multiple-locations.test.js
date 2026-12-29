@@ -9,7 +9,7 @@ function fixture(decision,already=false){
   const writes=[],deletes=[];
   const state={bindings,history:[]};
   const api=vm.createContext({
-    state,Date,Boolean,window:{confirm:()=>true},normalizeSku:v=>v,normalizeSkuKey:v=>v,
+    state,Date,Boolean,isInvalidAddressingProductScan:raw=>/https?|www\.|:\/\/|%3a%2f%2f/i.test(raw),window:{confirm:()=>true},normalizeSku:v=>v,normalizeSkuKey:v=>v,
     normalizeLocation:code=>({valid:true,code}),unique:xs=>[...new Set(xs)],
     findBySku:sku=>state.bindings.filter(b=>b.sku===sku),
     findByLocation:code=>state.bindings.filter(b=>b.locationCode===code),
