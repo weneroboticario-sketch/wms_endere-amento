@@ -138,3 +138,10 @@ test("CAPTAÇÃO compares values rather than trusting stale matching hashes",asy
  assert.equal(h.rows.get("1").nomeMaterial,"New name");
  assert.equal(h.rows.get("1").totalDisponivel,10);
 });
+
+test("invalid CAPTAÇÃO snapshots fail before creating an import batch", async () => {
+  const harness = captureHarness();
+  await assert.rejects(harness.run({ ...harness.parsed, ignored: 1 }), /Snapshot CAPTAÇÃO não validado/);
+  assert.equal(harness.batch, undefined);
+  assert.deepEqual(harness.events, []);
+});

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../script.js', import.meta.url), 'utf8');
 const body = source.match(/  function dedupeStockRows\([^]*?\n  }/)?.[0];
-const guard = source.slice(source.indexOf('      var safeDuplicates = captureSafety'), source.indexOf('      function obsoleteCaptureAddress'));
+const guard = source.slice(source.indexOf('    var safeDuplicates = captureSafety'), source.indexOf('    var requestId =', source.indexOf('    var safeDuplicates')));
 function run(rows, extraIgnored = 0, captureSafety = true) {
   const context = vm.createContext({
     normalizeSku: v => String(v || '').trim(),
@@ -35,7 +35,7 @@ test('CAPTAÇÃO does not allow a real balance conflict', () => {
 });
 test('CAPTAÇÃO blocks uncertain location and missing SKU even alongside an identical duplicate', () => {
   const uncertain = run([base, {...base, semLocalizacao: false}]);
-  assert.throws(uncertain.validate, /não confiável/);
+  assert.throws(uncertain.validate, /endereço inválido ou indeterminado/);
   const missing = run([base, {...base}], 1);
   assert.throws(missing.validate, /não confiável/);
 });

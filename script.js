@@ -3905,6 +3905,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var now = nowIso();
     var warehouseCode = activeWarehouseCode();
     var captureSafety = !IS_CP_ALAMO && sourceType === "CAPTACAO";
+    var safeDuplicates = captureSafety ? Math.min(parsed.ignored, Number(parsed.safeDuplicateCount || 0)) : 0;
+    var unsafeIgnored = parsed.ignored - safeDuplicates;
+    if (captureSafety && parsed.rows.some(function(row){ return !row.codigoEndereco && row.semLocalizacao !== true; })) throw new Error("CAPTAÇÃO contém endereço inválido ou indeterminado. Corrija o arquivo antes de atualizar localizações.");
+    if (captureSafety && (parsed.errors.length !== 0 || unsafeIgnored !== 0)) {
+      throw new Error("Snapshot CAPTAÇÃO não validado: " + unsafeIgnored + " linha(s) não confiável(is), " + parsed.errors.length + " conflito(s). " + (parsed.ignoredExamples || []).join(" ") + " Revise o arquivo; nenhum saldo ausente foi alterado.");
+    }
+    var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && unsafeIgnored === 0;
     var requestId = createIdempotencyKey([warehouseCode, "BASE-ESTOQUE", sourceType, fileName || "", parsed.rows.length, parsed.ignored]);
     if (captureSafety) {
       var digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([warehouseCode, sourceType, importMode, parsed.ignored, parsed.rows])));
@@ -3996,19 +4003,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
         if (!currentByKey[key]) currentByKey[key] = position;
         else duplicateActiveIds[position.id] = true;
       });
-      if (captureSafety && parsed.rows.some(function(row){ return !row.codigoEndereco && row.semLocalizacao !== true; })) throw new Error("CAPTAÇÃO contém endereço inválido ou indeterminado. Corrija o arquivo antes de atualizar localizações.");
       var incomingKeys = {};
       var incomingSkuKeys = new Set(parsed.rows.map(function(row) { return normalizeSkuKey(row.codigoMaterial); }));
-      var safeDuplicates = captureSafety ? Math.min(parsed.ignored, Number(parsed.safeDuplicateCount || 0)) : 0;
-      var unsafeIgnored = parsed.ignored - safeDuplicates;
-      var completeCapture = sourceType === "CAPTACAO" && importMode === "CARGA_COMPLETA" && parsed.errors.length === 0 && unsafeIgnored === 0;
       // O catálogo inclui milhares de posições zeradas e históricas; seu tamanho
       // não é a cobertura esperada de um snapshot de todos os SKUs com saldo.
       // No WMS CAPTAÇÃO ambos os modos são snapshots de saldo: a diferença
       // do modo parcial não autoriza manter quantidades antigas.
-      if (captureSafety && (parsed.errors.length !== 0 || unsafeIgnored !== 0)) {
-        throw new Error("Snapshot CAPTAÇÃO não validado: " + unsafeIgnored + " linha(s) não confiável(is), " + parsed.errors.length + " conflito(s). " + (parsed.ignoredExamples || []).join(" ") + " Revise o arquivo; nenhum saldo ausente foi alterado.");
-      }
       function obsoleteCaptureAddress(position) {
         return (captureSafety || completeCapture) && incomingSkuKeys.has(normalizeSkuKey(position.codigoMaterial)) && !incomingKeys[stockPositionOperationalKey(sourceType, position, warehouseCode)];
       }
