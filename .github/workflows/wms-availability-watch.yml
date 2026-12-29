@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/wms-availability-watch.yml'
+      - 'scripts/wms-availability-probe.mjs'
+      - 'tests/wms-availability-probe.test.js'
 
 permissions:
   contents: read
