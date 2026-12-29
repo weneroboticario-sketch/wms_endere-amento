@@ -22,7 +22,7 @@ test('explicit sample writes persist only the supplied new bindings, never cache
 });
 function allocation(decision){
  const state={bindings:[{id:'old',sku:'88688',locationCode:'R03-RK01-L01-D',areaCode:2}],history:[]},writes=[];
- const c=vm.createContext({state,Date,Boolean,normalizeSku:v=>v,normalizeSkuKey:v=>v,normalizeLocation:code=>({valid:true,code}),unique:r=>[...new Set(r)],
+ const c=vm.createContext({state,Date,Boolean,isInvalidAddressingProductScan:raw=>/https?|www\.|:\/\/|%3a%2f%2f/i.test(raw),normalizeSku:v=>v,normalizeSkuKey:v=>v,normalizeLocation:code=>({valid:true,code}),unique:r=>[...new Set(r)],
   findBySku:sku=>state.bindings.filter(b=>b.sku===sku),findByLocation:code=>state.bindings.filter(b=>b.locationCode===code),
   fetchLocationOccupantsForAllocation:async()=>({ok:true,occupants:state.bindings.slice()}),locationExistsInMaster:()=>true,isSameSku:(a,b)=>a===b,
   askLocationConflictDecision:async()=>decision,renderScanResults:()=>{},prepareAnotherLocationScan:()=>{},renderAll:()=>{},setScanMessage:()=>{},

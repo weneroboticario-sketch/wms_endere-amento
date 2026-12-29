@@ -14,6 +14,7 @@ function load(name, dependencies) {
 
 test("SKU 86809 shows its current WMS address without inventing an imported capture address", () => {
   const build = load("buildSkuReplenishmentSuggestion", {
+    IS_CP_ALAMO: false,
     normalizeSku: value => value, findProductName: () => "Lily Elixir",
     classifyReplenishmentSuggestion: () => null, locationKeyFromBinding: binding => binding.locationCode,
     normalizeLocation: code => ({ valid: Boolean(code), code, rua: 1, rack: 4, linha: 2, letra: "G" }),

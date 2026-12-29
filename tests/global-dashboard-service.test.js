@@ -55,8 +55,10 @@ test("an event in tasks does not cancel an in-flight transfer query",async()=>{
 test("login and warehouse switching keep operational loading outside the global path",async()=>{
   const source=await readFile(new URL("../script.js",import.meta.url),"utf8");
   const login=source.slice(source.indexOf("  async function enterAuthenticatedApp("),source.indexOf("  function showLogin("));
-  assert.ok(login.indexOf('if (isGlobalDashboardScope())')<login.indexOf('ensureOperationalCatalog()'));
-  assert.match(login,/showScreen\("globalDashboard"\);[\s\S]*?return;/);
+  const wmsPath=login.slice(login.indexOf("if (!IS_CP_ALAMO) {"),login.indexOf("    if (isGlobalDashboardScope())"));
+  assert.ok(wmsPath.includes("void showScreen(initialScreen)"));
+  assert.match(wmsPath,/if \(!isGlobalDashboardScope\(\) && authState\.currentUser\.role !== "CAIXA"\) \{\s*void ensureOperationalCatalog\(\)/);
+  assert.match(wmsPath,/if \(!isGlobalDashboardScope\(\) && authState\.currentUser\.role !== "CAIXA"\) \{\s*startTaskPolling\(\);\s*startLeaderLiveSync\(\);/);
   const realtime=await readFile(new URL("../src/global-dashboard-view.js",import.meta.url),"utf8");
   assert.doesNotMatch(realtime,/wms_stock_positions/);
   assert.match(realtime,/operacao_tarefas:"tasks"/);

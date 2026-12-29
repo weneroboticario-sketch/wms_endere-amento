@@ -49,7 +49,7 @@ test("access request and user management expose the attendant profile", () => {
 
 test("attendant SKU views expose only store and available warehouse balances", () => {
   assert.match(script, /if \(attendantView\) \{\s*grid\.appendChild\(skuHubTile\("Saldo Loja",[\s\S]*?grid\.appendChild\(skuHubTile\("Quantidade disponivel", formatQty\(suggestion\.captureAvailable\)\)\);/);
-  assert.match(script, /if \(isAttendant\(\)\) \{\s*\$\("skuResultCards"\)\.innerHTML = "";/);
+  assert.match(script, /if \(!IS_CP_ALAMO \|\| isAttendant\(\)\) \{\s*\$\("skuResultCards"\)\.innerHTML = "";/);
   assert.match(script, /\$\("skuResultActions"\)\.hidden = isAttendant\(\);/);
   assert.match(script, /if \(isAttendant\(\)\) \{[\s\S]*?Saldo Loja[\s\S]*?product\.storeBalance[\s\S]*?Quantidade disponivel[\s\S]*?product\.captureBalance[\s\S]*?return;/);
 });
