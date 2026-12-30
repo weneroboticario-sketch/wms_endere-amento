@@ -1,0 +1,287 @@
+/* Fonte de tokens. Media queries não aceitam var(); mantenha os limites em sincronia. */
+:root {
+  --bp-mobile: 760px;
+  --bp-nav: 1024px;
+  --sidebar-width: 248px;
+  --control: 44px;
+  --scan-height: 72px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --shadow: 0 2px 8px #0002;
+  --shadow-strong: 0 12px 36px #0005;
+  --font-ui: Inter, system-ui, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-code: 1.25rem;
+  --text-value: 1.5rem;
+  --text-metric: 2.125rem;
+  --bg: #0b0e13;
+  --surface: #131820;
+  --surface-alt: #1c2531;
+  --surface-raised: #202b39;
+  --soft: var(--surface-alt);
+  --nav: var(--surface);
+  --ink: #eef2f6;
+  --text: var(--ink);
+  --muted: #bcc8d8;
+  --muted-soft: #9baabc;
+  --line: #334153;
+  --border: var(--line);
+  --primary: #60d9ec;
+  --primary-dark: #087488;
+  --focus: #ffd166;
+  --accent: var(--focus);
+  --success: #6ce2ac;
+  --danger: #ff98a6;
+  --warning: #ffd484;
+  --mobile-navy: var(--nav);
+  --mobile-blue: var(--primary-dark);
+  --mobile-bg: var(--bg);
+  --mobile-text: var(--text);
+  --mobile-muted: var(--muted);
+  --mobile-line: var(--line);
+}
+
+@media print {
+  :root { --ink: black; --text: black; --muted: #333; --bg: white; --surface: white; }
+}
+
+/* Camada de integração: as regras essenciais prevalecem sobre os estilos
+   legados por módulo (inclusive os carregados sob demanda e os inline). */
+@layer foundation {
+  @media screen {
+    :root { color-scheme: dark; }
+    :is(body, .content, .login-shell) { background: var(--bg) !important; }
+    :is(.sidebar, .app-header, .mobile-topbar, .mobile-bottom-nav, .mobile-more-menu) {
+      background: var(--nav) !important;
+      color: var(--ink) !important;
+    }
+    :is(.page-title h2, .login-card h2) {
+      color: var(--ink) !important;
+      font-size: var(--text-value) !important;
+      line-height: 1.25 !important;
+    }
+    :is(.panel-header h3, .dashboard-metric-group h3, .login-brand h1, .metric-card strong) {
+      color: var(--ink) !important;
+    }
+    :is(.eyebrow, .link-button, .mobile-secondary-disclosure > summary, .operational-metric-link,
+        .mobile-bottom-nav button[aria-current=page], .scan-flow-step.active) { color: var(--primary) !important; }
+    :is(.login-brand p, .metric-card span, .mobile-record-copy small, .scan-flow-arrow, .muted) {
+      color: var(--muted-soft) !important;
+    }
+    :is(.sku-hub-grid > span, .sku-replenishment-box, .replenishment-card-metrics > span,
+        .transfer-route-flow, .transfer-board-meta > span, .transfer-stage-line > span,
+        .replenishment-product-card, .replenishment-location, .dashboard-sku-result) {
+      background: var(--surface-alt) !important;
+      color: var(--ink) !important;
+      border-color: var(--line) !important;
+    }
+    :is(.sku-hub-title, .sku-hub-grid, .sku-replenishment-box, .transfer-board-card,
+        .replenishment-card, .dashboard-sku-result) :is(strong, p, small) { color: var(--ink) !important; }
+    :is(.sku-hub-title > span, .sku-hub-grid small, .replenishment-queue-search > span,
+        .replenishment-card-main span, .mobile-filter-disclosure > summary),
+    :is(.login-card, .panel, .mobile-disclosure-body, .transfer-filter-grid) label { color: var(--muted) !important; }
+    :is(.mobile-bottom-nav button:not([aria-current=page]), .mobile-record-copy span) { color: var(--muted) !important; }
+    :is(.mobile-page-icon, .desktop-heading-icon, .desktop-metric-icon, .mobile-kpi-icon, .mobile-record-icon) {
+      background: var(--surface-raised) !important;
+      color: var(--primary) !important;
+    }
+
+    :is(button, input, select, textarea, summary, [role=button], a[href], label:has(input:is([type=radio],[type=checkbox]))) {
+      min-height: var(--control) !important;
+      min-width: var(--control) !important;
+      scroll-margin-block: 80px;
+    }
+    a[href]:not([hidden]) { display: inline-flex; align-items: center; }
+    label > :is(input[type=radio],input[type=checkbox]) {
+      min-width: 20px !important;
+      min-height: 20px !important;
+    }
+    label:has(> input:is([type=radio],[type=checkbox])) { cursor: pointer; display: flex; align-items: center; }
+    .replenishment-priority-options span { min-height: var(--control) !important; }
+    :is(:focus-visible, label:has(input[type=radio]:focus-visible), input[type=radio]:focus-visible + span) {
+      outline: 3px solid var(--focus) !important;
+      outline-offset: 2px !important;
+    }
+    :is(.wms-button, .primary-button, .mobile-primary-action, .mobile-compose > summary, .menu-item.active) {
+      background: var(--primary-dark) !important;
+      color: white !important;
+      border-color: transparent !important;
+    }
+    :is(.wms-button, .primary-button, .secondary-button, .danger-button) {
+      border-radius: var(--radius-sm) !important;
+      font-size: var(--text-sm) !important;
+      padding: var(--space-2) var(--space-3) !important;
+      white-space: normal !important;
+      line-height: 1.4;
+    }
+    :is(.secondary-button, .mobile-more-menu button, .scan-flow-step, .scan-message, .inline-status,
+        .replenishment-priority-options span, .operational-board-column, .mobile-disclosure-body) {
+      background: var(--surface-alt) !important;
+      border-color: var(--line) !important;
+      color: var(--ink) !important;
+    }
+    :is(.wms-button, .primary-button, .secondary-button):enabled:hover { filter: brightness(1.18); }
+    :is(.wms-input, input:not([type=checkbox],[type=radio],[type=range],[type=color]), select, textarea) {
+      background-color: var(--bg) !important;
+      color: var(--ink) !important;
+      border-color: var(--line) !important;
+      border-radius: var(--radius-sm) !important;
+      font-size: var(--text-md) !important;
+      max-width: 100%;
+    }
+    ::placeholder { color: var(--muted-soft) !important; opacity: 1; }
+    [data-scan] {
+      height: var(--scan-height) !important;
+      min-height: var(--scan-height) !important;
+      padding-inline: var(--space-3) !important;
+      width: 100%;
+    }
+    :is(.wms-card, .panel, .metric-card, .login-card, .replenishment-card, .transfer-board-card,
+        .mobile-list-card, .mobile-kpi-card, .sku-hub-card, .replenishment-detail-panel,
+        .replenishment-summary-grid > div, .transfer-summary-grid > div, .empty-state) {
+      background: var(--surface) !important;
+      color: var(--ink) !important;
+      border-color: var(--line) !important;
+      border-radius: var(--radius) !important;
+      box-shadow: var(--shadow) !important;
+      min-width: 0;
+    }
+    :is(.replenishment-summary-grid, .transfer-summary-grid) :is(span,strong),
+    .mobile-record-copy strong { color: var(--ink) !important; }
+    :is(.wms-card, .login-card) { padding: var(--space-6); }
+    :is(.wms-status, .status-badge, .mobile-status-badge, .transfer-stage-chip) {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: var(--text-xs) !important;
+      padding: var(--space-1) var(--space-2) !important;
+      border-radius: var(--radius-sm) !important;
+      background: var(--surface-raised) !important;
+      color: var(--ink) !important;
+      overflow-wrap: anywhere !important;
+    }
+    :is(.wms-status,.status-badge,.mobile-status-badge):empty { display: none !important; }
+    :is(.wms-status,.status-badge,.mobile-status-badge,.scan-message,.inline-status) {
+      &:is(.active,.success,.status-concluido) { color: var(--success) !important; }
+      &:is(.pending,.warning,.status-pendente) { color: var(--warning) !important; }
+      &:is(.error,.inactive,.status-cancelado,.status-sem_estoque) { color: var(--danger) !important; }
+    }
+
+    :is(.wms-segments, .mobile-tabs, .transfer-tabs, .replenishment-filters) {
+      background: var(--surface-alt) !important;
+      border-radius: var(--radius) !important;
+      padding: var(--space-2) !important;
+      gap: var(--space-1) !important;
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-inline: contain;
+      > button {
+        color: var(--muted) !important;
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: var(--radius-sm) !important;
+        transition: background-color 150ms ease;
+      }
+      > button:is(.active,[aria-selected=true],[aria-pressed=true]) {
+        color: white !important;
+        background: var(--primary-dark) !important;
+        font-weight: 700 !important;
+      }
+    }
+    .wms-segments { display: flex; }
+    .replenishment-priority-options input:checked + span { background: var(--primary-dark) !important; }
+    :is(.wms-table, .table-wrap) {
+      overflow-x: auto !important;
+      overscroll-behavior-inline: contain;
+      min-width: 0;
+      max-width: 100%;
+      scrollbar-color: var(--muted-soft) var(--surface) !important;
+      table { min-width: max(100%, 42rem) !important; }
+      :is(th, td) {
+        color: var(--ink) !important;
+        background: var(--surface) !important;
+        border-color: var(--line) !important;
+      }
+      th { background: var(--surface-raised) !important; }
+    }
+    :is(.wms-drawer, .warehouse-map-dialog) {
+      position: fixed;
+      inset: 0 0 0 auto;
+      margin: 0;
+      width: min(100%, 420px);
+      max-width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: var(--surface) !important;
+      color: var(--ink) !important;
+      border-color: var(--line) !important;
+      box-shadow: var(--shadow-strong);
+    }
+    body:has(.warehouse-map-dialog[open]) { overflow: hidden; }
+  }
+  @media screen and (max-width: 1024px) {
+    .sidebar { width: min(100%, var(--sidebar-width)) !important; }
+    .sidebar.open { box-shadow: var(--shadow-strong); }
+  }
+  @media screen and (max-width: 760px) {
+    :is(.wms-drawer, .warehouse-map-dialog) { width: 100% !important; }
+    :is(.screen, .panel, .page-title, .panel-header, .mobile-record-body) { overflow-wrap: anywhere; min-width: 0; }
+    :is(.metric-grid, .quick-actions, .scan-grid, .scan-panel .button-row, .input-action:has([data-scan]),
+        .replenishment-card-main, .replenishment-card-metrics, .replenishment-card-footer,
+        .replenishment-summary-grid, .transfer-summary-grid, .wms-order, .mobile-record-body):not([hidden]) {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: var(--space-2) !important;
+      > * { grid-column: auto !important; max-width: 100%; }
+    }
+    .input-action:has([data-scan]) > button { width: 100% !important; }
+    .mobile-bottom-nav button { overflow-wrap: anywhere !important; }
+    .mobile-bottom-nav span { max-width: 100%; letter-spacing: -0.025em; }
+    .mobile-bottom-nav button[aria-current=page] { font-weight: 600 !important; }
+    .mobile-bottom-nav [data-mobile-nav=replenishment] span { font-size: 0.65rem; }
+    :is(.replenishment-filters, .transfer-tabs):not([hidden]) {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      > button { flex: 1 1 9rem !important; white-space: normal !important; }
+    }
+    .operational-panel:has([data-scan]) { padding: var(--space-3) !important; }
+    .mobile-page-header { justify-content: flex-start !important; align-items: center !important; }
+    .metric-card { padding: var(--space-3) !important; }
+    .mobile-kpi-card { min-height: var(--control) !important; }
+    body:has([data-scan]:focus) .mobile-bottom-nav { display: none !important; }
+  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-scan]:focus {
+      background-image: linear-gradient(90deg, transparent, var(--primary), transparent) !important;
+      background-repeat: no-repeat !important;
+      background-size: 40% 2px !important;
+      animation: scan-line 1.8s ease-in-out infinite alternate;
+    }
+    @keyframes scan-line {
+      from { background-position: left bottom; }
+      to { background-position: right bottom; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+    :is(.input-action, [data-scan], .scan-panel, .wms-segments, .mobile-tabs, .transfer-tabs, .replenishment-filters) {
+      &, &::before, &::after, & *, & *::before, & *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  }
+}

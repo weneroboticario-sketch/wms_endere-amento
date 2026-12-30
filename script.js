@@ -73,6 +73,7 @@ import { findPendingOwnDuplicate, summarizeOpenReplenishment } from "./src/reple
 import { isGlobalAdministrator, isGlobalView } from "./src/global-dashboard-service.js";
 import { mountGlobalDashboard } from "./src/global-dashboard-view.js";
 import { mountStockOverview, canViewStockOverview } from "./src/stock-overview.js";
+import { openDetailPanel } from "./src/detail-panel.js";
 import { initializeWmsMobile } from "./src/wms-mobile.js";
 import { mountProductPhoto, mountVerificationAction, mountVerificationQueue, openStockVerification } from "./src/stock-verification.js";
 import "./src/stock-verification.css";
@@ -11068,7 +11069,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     });
     dialog.addEventListener("close", () => dialog.remove(), {once:true});
     result.append(dialog);
-    dialog.showModal();
+    openDetailPanel(dialog);
   }
 
   const replenishmentBoardStates = [
@@ -12288,7 +12289,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       trigger.setAttribute("aria-expanded", "false");
       if (trigger.isConnected) trigger.focus({preventScroll:true});
     }, {once:true});
-    dialog.showModal();
+    openDetailPanel(dialog);
   }
 
   async function handleReplenishmentActionClick(event) {

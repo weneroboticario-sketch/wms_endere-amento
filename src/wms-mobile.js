@@ -13,6 +13,35 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
   const screens=["consultaSku","reposicao","transferencias"].map($).filter(Boolean);
   const header=document.querySelector(".mobile-topbar"),sidebar=$("sidebar"),appHeader=document.querySelector(".app-header");
   if(!header||!sidebar||screens.length!==3)return;
+  const menuToggle = $("menuToggle");
+  function syncMenu() {
+    const open = sidebar.classList.contains("open");
+    menuToggle?.setAttribute("aria-expanded", String(open));
+    menuToggle?.setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
+  }
+  menuToggle?.setAttribute("aria-controls", sidebar.id);
+  new window.MutationObserver(syncMenu).observe(sidebar, {attributes:true, attributeFilter:["class"]});
+  syncMenu();
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && sidebar.classList.contains("open") && !document.querySelector("dialog[open]")) {
+      sidebar.classList.remove("open");
+      menuToggle?.focus();
+    }
+  });
+  // Recentrar somente se o teclado ou o cabeçalho encobrir o leitor.
+  function revealScanner() {
+    const input = document.activeElement;
+    if (!media.matches || !input?.matches("[data-scan]")) return;
+    const bounds = input.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = (viewport?.offsetTop || 0) + header.offsetHeight;
+    const bottom = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight) - nav.offsetHeight;
+    if (bounds.top < top || bounds.bottom > bottom) {
+      window.scrollBy({top: (bounds.top + bounds.bottom - top - bottom) / 2, behavior: "instant"});
+    }
+  }
+  window.visualViewport?.addEventListener("resize", revealScanner);
+  document.addEventListener("focusin", () => window.requestAnimationFrame(revealScanner));
   const desktopMark=sidebar.querySelector(".brand-mark");
   if(desktopMark){const mark=icon(Box,34);mark.classList.add("desktop-brand-icon");desktopMark.append(mark);}
   sidebar.querySelectorAll(".menu-item[data-screen]").forEach(item=>{
@@ -141,7 +170,7 @@ export function initializeWmsMobile({navigate,canAccess,isAuthenticated}){
     const active=document.querySelector(".screen.active")?.id;
     nav.querySelectorAll("[data-mobile-nav]").forEach(item=>{const key=item.dataset.mobileNav;const target=key==="home"?(canAccess("globalDashboard")?"globalDashboard":"dashboard"):key==="capture"?"bipagem":key==="replenishment"?"reposicao":key==="search"?"consultaSku":key==="communication"?"comunicacao":null;item.hidden=!!target&&!canAccess(target);const selected=key==="more"?active==="transferencias":key==="home"?["dashboard","globalDashboard"].includes(active):active===target;item.setAttribute("aria-current",selected?"page":"false");});
     nav.style.gridTemplateColumns="repeat("+[...nav.children].filter(item=>!item.hidden).length+",minmax(0,1fr))";
-    nav.querySelector('[data-mobile-nav="more"] span').textContent=active==="transferencias"?"Transferências":"Mais";
+    nav.querySelector('[data-mobile-nav="more"]').title=active==="transferencias"?"Transferências":"Mais";
     if(mobile){
       for(const [node] of records)if(!node.isConnected)records.delete(node);
       $("replenishmentList")?.querySelectorAll(":scope>.replenishment-card").forEach(node=>compactRecord(node,"replenishment"));

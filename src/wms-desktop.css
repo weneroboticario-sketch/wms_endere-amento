@@ -1,10 +1,5 @@
 .desktop-nav-icon,.desktop-brand-icon,.desktop-heading-icon,.desktop-metric-icon{display:none}
 @media (min-width: 761px) {
-  .wms-mobile-v1 {
-    --bg:#F4F7FB;--line:#DFE7F1;--primary:#0866F5;--primary-dark:#0755CD;
-    --nav:#082B4B;--ink:#10213A;--text:#10213A;--muted:#506782;
-    --sidebar-width:232px;
-  }
   .wms-mobile-v1 .content{background:#F4F7FB;padding:20px 24px;min-width:0}
   .wms-mobile-v1 .sidebar{background:#082B4B;border:0;box-shadow:none}
   .wms-mobile-v1 .sidebar>.brand{padding-bottom:20px;border-bottom:1px solid #ffffff24}
