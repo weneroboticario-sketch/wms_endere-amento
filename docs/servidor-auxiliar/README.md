@@ -84,3 +84,11 @@ WMS_EDGE_DATA="$HOME/.local/share/wms-edge/data" node "$HOME/.local/share/wms-ed
 A origem HTTPS de eventos e a chave pública age precisam ser aprovadas e configuradas em data/config.json. A instalação deixa pull.enabled e backup.enabled como false. Quando habilitado, o pull usa data/pull.token e o contrato do fluxo por depósito descrito acima. O backup usa o age instalado no aparelho, mantém o arquivo criptografado e grava um checksum. Durante a criptografia, a cópia SQLite temporária fica no diretório privado. Proteja a identidade age em outro lugar e valide a restauração e a segunda mídia antes de depender da cópia.
 
 O Guardian público continua monitorando o site e o Supabase. A sondagem local do celular fica disponível no Termux. Um monitor externo do aparelho exige um canal de heartbeat de saída autorizado. A API local permanece em loopback.
+
+## Piloto HTTPS sem dependência do computador
+
+A função wms-edge-captacao-vdcg valida um token próprio antes de consultar o projeto WMS. A consulta é GET, restrita a até 25 IDs autorizados, Captação VDCG e posições ativas. Os filtros de origem e depósito são fixos no servidor. A chave administrativa usada pelo Supabase fica no ambiente da função. O POCO recebe apenas o token exclusivo do piloto.
+
+O cliente watch-capture-internet.mjs espera a credencial em data/internet-vdcg.token. Ele mantém internet-vdcg.sqlite separado do piloto USB, consulta a cada 15 minutos após sucesso e usa espera progressiva em falhas. Uma falha preserva a réplica. No retorno da conexão, apenas diferenças são aplicadas ao SQLite. Posições que deixam de aparecer são retiradas apenas da réplica local.
+
+Para ativar em produção, conferir a cota do projeto, configurar o hash SHA-256 do token e a lista de IDs autorizados, publicar a função no projeto WMS e provisionar a credencial no perfil privado do Termux. O agendamento no próprio POCO deve usar um único processo com flock. Só desative a tarefa USB depois da validação por Wi-Fi e rede móvel. A etapa atual não ativa nenhum desses serviços em produção.
