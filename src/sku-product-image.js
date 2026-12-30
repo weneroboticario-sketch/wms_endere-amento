@@ -1,3 +1,4 @@
+import {photoContext, showPhoto} from './collector-photos.js';
 /** Image display is independent of confirmed stock and address reads. */
 let requestNumber=0;
 export async function showOfficialSkuImage({client,root,sku,name}){
@@ -14,18 +15,21 @@ export async function showOfficialSkuImage({client,root,sku,name}){
  wrap.append(caption);
  root.prepend(wrap);
  try{
-  const {data,error}=await client.from('wms_product_images').select('image_url').eq('sku',String(sku)).maybeSingle();
+  const cache=photoContext(sku,'official');
+  const cached=cache && await cache.read();
+  const {data,error}=cached ? {data:{image_url:cached.url}} : await client.from('wms_product_images').select('image_url').eq('sku',String(sku)).maybeSingle();
   if(ticket!==requestNumber||!wrap.isConnected)return;
   if(error||!data?.image_url)return;
   const parsed=new URL(data.image_url);
   if(parsed.protocol!=='https:'||!parsed.hostname.endsWith('gbmedia.com.br'))return;
   const photo=document.createElement('img');
-  photo.src=parsed.href;
+
   photo.alt='Imagem do produto '+sku;
   photo.loading='lazy';
   photo.decoding='async';
   photo.style.cssText='width:76px;height:76px;object-fit:contain;flex-shrink:0;border-radius:8px';
   photo.onerror=()=>photo.remove();
+  showPhoto(photo,{image_url:parsed.href},cache,cached);
   wrap.prepend(photo);
  }catch{/* A photo must never prevent SKU/stock consultation. */}
 }

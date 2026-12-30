@@ -1,3 +1,5 @@
+import { enabled as collectorEnabled, mountCollector } from "./src/collector.js";
+import { attachPhotoCache } from "./src/collector-photos.js";
 import { buildWarehouseMap, renderWarehouseMap } from "./src/warehouse-map.js";
 import { createPackingScanQueue } from "./src/packing-scan-queue.js";
 import { createReplenishmentOutbox, replenishmentOutboxScope, sendPendingReplenishment } from "./src/replenishment-outbox.js";
@@ -624,6 +626,10 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if (!IS_CP_ALAMO) {
       try { prepareCompactReplenishment(); initializeWmsMobile({ navigate: showScreen, canAccess: canAccessScreen, isAuthenticated: function () { return Boolean(authState.currentUser); } }); }
       catch (error) { recordPerformanceError("interface-mobile", error); }
+    }
+    if (collectorEnabled && !IS_CP_ALAMO) {
+      localCollector = mountCollector({scope: collectorScope, online: canUseNetwork, send: sendScanHistory});
+      attachPhotoCache(localCollector);
     }
     bindSessionInactivityMonitor();
     bindTaskAudioUnlock();
@@ -1258,6 +1264,27 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       showToast("Voce esta offline. Os dados podem estar desatualizados.", "warning");
     }
     if (!offline) localCacheState.warned = false;
+  }
+
+  var localCollector;
+  function collectorScope() {
+    var user = authState.currentUser;
+    var code = activeWarehouseCode();
+    if (!document.body.classList.contains("auth-unlocked") || !user?.id || !authState.currentSession ||
+        !code || isGlobalDashboardScope() || !userCanAccessWarehouse(user, code) ||
+        (!user.warehouseAccessConfirmed && !isGlobalAdminUser(user))) return null;
+    return JSON.stringify([import.meta.env.VITE_SUPABASE_URL, user.id, code]);
+  }
+
+  async function sendScanHistory(items, scope) {
+    function checkScope() {
+      if (collectorScope() !== scope || !isSupabaseReady() || !historySchemaAvailable || !canUseNetwork()) {
+        throw new Error("Sincronização de bipagens suspensa.");
+      }
+    }
+    checkScope();
+    if (items.some(item => item.warehouseCode !== activeWarehouseCode())) throw new Error("Estoque divergente.");
+    await upsertInChunks("wms_history", items.map(toDbHistory), "id", null, checkScope);
   }
 
   function canUseNetwork() {
@@ -6965,11 +6992,12 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     return;
   }
 
-  async function upsertInChunks(tableName, rows, onConflict, onProgress) {
+  async function upsertInChunks(tableName, rows, onConflict, onProgress, checkScope) {
     var chunkSize = tableName === "wms_stock_positions" ? 80 : 200;
     for (var i = 0; i < rows.length;) {
       var chunk = rows.slice(i, i + chunkSize);
       var response = await runSupabaseRequestWithRetry("upsert-" + tableName, function () {
+        if (checkScope) checkScope();
         return supabaseDb.from(tableName).upsert(chunk, onConflict ? { onConflict: onConflict } : undefined);
       });
       if (response.error && isSupabaseTransientNetworkError(response.error) && chunkSize > 20) {
@@ -7894,6 +7922,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function renderActiveWarehouseUi() {
+    localCollector?.update();
     var code = activeWarehouseCode();
     var globalScope = isGlobalDashboardScope();
     document.body.classList.toggle("global-dashboard-scope", globalScope);
@@ -10186,6 +10215,14 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
     if (!getAreaByCode(areaCode)) areaCode = 1;
 
+    if (localCollector && !canUseNetwork()) {
+      var reading = createHistoryItem("Prateleira consultada", sku, parsed.code, "Bipagem offline. Endereçamento não confirmado.");
+      var stored = await localCollector.record([reading]);
+      setScanMessage(stored
+        ? "Leitura salva no aparelho. Endereço não alterado. Confirme novamente com conexão."
+        : "Leitura não salva. Mantenha os campos e tente novamente com conexão.", "warning");
+      return;
+    }
     if (editingId) {
       var edited = await allocateSkuToLocation(sku, parsed, areaCode, editingId);
       if (!edited.ok) {
@@ -10221,8 +10258,13 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       rejectInvalidAddressingProductScan(sku);
       return { ok: false, message: "Link HTTP não é um SKU válido. Endereçamento cancelado.", type: "warning" };
     }
+    var collectorKey = typeof localCollector !== "undefined" && localCollector?.scope();
     var occupancyCheck = await fetchLocationOccupantsForAllocation(parsed.code);
     if (!occupancyCheck.ok) {
+      if (collectorKey && collectorKey === localCollector.scope()) {
+        await localCollector.record([createHistoryItem("Prateleira consultada", sku, parsed.code,
+          "Leitura sem confirmação de ocupação. Endereçamento não realizado.")]);
+      }
       return {
         ok: false,
         message: "Não foi possível verificar se a prateleira está ocupada: " + occupancyCheck.message + ". Tente novamente.",
@@ -10359,6 +10401,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     setScanMessage("Salvando no Supabase...", "warning");
     var expectedOccupants = buildAddressingOccupantSnapshot(occupancyCheck.occupants);
     var saved = await persistAllocationChange(binding, idsToRemove, historyItems, expectedOccupants);
+    if (collectorKey && saved.ok) await localCollector.record(historyItems, !historySchemaAvailable, collectorKey);
     if (saved.conflict) {
       renderScanResults(saved.occupants);
       prepareAnotherLocationScan();
@@ -23584,7 +23627,11 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
   }
 
   function addHistory(action, sku, location, details) {
-    state.history.push(createHistoryItem(action, sku, location, details));
+    var item = createHistoryItem(action, sku, location, details);
+    state.history.push(item);
+    if (localCollector && (action === "SKU consultado" || action === "Prateleira consultada")) {
+      void localCollector.record([item]);
+    }
     if (state.history.length > 1000) {
       state.history = state.history.slice(state.history.length - 1000);
     }

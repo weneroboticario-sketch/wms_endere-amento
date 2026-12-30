@@ -1,3 +1,4 @@
+import {photoContext, showPhoto} from './collector-photos.js';
 
 import { getCatalogProductReference, isAllowedProductImage } from './catalog-product-images.js';
 
@@ -44,7 +45,8 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
   if(compact){box.classList.add("wms-product-photo-compact");box.hidden=true;}
   const active=()=>box.isConnected&&ctx.isCurrent();
   const key=ctx.actor+":"+sku;
-  const draw=row=>{
+  const cache=photoContext(sku,'reference');
+  const draw=(row,cached)=>{
     if(!active())return;
     visual.replaceChildren();
     if(row&&safeImage(row,sku)){
@@ -53,12 +55,18 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
       else if(row.source_product_name)img.title="Foto oficial: "+row.source_product_name+(row.match_type==='REVIEWED_NAME'?" • referência associada por nome e características":"");
       img.addEventListener("error",()=>{const fallback=getCatalogProductReference(sku);if(fallback&&row!==fallback){draw(fallback);return;}visual.replaceChildren();if(compact)box.hidden=true;else el("span","Foto indisponível. Confira pelo código.",visual,"muted");},{once:true});
       if(compact)box.hidden=false;
-      img.src=row.image_url;
+      showPhoto(img,row,cache,cached);
     }else if(compact)box.hidden=true;
     else el("span","Sem foto validada para este SKU",visual,"muted");
   };
   const load=async()=>{
     try{
+      const local=cache && await cache.read();
+      if(local){
+        const saved={image_url:local.url,source_url:local.source};
+        const row=safeImage(saved,sku)?saved:getCatalogProductReference(sku);
+        if(row?.image_url===local.url){draw(row,local);return;}
+      }
       let cached=photoCache.get(key);
       if(!cached||Date.now()-cached.at>60000){
         const promise=result(ctx,ctx.client.from("wms_product_images").select("sku,image_url,source_url").eq("sku",sku).maybeSingle());
@@ -81,6 +89,7 @@ export function mountProductPhoto(host,ctx,rawSku,{editable=false,compact=false,
         const row={sku,image_url:url.value.trim(),source_url:source.value.trim(),updated_at:new Date().toISOString()};
         if(!safeImage(row,sku))throw new Error("Use a foto oficial do mesmo SKU na CDN GB e a página oficial da marca.");
         this.disabled=true;await result(ctx,ctx.client.from("wms_product_images").upsert(row));
+        if(cache) await Promise.all([cache.forget(),photoContext(sku,'official')?.forget()]);
         photoCache.delete(key);await load();showStatus(message,"Foto vinculada ao SKU "+sku+".");
       }catch(e){showStatus(message,e.message,true);}finally{this.disabled=false;}
     });
