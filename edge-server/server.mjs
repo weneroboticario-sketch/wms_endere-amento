@@ -1,0 +1,81 @@
+import { Buffer } from "node:buffer";
+import { setInterval, clearInterval } from "node:timers";
+import { createServer } from "node:http";
+import { timingSafeEqual } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { openReplica } from "./sync/replica.mjs";
+import { pullChanges } from "./sync/pull.mjs";
+import { backupReplica } from "./backup/replica.mjs";
+
+export function createEdgeServer({ replica, token, status }) {
+  if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Token local inválido.");
+  const expected = Buffer.from("Bearer " + token);
+  return createServer({ requestTimeout: 5000, headersTimeout: 5000 }, (request, response) => {
+    const send = (http, value) => {
+      response.writeHead(http, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      response.end(JSON.stringify(value));
+    };
+    const actual = Buffer.from(request.headers.authorization ?? "");
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return send(401, { error: "Acesso negado." });
+    if (request.method !== "GET") return send(405, { error: "Somente leitura." });
+    let url;
+    try { url = new URL(request.url, "http://127.0.0.1"); } catch { return send(400, { error: "Requisição inválida." }); }
+    if (url.pathname === "/health") return send(200, { ...status(), cursor: replica.cursor() });
+    if (url.pathname !== "/position") return send(404, { error: "Rota inexistente." });
+    const id = url.searchParams.get("id");
+    if (!id || id.length > 160) return send(400, { error: "Identificador inválido." });
+    const row = replica.get(id);
+    return row ? send(200, { source: "replica-local", row }) : send(404, { error: "Posição indisponível na réplica." });
+  });
+}
+
+async function run() {
+  const data = process.env.WMS_EDGE_DATA;
+  if (!data) throw new Error("Diretório privado obrigatório.");
+  const config = JSON.parse(await readFile(join(data, "config.json"), "utf8"));
+  const token = (await readFile(join(data, "api.token"), "utf8")).trim();
+  const database = join(data, "stock.sqlite");
+  const replica = openReplica(database, config.warehouse);
+  const state = { status: "ok", sync: "disabled", backup: "disabled", lastSync: null, lastBackup: null };
+  const server = createEdgeServer({ replica, token, status: () => ({ ...state }) });
+  const interval = config.intervalMs ?? 300_000;
+  if (!Number.isSafeInteger(interval) || interval < 60_000 || interval > 86_400_000) throw new Error("Intervalo inválido.");
+  let busy = false;
+  let stopped = false;
+  async function tick() {
+    if (stopped || busy) return;
+    busy = true;
+    try {
+      if (config.pull?.enabled === true) {
+        try {
+          const key = (await readFile(join(data, "pull.token"), "utf8")).trim();
+          await pullChanges(replica, { url: config.pull.url, warehouse: config.warehouse, token: key });
+          state.sync = "ok";
+          state.lastSync = new Date().toISOString();
+        } catch { state.sync = "degraded"; }
+      }
+      if (config.backup?.enabled === true && (!state.lastBackup || Date.now() - Date.parse(state.lastBackup) >= 86_400_000)) {
+        try {
+          await backupReplica({ database, directory: join(data, "backups"), recipient: config.backup.recipient });
+          state.backup = "ok";
+          state.lastBackup = new Date().toISOString();
+        } catch { state.backup = "degraded"; }
+      }
+    } finally { busy = false; }
+  }
+  const timer = setInterval(tick, interval);
+  server.listen(config.port ?? 8686, "127.0.0.1", () => { void tick(); });
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, () => {
+      stopped = true;
+      clearInterval(timer);
+      server.close(() => process.exit(0));
+    });
+  }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  run().catch(() => { console.error("Falha ao iniciar WMS Edge. Verifique a configuração local."); process.exitCode = 1; });
+}

@@ -64,3 +64,23 @@ O diagnóstico do aparelho define a escolha do armazenamento e dos agendamentos.
 O módulo edge-server/sync/replica.mjs usa SQLite do Node 24. Cada lote aplica as alterações e avança o checkpoint na mesma transação. A réplica mantém a sequência por depósito, aceita repetição já confirmada, trata exclusões explícitas e rejeita lacunas. O arquivo SQLite deve permanecer no armazenamento privado do Termux.
 
 O contrato exige um fluxo autenticado e imutável com sequência contígua **por depósito**. O produtor remoto, as permissões e o bootstrap com snapshot consistente ainda precisam ser implementados. Uma lacuna interrompe a aplicação local e exige reconciliação antes de avançar. Essa réplica serve para consulta auxiliar, sem publicar saldos.
+
+## Pacote instalável no POCO C65
+
+Transfira instalar-wms-edge.sh para Downloads e permita acesso aos arquivos no Termux. Execute:
+
+```sh
+bash ~/storage/downloads/instalar-wms-edge.sh
+```
+
+O instalador usa o Node e o flock existentes ou instala os pacotes correspondentes quando ausentes. Ele valida o SQLite integrado antes de criar o diretório privado. Uma instalação anterior reconhecida interrompe o procedimento. O aplicativo Termux:Boot precisa estar instalado separadamente, ser aberto ao menos uma vez e ter permissão para iniciar em segundo plano. O script instala um único gancho de boot e inicia o supervisor sem esperar a próxima reinicialização.
+
+A API escuta em 127.0.0.1:8686 e exige o token local. Apenas consultas são aceitas. Use o diagnóstico do Guardian no próprio aparelho, sem mostrar o token:
+
+```sh
+WMS_EDGE_DATA="$HOME/.local/share/wms-edge/data" node "$HOME/.local/share/wms-edge/guardian-local.mjs"
+```
+
+A origem HTTPS de eventos e a chave pública age precisam ser aprovadas e configuradas em data/config.json. A instalação deixa pull.enabled e backup.enabled como false. Quando habilitado, o pull usa data/pull.token e o contrato do fluxo por depósito descrito acima. O backup usa o age instalado no aparelho, mantém o arquivo criptografado e grava um checksum. Durante a criptografia, a cópia SQLite temporária fica no diretório privado. Proteja a identidade age em outro lugar e valide a restauração e a segunda mídia antes de depender da cópia.
+
+O Guardian público continua monitorando o site e o Supabase. A sondagem local do celular fica disponível no Termux. Um monitor externo do aparelho exige um canal de heartbeat de saída autorizado. A API local permanece em loopback.
