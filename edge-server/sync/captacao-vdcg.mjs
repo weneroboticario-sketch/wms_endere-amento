@@ -43,7 +43,8 @@ export function applyCaptureDelta(path, { from, events }) {
   const replica = openReplica(path, warehouse);
   try {
     const cursor = replica.cursor();
-    if (cursor < from || cursor > from + events.length) throw new Error("Checkpoint local incompatível.");
+    if (cursor < from) throw new Error("Checkpoint local incompatível.");
+    if (cursor >= from + events.length) return cursor;
     for (let index = 0; index < events.length; index += 500) replica.apply(events.slice(index, index + 500));
     return replica.cursor();
   } finally { replica.close(); }
