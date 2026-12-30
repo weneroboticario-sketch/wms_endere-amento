@@ -58,3 +58,9 @@ Os lotes de limpeza de produção estão pausados após timeouts na resolução 
 ## Próximas verificações
 
 O diagnóstico do aparelho define a escolha do armazenamento e dos agendamentos. A sincronização incremental deve considerar cursor composto, checkpoint transacional, reconciliação e eventos explícitos de exclusão antes de habilitar cópias automáticas. O painel administrativo deve usar autenticação, autorização e auditoria, com os estados reais do aparelho e sem exposição do PostgreSQL.
+
+## Réplica incremental local
+
+O módulo edge-server/sync/replica.mjs usa SQLite do Node 24. Cada lote aplica as alterações e avança o checkpoint na mesma transação. A réplica mantém a sequência por depósito, aceita repetição já confirmada, trata exclusões explícitas e rejeita lacunas. O arquivo SQLite deve permanecer no armazenamento privado do Termux.
+
+O contrato exige um fluxo autenticado e imutável com sequência contígua **por depósito**. O produtor remoto, as permissões e o bootstrap com snapshot consistente ainda precisam ser implementados. Uma lacuna interrompe a aplicação local e exige reconciliação antes de avançar. Essa réplica serve para consulta auxiliar, sem publicar saldos.
