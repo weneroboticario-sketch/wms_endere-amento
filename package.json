@@ -11,7 +11,7 @@
     "dev:lan": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint script.js src api scripts tests vite.config.js eslint.config.js",
+    "lint": "eslint script.js src api scripts edge-server tests vite.config.js eslint.config.js",
     "test": "node --experimental-strip-types --test --test-isolation=none tests/*.test.js tests/excellence/*.test.js",
     "auth:provision": "node scripts/provision-auth-users.mjs"
   },

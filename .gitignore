@@ -6,3 +6,14 @@ tmp/
 .env.local
 .env.*.local
 public/magazine-assets/
+
+
+# Artefatos privados do servidor auxiliar
+edge-server/.local/
+edge-server/**/*.dump
+edge-server/**/*.dump.age
+edge-server/**/*.partial
+edge-server/**/*.sqlite*
+edge-server/**/manifest.json
+edge-server/**/pgpass.conf
+edge-server/**/age-identity.txt
