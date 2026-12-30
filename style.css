@@ -1,38 +1,4 @@
-:root {
-  --bg: #eef3f8;
-  --surface: #ffffff;
-  --surface-alt: #eaf1f7;
-  --surface-raised: #f8fbfd;
-  --ink: #07111f;
-  --text: #07111f;
-  --muted: #4c5d70;
-  --muted-soft: #718096;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.25rem;
-  --text-code: 1.25rem;
-  --text-value: 1.5rem;
-  --text-metric: 2.125rem;
-  --line: #cfdbe7;
-  --border: #cfdbe7;
-  --primary: #087d8f;
-  --primary-dark: #075e6d;
-  --accent: #f4b23b;
-  --success: #0b704c;
-  --danger: #c92f2f;
-  --warning: #956100;
-  --nav: #0b2430;
-  --soft: #edf4fa;
-  --shadow: 0 2px 8px rgba(10, 34, 50, 0.04);
-  --shadow-strong: 0 4px 12px rgba(10, 34, 50, 0.08);
-  --radius: 8px;
-  --radius-sm: 6px;
-  --sidebar-width: 264px;
-}
+@import "./src/design-system.css";
 
 * {
   box-sizing: border-box;
@@ -51,7 +17,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Inter", "Segoe UI", Roboto, Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   letter-spacing: 0;
   font-size: var(--text-md);
   line-height: 1.45;
@@ -4904,10 +4870,6 @@ tbody tr:hover td {
 }
 
 @media (max-width: 1280px) and (min-width: 761px) {
-  :root {
-    --sidebar-width: 236px;
-  }
-
   .content {
     padding: 16px;
   }
@@ -6964,7 +6926,7 @@ body.role-atendente .replenishment-layout {
 .warehouse-map-dialog::backdrop { background: #10243b66; }
 .warehouse-map-dialog button { margin: 4px; }
 
-.wms-operational-layout { font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.wms-operational-layout { font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
 .wms-operational-layout .operational-nav-toggle { margin: 0 8px 10px; }
 @media (min-width: 1025px) {
   .wms-operational-layout.operational-nav-collapsed { --sidebar-width: 74px; }
