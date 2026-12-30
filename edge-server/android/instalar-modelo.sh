@@ -5,6 +5,11 @@ umask 077
 root="$HOME/.local/share/wms-edge"
 boot="$HOME/.termux/boot/40-wms-edge"
 for path in "$root" "$HOME/wms-edge" "$HOME/wms-edge-server" "$HOME/wms-server" "$boot"; do
+  if [[ "$path" == "$HOME/wms-server" && -d "$path" && ! -L "$path" ]]; then
+    if first_entry="$(find "$path" -mindepth 1 -maxdepth 1 -print -quit)" && [[ -z "$first_entry" ]]; then
+      continue
+    fi
+  fi
   if [[ -e "$path" || -L "$path" ]]; then
     echo 'Instalação ou configuração WMS existente. Preserve a instalação e compare antes de atualizar.' >&2
     exit 2
