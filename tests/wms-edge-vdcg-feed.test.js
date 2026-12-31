@@ -18,7 +18,9 @@ test("VDCG feed publishes scoped changes and preserves sequence across pages", a
         codigo_material text default 'SKU-FICTICIO', nome_material text default 'Teste',
         codigo_endereco text default 'R01', total_fisico numeric default 1,
         total_alocado numeric default 0, total_disponivel numeric default 1,
-        updated_at timestamptz default now()
+        updated_at timestamptz default now(), created_at timestamptz default now(),
+        estacao text, rack text, linha text, coluna text, batch_id text,
+        last_seen_batch_id text, is_sellable boolean default true
       );
       insert into public.wms_stock_positions(id, warehouse_code, source_type, active) values
         ('a','VDCG','CAPTACAO',true), ('b','VDCG','LOJA',true),

@@ -28,9 +28,11 @@ begin
   end if;
   if old_id is not null and old_id = new_id
       and row(old.codigo_material, old.codigo_endereco, old.total_fisico,
-          old.total_alocado, old.total_disponivel, old.nome_material)
+          old.total_alocado, old.total_disponivel, old.nome_material, old.estacao, old.rack,
+          old.linha, old.coluna, old.is_sellable, old.batch_id, old.last_seen_batch_id)
       is not distinct from row(new.codigo_material, new.codigo_endereco, new.total_fisico,
-          new.total_alocado, new.total_disponivel, new.nome_material) then
+          new.total_alocado, new.total_disponivel, new.nome_material, new.estacao, new.rack,
+          new.linha, new.coluna, new.is_sellable, new.batch_id, new.last_seen_batch_id) then
     return null;
   end if;
   if old_id is not null and old_id is distinct from new_id then
@@ -95,6 +97,9 @@ language sql stable security definer set search_path = '' as $$
       'codigo_material', stock.codigo_material, 'nome_material', stock.nome_material,
       'codigo_endereco', stock.codigo_endereco, 'total_fisico', stock.total_fisico,
       'total_alocado', stock.total_alocado, 'total_disponivel', stock.total_disponivel,
+      'active', stock.active, 'is_sellable', stock.is_sellable, 'batch_id', stock.batch_id,
+      'last_seen_batch_id', stock.last_seen_batch_id, 'created_at', stock.created_at,
+      'estacao', stock.estacao, 'rack', stock.rack, 'linha', stock.linha, 'coluna', stock.coluna,
       'updated_at', stock.updated_at
     ) end
   from (

@@ -18974,13 +18974,34 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     }
   }
 
-  async function fetchSkuStockDirect(sku, warehouse, signal) {
-    var read = function(columns) {
+  async function fetchSkuStockDirect(sku, warehouse, signal, onReplica) {
+    var read = function(columns, sources = ["CAPTACAO","LOJA"]) {
       return supabaseDb.from("wms_stock_positions").select(columns)
         .eq("warehouse_code",warehouse).eq("active",true).eq("archived",false)
-        .in("source_type",["CAPTACAO","LOJA"]).in("codigo_material",stockSkuQueryValues([sku]))
+        .in("source_type",sources).in("codigo_material",stockSkuQueryValues([sku]))
         .limit(300).abortSignal(signal);
     };
+    if (!IS_CP_ALAMO && warehouse === "VDCG" && import.meta.env.VITE_WMS_VDCG_REPLICA === "true" && /^\d{1,20}$/.test(sku)) {
+      try {
+        const { data } = await supabaseDb.auth.getSession();
+        if (data.session?.access_token && !signal.aborted) {
+          const replica = await fetch("/api/wms-vdcg-replica?sku=" + encodeURIComponent(sku), {
+            headers: { Authorization: "Bearer " + data.session.access_token },
+            signal: window.AbortSignal.any([signal, window.AbortSignal.timeout(2200)])
+          });
+          if (replica.ok) {
+            const snapshot = await replica.json();
+            const store = await read(stockPositionSelectColumns(), ["LOJA"]);
+            if (!store.error && !signal.aborted && Array.isArray(snapshot.rows)) {
+              onReplica?.(snapshot.asOf);
+              return snapshot.rows.concat(store.data || []).map(fromDbStockPosition);
+            }
+          }
+        }
+      } catch {
+        // The official read below handles both replica unavailability and cancellation.
+      }
+    }
     var response = await read(stockPositionSelectColumns());
     if (response.error && isMissingColumnError(response.error) && !signal.aborted) response=await read(stockPositionLegacySelectColumns());
     if (response.error) throw response.error;
@@ -19021,7 +19042,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     if(!sku){resetSkuSearchView();setStatus("skuSearchStatus","Informe ou bipe um SKU.","error");return;}
     var start=performance.now();
     lastSkuSearch=sku;
-    var locations=findBySku(sku), addressConfirmed=false, stockFinished=false, stockSuggestion=null, stockError="";
+    var locations=findBySku(sku), addressConfirmed=false, stockFinished=false, stockSuggestion=null, stockError="", replicaAt="";
     var cacheKey=[actor,warehouse,authState.currentUser.role,normalizeSkuKey(sku)].join(":");
     var recent=skuRecentStock.get(cacheKey);
     // Existing memory cache is useful for displaying a last-known balance, never for authorizing new replenishment.
@@ -19049,7 +19070,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       renderSkuOperationalHub(sku,locations,view,stockError,{addressConfirmed:addressConfirmed,cachedStock:fallback,cachedAt:fallback?recent.at:""});
       void showOfficialSkuImage({client:supabaseDb,root:$("skuOperationalHub"),sku:sku,name:findProductName(sku)||(locations[0]&&locations[0].productName)});
       var failedStatus = canUseNetwork() ? "Não foi possível confirmar o saldo no servidor. Atualize a consulta." : "Sem conexão. Atualize a consulta quando a conexão voltar.";
-      setStatus("skuSearchStatus",stockError?(fallback?"Saldo local (não confirmado). "+failedStatus:failedStatus):(addressConfirmed||isAttendant()?"Saldo consultado.":"Saldo consultado; endereço WMS ainda não confirmado."),stockError||(!addressConfirmed&&!isAttendant())?"warning":"success");
+      setStatus("skuSearchStatus",stockError?(fallback?"Saldo local (não confirmado). "+failedStatus:failedStatus):replicaAt?"Captação consultada na réplica.":(addressConfirmed||isAttendant()?"Saldo consultado.":"Saldo consultado; endereço WMS ainda não confirmado."),stockError||(!addressConfirmed&&!isAttendant())?"warning":"success");
       $("skuResultActions").hidden=isAttendant();
     };
     if(!isSupabaseReady()||!canUseNetwork()){
@@ -19062,7 +19083,9 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
     var stockRead=(async function(){
       var positions;
       try {
-        positions=await skuReadWithRecovery(controller.signal,current,function(signal){return fetchSkuStockDirect(sku,warehouse,signal);});
+        positions=await skuReadWithRecovery(controller.signal,current,function(signal){
+          return fetchSkuStockDirect(sku,warehouse,signal,function(asOf){replicaAt=asOf;});
+        });
         if(!current())return;
         stockSuggestion=buildStockSuggestion(sku,0,positions,warehouse);
       } catch(error) {
