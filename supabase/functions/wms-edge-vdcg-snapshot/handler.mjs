@@ -35,7 +35,7 @@ export function createSnapshotHandler({ url, key, tokenHash, request = fetch }) 
         const cursor = await read(target);
         if (!cursor.ok) return reply({ error: "Cursor temporariamente indisponível." }, 503);
         const sku = (await cursor.json())[0]?.codigo_material;
-        if (typeof sku !== "string" || !/^[A-Za-z0-9_.:|-]+$/.test(sku)) {
+        if (typeof sku !== "string" || !sku || /["\\(),\u0000-\u001f]/.test(sku)) {
           return reply({ error: "Cursor não encontrado no estoque autorizado." }, 409);
         }
         query.codigo_material = "gte." + sku;
