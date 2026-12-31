@@ -9,7 +9,7 @@ import { openReplica } from "./sync/replica.mjs";
 import { pullChanges } from "./sync/pull.mjs";
 import { backupReplica } from "./backup/replica.mjs";
 
-export function createEdgeServer({ replica, token, status }) {
+export function createEdgeServer({ replica, token, status, captureLookup = false }) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Token local inválido.");
   const expected = Buffer.from("Bearer " + token);
   return createServer({ requestTimeout: 5000, headersTimeout: 5000 }, (request, response) => {
@@ -23,6 +23,22 @@ export function createEdgeServer({ replica, token, status }) {
     let url;
     try { url = new URL(request.url, "http://127.0.0.1"); } catch { return send(400, { error: "Requisição inválida." }); }
     if (url.pathname === "/health") return send(200, { ...status(), cursor: replica.cursor() });
+    if (captureLookup && url.pathname === "/capture/positions") {
+      const sku = url.searchParams.get("sku");
+      const location = url.searchParams.get("location");
+      const after = url.searchParams.get("after") ?? "";
+      const value = sku ?? location;
+      if ((sku !== null && location !== null) || !value?.trim() ||
+          value.length > 160 || after.length > 160) {
+        return send(400, { error: "Informe um SKU ou um endereço válido." });
+      }
+      const { sync, lastSync } = status();
+      if (sync !== "ok" || !lastSync) return send(503, { error: "Réplica indisponível." });
+      return send(200, {
+        warehouse: "VDCG", source: "CAPTACAO", checkpoint: replica.cursor(), lastSync,
+        ...replica.findCapture(sku === null ? "location" : "sku", value.trim(), after)
+      });
+    }
     if (url.pathname !== "/position") return send(404, { error: "Rota inexistente." });
     const id = url.searchParams.get("id");
     if (!id || id.length > 160) return send(400, { error: "Identificador inválido." });
@@ -39,7 +55,8 @@ async function run() {
   const database = join(data, "stock.sqlite");
   const replica = openReplica(database, config.warehouse);
   const state = { status: "ok", sync: "disabled", backup: "disabled", lastSync: null, lastBackup: null };
-  const server = createEdgeServer({ replica, token, status: () => ({ ...state }) });
+  const captureLookup = config.warehouse === "VDCG" && config.pull?.source === "CAPTACAO";
+  const server = createEdgeServer({ replica, token, status: () => ({ ...state }), captureLookup });
   const interval = config.intervalMs ?? 300_000;
   if (!Number.isSafeInteger(interval) || interval < 60_000 || interval > 86_400_000) throw new Error("Intervalo inválido.");
   let busy = false;
@@ -51,7 +68,9 @@ async function run() {
       if (config.pull?.enabled === true) {
         try {
           const key = (await readFile(join(data, "pull.token"), "utf8")).trim();
-          await pullChanges(replica, { url: config.pull.url, warehouse: config.warehouse, token: key });
+          await pullChanges(replica, {
+            url: config.pull.url, warehouse: config.warehouse, token: key, source: config.pull.source
+          });
           state.sync = "ok";
           state.lastSync = new Date().toISOString();
         } catch { state.sync = "degraded"; }
