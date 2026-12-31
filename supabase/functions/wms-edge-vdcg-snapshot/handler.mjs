@@ -16,7 +16,8 @@ export function createSnapshotHandler({ url, key, tokenHash, request = fetch }) 
     let mismatch = 0;
     for (let i = 0; i < digest.length; i++) mismatch |= digest[i] ^ Number.parseInt(tokenHash.slice(i * 2, i * 2 + 2), 16);
     if (mismatch) return reply({ error: "Acesso negado." }, 401);
-    const after = new URL(incoming.url).searchParams.get("after") ?? "";
+    const params = new URL(incoming.url).searchParams;
+    const after = params.get("after") ?? "";
     if (after.length > 160 || (after && !/^[A-Za-z0-9_.:|-]+$/.test(after))) {
       return reply({ error: "Cursor inválido." }, 400);
     }
@@ -29,6 +30,16 @@ export function createSnapshotHandler({ url, key, tokenHash, request = fetch }) 
       headers: { apikey: key, Authorization: "Bearer " + key }
     });
     try {
+      if (params.get("manifest") === "1") {
+        const result = await read(new URL("/rest/v1/rpc/wms_edge_vdcg_read_manifest", url));
+        if (!result.ok) return reply({ error: "Manifesto indisponível." }, 503);
+        const [manifest] = await result.json();
+        if (!Number.isSafeInteger(manifest?.positions) || manifest.positions < 0 ||
+            !/^[a-f0-9]{64}$/.test(manifest.content_hash ?? "")) {
+          return reply({ error: "Manifesto inválido." }, 502);
+        }
+        return reply({ warehouse: "VDCG", source: "CAPTACAO", ...manifest });
+      }
       if (after) {
         target.search = new URLSearchParams({ ...scope, select: "codigo_material",
           id: "eq." + after, limit: "1" }).toString();
