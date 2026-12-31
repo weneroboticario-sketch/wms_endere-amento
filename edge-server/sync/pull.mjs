@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 export async function pullChanges(
-  replica, { url, warehouse, token, source }, request = fetch
+  replica, { url, warehouse, token, source, onCaughtUp }, request = fetch
 ) {
   const endpoint = new URL(url);
   if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password ||
@@ -38,7 +38,10 @@ export async function pullChanges(
       throw new Error("Página fora da Captação VDCG.");
     }
     replica.apply(body.events);
-    if (!body.more) return replica.cursor();
+    if (!body.more) {
+      onCaughtUp?.();
+      return replica.cursor();
+    }
   }
   return replica.cursor();
 }

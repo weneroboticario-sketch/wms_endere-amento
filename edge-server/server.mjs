@@ -9,7 +9,9 @@ import { openReplica } from "./sync/replica.mjs";
 import { pullChanges } from "./sync/pull.mjs";
 import { backupReplica } from "./backup/replica.mjs";
 
-export function createEdgeServer({ replica, token, status, captureLookup = false }) {
+export function createEdgeServer({
+  replica, token, status, captureLookup = false, maxCaptureAgeMs = 900_000
+}) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Token local inválido.");
   const expected = Buffer.from("Bearer " + token);
   return createServer({ requestTimeout: 5000, headersTimeout: 5000 }, (request, response) => {
@@ -33,7 +35,9 @@ export function createEdgeServer({ replica, token, status, captureLookup = false
         return send(400, { error: "Informe um SKU ou um endereço válido." });
       }
       const { sync, lastSync } = status();
-      if (sync !== "ok" || !lastSync) return send(503, { error: "Réplica indisponível." });
+      if (sync !== "ok" || !lastSync || Date.now() - Date.parse(lastSync) > maxCaptureAgeMs) {
+        return send(503, { error: "Réplica indisponível." });
+      }
       return send(200, {
         warehouse: "VDCG", source: "CAPTACAO", checkpoint: replica.cursor(), lastSync,
         ...replica.findCapture(sku === null ? "location" : "sku", value.trim(), after)
@@ -56,9 +60,11 @@ async function run() {
   const replica = openReplica(database, config.warehouse);
   const state = { status: "ok", sync: "disabled", backup: "disabled", lastSync: null, lastBackup: null };
   const captureLookup = config.warehouse === "VDCG" && config.pull?.source === "CAPTACAO";
-  const server = createEdgeServer({ replica, token, status: () => ({ ...state }), captureLookup });
   const interval = config.intervalMs ?? 300_000;
   if (!Number.isSafeInteger(interval) || interval < 60_000 || interval > 86_400_000) throw new Error("Intervalo inválido.");
+  const server = createEdgeServer({
+    replica, token, status: () => ({ ...state }), captureLookup, maxCaptureAgeMs: interval * 3
+  });
   let busy = false;
   let stopped = false;
   async function tick() {
@@ -68,11 +74,13 @@ async function run() {
       if (config.pull?.enabled === true) {
         try {
           const key = (await readFile(join(data, "pull.token"), "utf8")).trim();
+          let caughtUp = false;
           await pullChanges(replica, {
-            url: config.pull.url, warehouse: config.warehouse, token: key, source: config.pull.source
+            url: config.pull.url, warehouse: config.warehouse, token: key, source: config.pull.source,
+            onCaughtUp: () => { caughtUp = true; }
           });
-          state.sync = "ok";
-          state.lastSync = new Date().toISOString();
+          state.sync = caughtUp ? "ok" : "catching_up";
+          if (caughtUp) state.lastSync = new Date().toISOString();
         } catch { state.sync = "degraded"; }
       }
       if (config.backup?.enabled === true && (!state.lastBackup || Date.now() - Date.parse(state.lastBackup) >= 86_400_000)) {
