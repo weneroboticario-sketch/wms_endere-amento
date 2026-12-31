@@ -12,5 +12,8 @@ const token = createHmac("sha256", Buffer.from(pilot, "hex"))
   .update("wms-enderecamento/vdcg/v1/bootstrap").digest("hex");
 const folder = join(root, "captacao-vdcg-bootstrap");
 await mkdir(folder, { mode: 0o700, recursive: true });
-const count = await bootstrapCaptureVdcg(join(folder, "stock.sqlite"), token);
+console.log("Iniciando ou retomando a carga da Captação VDCG.");
+const count = await bootstrapCaptureVdcg(join(folder, "stock.sqlite"), token, fetch, {
+  retry: true, onProgress: (positions) => console.log("Posições confirmadas no SQLite: " + positions)
+});
 console.log(JSON.stringify({ ok: true, scope: "CAPTACAO VDCG", positions: count }));

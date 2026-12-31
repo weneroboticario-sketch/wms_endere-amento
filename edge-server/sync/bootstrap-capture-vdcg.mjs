@@ -1,9 +1,30 @@
 import { DatabaseSync } from "node:sqlite";
 import { Buffer } from "node:buffer";
+import { setTimeout as wait } from "node:timers/promises";
 
 const endpoint = "https://bzqulgdtfpcmkyaldssy.supabase.co/functions/v1/wms-edge-vdcg-snapshot";
 
-export async function bootstrapCaptureVdcg(path, token, request = fetch) {
+async function readPage(url, token, request, retry) {
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    try {
+      response = await request(url, {
+        redirect: "error", signal: globalThis.AbortSignal.timeout(15_000),
+        headers: { Authorization: "Bearer " + token }
+      });
+    } catch (error) {
+      if (!retry || attempt >= 3) throw error;
+    }
+    if (response?.ok && response.body) return response;
+    if (response && (!retry || attempt >= 3 || ![408, 429, 500, 502, 503, 504].includes(response.status))) {
+      throw new Error("Fonte indisponível (HTTP " + response.status + "). Cursor local preservado.");
+    }
+    await response?.body?.cancel().catch(() => {});
+    await wait(1000 * 2 ** attempt);
+  }
+}
+
+export async function bootstrapCaptureVdcg(path, token, request = fetch, { retry = false, onProgress } = {}) {
   if (!/^[a-f0-9]{64}$/.test(token)) throw new Error("Credencial inválida.");
   const db = new DatabaseSync(path);
   try {
@@ -26,11 +47,7 @@ export async function bootstrapCaptureVdcg(path, token, request = fetch) {
       if (state.complete) return db.prepare("SELECT count(*) AS count FROM stock WHERE warehouse = 'VDCG'").get().count;
       const url = new URL(endpoint);
       url.searchParams.set("after", state.after_id);
-      const response = await request(url, {
-        redirect: "error", signal: globalThis.AbortSignal.timeout(15_000),
-        headers: { Authorization: "Bearer " + token }
-      });
-      if (!response.ok || !response.body) throw new Error("Fonte indisponível; o cursor local foi preservado.");
+      const response = await readPage(url, token, request, retry);
       const parts = [];
       let size = 0;
       for await (const part of response.body) {
@@ -56,6 +73,7 @@ export async function bootstrapCaptureVdcg(path, token, request = fetch) {
         db.exec("ROLLBACK");
         throw error;
       }
+      if (onProgress) onProgress(db.prepare("SELECT count(*) AS count FROM stock WHERE warehouse = 'VDCG'").get().count);
     }
     throw new Error("Limite de páginas atingido; retome a carga a partir do cursor gravado.");
   } finally {
