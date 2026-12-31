@@ -14,6 +14,7 @@ test("VDCG feed publishes scoped changes and preserves sequence across pages", a
       create role service_role;
       create table public.wms_stock_positions (
         id text primary key, warehouse_code text, source_type text, active boolean,
+        archived boolean not null default false,
         codigo_material text default 'SKU-FICTICIO', nome_material text default 'Teste',
         codigo_endereco text default 'R01', total_fisico numeric default 1,
         total_alocado numeric default 0, total_disponivel numeric default 1,
@@ -60,7 +61,7 @@ test("VDCG feed publishes scoped changes and preserves sequence across pages", a
     assert.deepEqual(second.events.map(({ id, sequence }) => [id, sequence]), [["d", 3]]);
     assert.equal(second.more, false);
 
-    await db.exec("update public.wms_stock_positions set active = false where id = 'd'");
+    await db.exec("update public.wms_stock_positions set archived = true where id = 'd'");
     await db.exec("select private.wms_edge_vdcg_publish_positions()");
     assert.deepEqual((await (await read(3)).json()).events,
       [{ warehouse: "VDCG", id: "d", sequence: 4, operation: "delete", row: null }]);

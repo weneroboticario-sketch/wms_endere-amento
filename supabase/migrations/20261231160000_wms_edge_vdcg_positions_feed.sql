@@ -19,11 +19,11 @@ declare
   new_id text;
 begin
   if tg_op <> 'INSERT' and old.warehouse_code = 'VDCG'
-      and old.source_type = 'CAPTACAO' and old.active is true then
+      and old.source_type = 'CAPTACAO' and old.active is true and old.archived is false then
     old_id := old.id;
   end if;
   if tg_op <> 'DELETE' and new.warehouse_code = 'VDCG'
-      and new.source_type = 'CAPTACAO' and new.active is true then
+      and new.source_type = 'CAPTACAO' and new.active is true and new.archived is false then
     new_id := new.id;
   end if;
   if old_id is not null and old_id = new_id
@@ -52,7 +52,8 @@ for each row execute function private.wms_edge_vdcg_track_position();
 -- The feed's first entries contain active position keys only. Source rows are untouched.
 insert into private.wms_edge_vdcg_outbox(position_id)
 select id from public.wms_stock_positions
-where warehouse_code = 'VDCG' and source_type = 'CAPTACAO' and active is true
+where warehouse_code = 'VDCG' and source_type = 'CAPTACAO'
+  and active is true and archived is false
 order by id;
 
 -- Assign contiguous cursors only to committed outbox entries. Sequence allocation
@@ -104,7 +105,7 @@ language sql stable security definer set search_path = '' as $$
   ) as queue
   left join public.wms_stock_positions as stock
     on stock.id = queue.position_id and stock.warehouse_code = 'VDCG'
-    and stock.source_type = 'CAPTACAO' and stock.active is true
+    and stock.source_type = 'CAPTACAO' and stock.active is true and stock.archived is false
   order by queue.sequence;
 $$;
 
