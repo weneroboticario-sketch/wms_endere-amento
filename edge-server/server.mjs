@@ -8,17 +8,43 @@ import { pathToFileURL } from "node:url";
 import { openReplica } from "./sync/replica.mjs";
 import { pullChanges } from "./sync/pull.mjs";
 import { backupReplica } from "./backup/replica.mjs";
+import { openQuery, sealQuery } from "./sealed-query.mjs";
 
 export function createEdgeServer({
-  replica, token, status, captureLookup = false, maxCaptureAgeMs = 900_000
+  replica, token, status, captureLookup = false, maxCaptureAgeMs = 900_000, tunnelToken
 }) {
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) throw new Error("Token local inválido.");
   const expected = Buffer.from("Bearer " + token);
-  return createServer({ requestTimeout: 5000, headersTimeout: 5000 }, (request, response) => {
+  return createServer({ requestTimeout: 5000, headersTimeout: 5000 }, async (request, response) => {
     const send = (http, value) => {
       response.writeHead(http, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       response.end(JSON.stringify(value));
     };
+    if (request.url === "/capture/tunnel" && request.method === "POST" && captureLookup && tunnelToken) {
+      try {
+        let size = 0;
+        const chunks = [];
+        for await (const part of request) {
+          size += part.length;
+          if (size > 4096) return send(413, { error: "Mensagem excedeu o limite." });
+          chunks.push(part);
+        }
+        const query = openQuery(Buffer.concat(chunks).toString("utf8"), tunnelToken, "request");
+        if (!/^[a-f0-9-]{36}$/.test(query.id ?? "") || !/^\d{1,20}$/.test(query.sku ?? "") ||
+            !Number.isSafeInteger(query.at) || Math.abs(Date.now() - query.at) > 30_000) {
+          return send(400, { error: "Consulta inválida." });
+        }
+        const { sync, lastSync } = status();
+        if (sync !== "ok" || !lastSync || Date.now() - Date.parse(lastSync) > maxCaptureAgeMs) {
+          return send(503, { error: "Réplica indisponível." });
+        }
+        const snapshot = { warehouse: "VDCG", source: "CAPTACAO", lastSync,
+          ...replica.findCapture("sku", query.sku) };
+        return send(200, { sealed: sealQuery({ id: query.id, snapshot }, tunnelToken, "response") });
+      } catch {
+        return send(401, { error: "Consulta indisponível." });
+      }
+    }
     const actual = Buffer.from(request.headers.authorization ?? "");
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return send(401, { error: "Acesso negado." });
     if (request.method !== "GET") return send(405, { error: "Somente leitura." });
@@ -63,7 +89,9 @@ async function run() {
   const interval = config.intervalMs ?? 300_000;
   if (!Number.isSafeInteger(interval) || interval < 60_000 || interval > 86_400_000) throw new Error("Intervalo inválido.");
   const server = createEdgeServer({
-    replica, token, status: () => ({ ...state }), captureLookup, maxCaptureAgeMs: interval * 3
+    replica, token, status: () => ({ ...state }), captureLookup, maxCaptureAgeMs: interval * 3,
+    tunnelToken: captureLookup && config.tunnel?.enabled === true
+      ? (await readFile(join(data, "tunnel.token"), "utf8")).trim() : undefined
   });
   let busy = false;
   let stopped = false;

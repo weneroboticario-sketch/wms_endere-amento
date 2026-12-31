@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 const destination = process.argv[2];
 if (!destination) throw new Error("Informe o caminho do instalador de saída.");
 const files = [
-  "server.mjs", "guardian-local.mjs", "sync/replica.mjs", "sync/pull.mjs",
+  "server.mjs", "sealed-query.mjs", "guardian-local.mjs", "sync/replica.mjs", "sync/pull.mjs",
   "backup/replica.mjs", "android/diagnostico.sh", "android/supervisor.sh"
 ];
 const root = new URL("../", import.meta.url);

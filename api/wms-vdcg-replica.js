@@ -1,4 +1,6 @@
 import { Buffer } from "node:buffer";
+import { randomUUID } from "node:crypto";
+import { openQuery, sealQuery } from "../edge-server/sealed-query.mjs";
 
 const project = "https://bzqulgdtfpcmkyaldssy.supabase.co";
 
@@ -45,8 +47,7 @@ export function createReplicaGateway(env, request = fetch) {
         select: "id", warehouse_code: "eq.VDCG", source_type: "eq.CAPTACAO",
         active: "eq.true", archived: "eq.false", codigo_material: "in.(" + [...aliases].join(",") + ")", limit: "101"
       }).toString();
-      const target = new URL("/capture/positions", origin);
-      target.searchParams.set("sku", sku);
+      const target = new URL("/capture/tunnel", origin);
       const signal = globalThis.AbortSignal.timeout(1800);
       const permitted = await request(scope, { headers: { apikey: key, Authorization: authorization }, signal, redirect: "error" });
       if (!permitted.ok) return res.status(403).json({ error: "Consulta indisponível para esta sessão." });
@@ -54,8 +55,12 @@ export function createReplicaGateway(env, request = fetch) {
       if (!Array.isArray(ids) || !ids.length || ids.length > 100) {
         return res.status(503).json({ error: "Use a consulta oficial." });
       }
+      const id = randomUUID();
+      const tunnelToken = env.WMS_VDCG_REPLICA_TOKEN;
       const response = await request(target, {
-        headers: { Authorization: "Bearer " + env.WMS_VDCG_REPLICA_TOKEN }, signal, redirect: "error"
+        method: "POST",
+        headers: { "Content-Type": "text/plain", "ngrok-skip-browser-warning": "1" },
+        body: sealQuery({ id, sku, at: Date.now() }, tunnelToken, "request"), signal, redirect: "error"
       });
       if (!response.ok || !response.body) return res.status(503).json({ error: "Réplica indisponível." });
       let bytes = 0;
@@ -65,7 +70,10 @@ export function createReplicaGateway(env, request = fetch) {
         if (bytes > 262144) return res.status(503).json({ error: "Página excedeu o limite." });
         chunks.push(chunk);
       }
-      const snapshot = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const envelope = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const decoded = openQuery(envelope.sealed, tunnelToken, "response");
+      if (decoded.id !== id) return res.status(503).json({ error: "Resposta do túnel incompatível." });
+      const snapshot = decoded.snapshot;
       const age = Date.now() - Date.parse(snapshot.lastSync);
       const allowed = new Set(ids.map(({ id }) => id));
       if (snapshot.warehouse !== "VDCG" || snapshot.source !== "CAPTACAO" || snapshot.next !== null ||

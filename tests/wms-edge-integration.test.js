@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { createEdgeServer } from "../edge-server/server.mjs";
 import { openReplica } from "../edge-server/sync/replica.mjs";
 import { pullChanges } from "../edge-server/sync/pull.mjs";
+import { openQuery, sealQuery } from "../edge-server/sealed-query.mjs";
 
 const event = (sequence, warehouse = "VDCG") => ({
   sequence, warehouse, id: "a", operation: "upsert", row: { id: "a", warehouse_code: warehouse, sku: "01314" }
@@ -47,4 +48,35 @@ test("pull retoma depois de falha e rejeita origem ou depósito indevido", async
     await assert.rejects(pullChanges(replica, config, async () => page(1, false, "VDAR")), /incompatível/);
     assert.equal(await pullChanges(replica, config, async () => page(1)), 2);
   } finally { replica.close(); }
+});
+
+test("túnel aceita somente leitura autenticada e devolve dados cifrados", async () => {
+  const replica = openReplica(":memory:", "VDCG");
+  const item = event(1);
+  Object.assign(item.row, { codigo_material: "123", source_type: "CAPTACAO", active: true });
+  replica.apply([item]);
+  const key = "e".repeat(64);
+  const server = createEdgeServer({
+    replica, token: "a".repeat(64), captureLookup: true, tunnelToken: key,
+    status: () => ({ sync: "ok", lastSync: new Date().toISOString() })
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const url = "http://127.0.0.1:" + server.address().port + "/capture/tunnel";
+  const post = (body) => fetch(url, { method: "POST", body });
+  const query = { id: "12345678-1234-1234-1234-123456789012", sku: "123", at: Date.now() };
+  try {
+    assert.equal((await post(sealQuery(query, "f".repeat(64), "request"))).status, 401);
+    assert.equal((await post(sealQuery({ ...query, at: query.at - 60_000 }, key, "request"))).status, 400);
+    const response = await post(sealQuery(query, key, "request"));
+    assert.equal(response.status, 200);
+    const { sealed } = await response.json();
+    assert.throws(() => openQuery(sealed, key, "request"));
+    const decoded = openQuery(sealed, key, "response");
+    assert.equal(decoded.id, query.id);
+    assert.deepEqual(decoded.snapshot.rows, [item.row]);
+  } finally {
+    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    replica.close();
+  }
 });

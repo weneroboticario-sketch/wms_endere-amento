@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { createReplicaGateway } from "../api/wms-vdcg-replica.js";
+import { openQuery, sealQuery } from "../edge-server/sealed-query.mjs";
 
 test("VDCG gateway authorizes through official RLS and rejects divergent or stale replicas", async () => {
   const auth = (role) => "Bearer header." +
@@ -24,9 +25,12 @@ test("VDCG gateway authorizes through official RLS and rejects divergent or stal
       assert.equal(url.searchParams.get("source_type"), "eq.CAPTACAO");
       return Response.json(permitted);
     }
-    assert.equal(options.headers.Authorization, "Bearer " + token);
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(url.search, "");
     assert.equal(options.redirect, "error");
-    return Response.json(snapshot);
+    const decoded = openQuery(options.body, token, "request");
+    assert.equal(decoded.sku, "123");
+    return Response.json({ sealed: sealQuery({ id: decoded.id, snapshot }, token, "response") });
   });
   async function send(authorization = user) {
     const result = {};
