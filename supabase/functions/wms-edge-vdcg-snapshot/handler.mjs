@@ -21,15 +21,29 @@ export function createSnapshotHandler({ url, key, tokenHash, request = fetch }) 
       return reply({ error: "Cursor inválido." }, 400);
     }
     const target = new URL("/rest/v1/wms_stock_positions", url);
-    const query = { select: columns, warehouse_code: "eq.VDCG", source_type: "eq.CAPTACAO",
-      active: "eq.true", archived: "eq.false", order: "id.asc", limit: "301" };
-    if (after) query.id = "gt." + after;
-    target.search = new URLSearchParams(query).toString();
+    const scope = { warehouse_code: "eq.VDCG", source_type: "eq.CAPTACAO" };
+    const query = { ...scope, select: columns, active: "eq.true", archived: "eq.false",
+      order: "codigo_material.asc,id.asc", limit: "301" };
+    const read = (url) => request(url, {
+      method: "GET", signal: globalThis.AbortSignal.timeout(8000), redirect: "error",
+      headers: { apikey: key, Authorization: "Bearer " + key }
+    });
     try {
-      const result = await request(target, {
-        method: "GET", signal: globalThis.AbortSignal.timeout(8000), redirect: "error",
-        headers: { apikey: key, Authorization: "Bearer " + key }
-      });
+      if (after) {
+        target.search = new URLSearchParams({ ...scope, select: "codigo_material",
+          id: "eq." + after, limit: "1" }).toString();
+        const cursor = await read(target);
+        if (!cursor.ok) return reply({ error: "Cursor temporariamente indisponível." }, 503);
+        const sku = (await cursor.json())[0]?.codigo_material;
+        if (typeof sku !== "string" || !/^[A-Za-z0-9_.:|-]+$/.test(sku)) {
+          return reply({ error: "Cursor não encontrado no estoque autorizado." }, 409);
+        }
+        query.codigo_material = "gte." + sku;
+        query.or = '(codigo_material.gt."' + sku + '",and(codigo_material.eq."' + sku +
+          '",id.gt."' + after + '"))';
+      }
+      target.search = new URLSearchParams(query).toString();
+      const result = await read(target);
       if (!result.ok) return reply({ error: "Fonte indisponível." }, 503);
       const rows = await result.json();
       if (!Array.isArray(rows) || rows.length > 301 || new Set(rows.map((row) => row?.id)).size !== rows.length ||
