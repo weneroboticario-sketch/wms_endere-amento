@@ -698,8 +698,8 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
       message.indexOf("aborted") >= 0;
   }
 
-  async function runSupabaseRequestWithRetry(label, operation) {
-    var waits = [0, 800, 2000, 4000, 7000, 10000];
+  async function runSupabaseRequestWithRetry(label, operation, options) {
+    var waits = options && options.singleAttempt ? [0] : [0, 800, 2000, 4000, 7000, 10000];
     var lastError = null;
     for (var attempt = 0; attempt < waits.length; attempt += 1) {
       var requestStarted = performance.now();
@@ -4332,7 +4332,7 @@ import { createAddressingPresence } from "./src/addressing-presence.js";
             p_batch_id: batchId,
             p_rows: chunk
           });
-        });
+        }, { singleAttempt: !IS_CP_ALAMO && warehouseCode === "VDCG" && sourceType === "CAPTACAO" });
       } catch (error) {
         response = { error: error };
       }

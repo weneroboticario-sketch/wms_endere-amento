@@ -13,14 +13,16 @@ function makeHarness({failFirst=false}={}){
  const calls=[],progress=[],waits=[];
  let first=true;
  const scope=vm.createContext({
+  IS_CP_ALAMO:false,
   supabaseDb:{rpc:async(name,params)=>{
    assert.equal(name,'wms_upsert_import_positions');
    calls.push(params);
    if(failFirst&&first){first=false;return {error:{code:'57014',status:500,message:'canceling statement due to statement timeout'}};}
    return {data:params.p_rows.length,error:null};
   }},
-  runSupabaseRequestWithRetry:async(name,fn)=>{
+  runSupabaseRequestWithRetry:async(name,fn,options)=>{
    assert.equal(name,'upsert-stock-import-positions');
+   assert.equal(options.singleAttempt,true);
    return fn();
   },
   delay:async ms=>waits.push(ms)
@@ -51,6 +53,7 @@ test('permanent errors are not silently skipped',async()=>{
  const h=makeHarness();
  h.calls.length=0;
  const scope=vm.createContext({
+  IS_CP_ALAMO:false,
   supabaseDb:{rpc:async()=>({error:{code:'42501',message:'Estoque nao autorizado'}})},
   runSupabaseRequestWithRetry:async(_name,fn)=>fn(),
   delay:async()=>{}
