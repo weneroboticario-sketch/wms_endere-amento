@@ -12,12 +12,15 @@ done
 directory="$HOME/.local/share/wms-edge/ngrok"
 mkdir -p -- "$directory"
 identity="$directory/wms-ngrok-ed25519"
+sqlite_probe="${WMS_NGROK_SQLITE_PROBE:-}"
 if [[ ! -e "$identity" ]]; then
   ssh-keygen -q -t ed25519 -N '' -C wms-poco-ngrok -f "$identity"
 fi
-printf '%s\n' 'Cadastre a chave pública abaixo em https://dashboard.ngrok.com/ssh-keys e pressione Enter.'
-ssh-keygen -y -f "$identity"
-read -r
+if [[ -z "$sqlite_probe" ]]; then
+  printf '%s\n' 'Cadastre a chave pública abaixo em https://dashboard.ngrok.com/ssh-keys e pressione Enter.'
+  ssh-keygen -y -f "$identity"
+  read -r
+fi
 
 scratch="$(mktemp -d "$directory/.probe.XXXXXXXX")"
 probe_pid=
@@ -30,7 +33,10 @@ trap cleanup EXIT
 ssh-keyscan -T 8 -t rsa "$host" > "$scratch/known_hosts" 2>/dev/null
 [[ "$(ssh-keygen -lf "$scratch/known_hosts" | awk '{print $2}' | sort -u)" == "$fingerprint" ]]
 
-node --input-type=module -e '
+if [[ -n "$sqlite_probe" ]]; then
+  printf '%s\n' "${WMS_NGROK_SQLITE_TEST_KEY:?Informe a chave sintética}" | node "$sqlite_probe" &
+else
+  node --input-type=module -e '
   import { createServer } from "node:http";
   createServer((req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -42,6 +48,7 @@ node --input-type=module -e '
     res.end(JSON.stringify({ ok: true, mode: "synthetic-vdcg" }));
   }).listen(18746, "127.0.0.1");
 ' &
+fi
 probe_pid=$!
 sleep 1
 kill -0 "$probe_pid"
