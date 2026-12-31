@@ -2,6 +2,19 @@ import { Buffer } from "node:buffer";
 
 const project = "https://bzqulgdtfpcmkyaldssy.supabase.co";
 
+function hasUserSession(authorization) {
+  if (typeof authorization !== "string" || authorization.length > 4103) return false;
+  const match = /^Bearer [\w-]+\.([\w-]+)\.[\w-]+$/.exec(authorization);
+  if (!match) return false;
+  try {
+    const claims = JSON.parse(Buffer.from(match[1], "base64url").toString("utf8"));
+    // PostgREST verifies the signature and enforces row access on the same token.
+    return claims?.role === "authenticated" && typeof claims.sub === "string" && claims.sub.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export function createReplicaGateway(env, request = fetch) {
   return async function handler(req, res) {
     res.setHeader("Cache-Control", "private, no-store");
@@ -11,7 +24,7 @@ export function createReplicaGateway(env, request = fetch) {
       return res.status(503).json({ error: "Réplica indisponível." });
     }
     const authorization = req.headers.authorization;
-    if (typeof authorization !== "string" || !/^Bearer [\w.-]{20,4096}$/.test(authorization)) {
+    if (!hasUserSession(authorization)) {
       return res.status(401).json({ error: "Sessão necessária." });
     }
     const sku = req.query?.sku;

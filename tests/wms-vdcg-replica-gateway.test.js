@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { createReplicaGateway } from "../api/wms-vdcg-replica.js";
 
 test("VDCG gateway authorizes through official RLS and rejects divergent or stale replicas", async () => {
-  const user = "Bearer " + "u".repeat(32);
+  const auth = (role) => "Bearer header." +
+    Buffer.from(JSON.stringify({ role, sub: "synthetic" })).toString("base64url") + ".signature";
+  const user = auth("authenticated");
   const token = "9".repeat(64);
   const calls = [];
   let permitted = [];
@@ -35,6 +38,7 @@ test("VDCG gateway authorizes through official RLS and rejects divergent or stal
     return result;
   }
   assert.equal((await send("invalid")).code, 401);
+  assert.equal((await send(auth("anon"))).code, 401);
   assert.equal((await send()).code, 503);
   assert.equal(calls.length, 1);
   permitted = [{ id: "fake" }];
